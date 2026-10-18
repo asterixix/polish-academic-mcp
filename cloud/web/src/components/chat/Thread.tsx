@@ -3,7 +3,7 @@ import { AuditTrail } from "@/components/chat/AuditTrail";
 import { useChatMeta } from "@/components/chat/RuntimeProvider";
 import { ErrorReport } from "@/components/ErrorReport";
 import { Button } from "@/components/ui/Button";
-import { FEEDBACK_EMAIL, FEEDBACK_GITHUB_ISSUES } from "@/lib/api";
+import { FEEDBACK_EMAIL, FEEDBACK_GITHUB_ISSUES, fetchQuota, type QuotaResponse } from "@/lib/api";
 import { errorMailto } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@assistant-ui/react";
 import { ArrowUp, BookOpen01, Loading02, Trash01, Download01, Copy01 } from "@untitledui/icons";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 
 const suggestions: Array<{ prompt: string; krakowBrand?: boolean }> = [
   { prompt: "Co mówią orzeczenia SAOS o kredytach frankowych po 2020?" },
@@ -125,6 +126,10 @@ export function Thread() {
   } = useChatMeta();
 
   const hasMessages = messages.length > 0;
+  const [quota, setQuota] = useState<QuotaResponse | null>(null);
+  useEffect(() => {
+    if (!isRunning) void fetchQuota().then(setQuota).catch(() => {});
+  }, [isRunning]);
   const reportMail = errorMailto({
     title: status || "Problem w rozmowie",
     detail: messages.filter((m) => m.role === "assistant").at(-1)?.content?.slice(0, 400),
@@ -310,6 +315,19 @@ export function Thread() {
         </a>
       </p>
 
+      {quota?.ai_search && (
+        <p
+          className={cn(
+            "px-1 text-xs",
+            quota.ai_search.used >= quota.ai_search.limit ? "font-semibold text-red-700" : "text-fg-secondary",
+          )}
+          role="status"
+        >
+          Wyszukiwania AI: {quota.ai_search.used} z {quota.ai_search.limit} w tym tygodniu · odnowienie:{" "}
+          {quota.resets.ai_search}
+          {quota.mcp && ` · MCP: ${quota.mcp.used} z ${quota.mcp.limit} w tym miesiącu`}
+        </p>
+      )}
       <ComposerPrimitive.Root className="composer-box sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex w-full min-w-0 max-w-full items-end gap-2 overflow-hidden rounded-2xl border border-border-primary bg-bg-secondary p-2 shadow-soft sm:rounded-3xl sm:p-2.5">
         <label htmlFor="chat-composer" className="sr-only">
           Napisz pytanie badawcze

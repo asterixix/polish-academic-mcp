@@ -1,24 +1,31 @@
 {
   "schema": "polish_academic_mcp_changelog_v1",
-  "generated_at": "2026-10-18T13:33:13.088Z",
+  "generated_at": "2026-10-18T13:38:48.102Z",
   "repository": "https://github.com/asterixix/polish-academic-mcp",
   "package_version": "1.3.3",
   "cloud_version": "1.3.3",
   "latest_commit": {
-    "sha": "8c3cc70",
-    "sha_full": "8c3cc707e4630a41c59809ad1599229e71bc5bc7",
-    "date": "2026-10-18T13:28:59Z",
-    "message": "fix(cloud): eksport aiPeriodKey i okna resetu limitów (niedziela 17:00 / koniec miesiąca)",
-    "url": "https://github.com/asterixix/polish-academic-mcp/commit/8c3cc707e4630a41c59809ad1599229e71bc5bc7"
+    "sha": "c5bb319",
+    "sha_full": "c5bb319e8240a57c7c9078ccb25fc0afb8ecb3bd",
+    "date": "2026-10-18T13:34:31Z",
+    "message": "feat(cloud): reset limitów (AI niedziela 17:00, MCP koniec miesiąca 17:00 Warszawa), domyślne kategorie i limit wyników, ostrzeżenia o zużyciu",
+    "url": "https://github.com/asterixix/polish-academic-mcp/commit/c5bb319e8240a57c7c9078ccb25fc0afb8ecb3bd"
   },
   "github": {
-    "pushed_at": "2026-10-18T13:29:04Z",
-    "updated_at": "2026-10-18T13:29:07Z",
+    "pushed_at": "2026-10-18T13:34:37Z",
+    "updated_at": "2026-10-18T13:34:40Z",
     "description": "Polskie bazy wiedzy (od naukowych po dane statystyczne, prawne, meteorologiczne, normy oraz kulturowe) w postaci serwera MCP dla narzędzi AI oraz agentów.",
     "default_branch": "main"
   },
   "source": "github_api+local_build",
   "commits": [
+    {
+      "sha": "c5bb319",
+      "sha_full": "c5bb319e8240a57c7c9078ccb25fc0afb8ecb3bd",
+      "date": "2026-10-18T13:34:31Z",
+      "message": "feat(cloud): reset limitów (AI niedziela 17:00, MCP koniec miesiąca 17:00 Warszawa), domyślne kategorie i limit wyników, ostrzeżenia o zużyciu",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/c5bb319e8240a57c7c9078ccb25fc0afb8ecb3bd"
+    },
     {
       "sha": "8c3cc70",
       "sha_full": "8c3cc707e4630a41c59809ad1599229e71bc5bc7",
@@ -291,13 +298,6 @@
       "date": "2026-04-11T11:08:36Z",
       "message": "chore(release): v1.0.1",
       "url": "https://github.com/asterixix/polish-academic-mcp/commit/781d667943f19752a5240be889ef5af75210f920"
-    },
-    {
-      "sha": "aa00bcc",
-      "sha_full": "aa00bccb7dc9f4bc7ce6a5490f4979910b326431",
-      "date": "2026-04-11T11:02:41Z",
-      "message": "Delete release directory",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/aa00bccb7dc9f4bc7ce6a5490f4979910b326431"
     }
   ]
 }
