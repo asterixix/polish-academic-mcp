@@ -21,11 +21,7 @@
       "/server.json"
     ]
   },
-  "ai": {
-    "binding": "AI"
-  },
-  // AI Search fans out to many upstream APIs; free plan caps at 50, paid default 10k (raisable).
-  // Without this, synthesis fails with "Too many subrequests by single Worker invocation".
+  // MCP router search fans out to many upstream APIs; free plan caps at 50 subrequests, paid default 10k.
   "limits": {
     "cpu_ms": 300000,
     "subrequests": 10000
@@ -68,11 +64,7 @@
     "APP_NAME": "Polish Academic MCP",
     "PUBLIC_BASE_URL": "https://pamcp.pl",
     "CF_WORKER_SCRIPT_NAME": "polish-academic-mcp",
-    "MCP_MONTHLY_LIMIT": "100",
-    "AI_SEARCH_ANON_WEEKLY_LIMIT": "2",
-    "AI_SEARCH_USER_WEEKLY_LIMIT": "5",
-    "AI_MODEL": "amazon/anthropic.claude-haiku-5-5@eu",
-    "AI_FALLBACK_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    "MCP_MONTHLY_LIMIT": "100"
   }
   // Sensitive / environment-specific — set in Cloudflare dashboard or:
   //   npx wrangler secret put SESSION_SECRET
@@ -80,10 +72,8 @@
   //   npx wrangler secret put ADMIN_EMAILS
   //   npx wrangler secret put CF_ACCOUNT_ID
   //   npx wrangler secret put ORCID_CLIENT_ID / ORCID_CLIENT_SECRET
-  //   npx wrangler secret put EDENAI_API_KEY / EDENAI_MANAGEMENT_KEY
   //   npx wrangler secret put CF_API_TOKEN
-  //   npx wrangler secret put ANTHROPIC_API_KEY or OPENROUTER_API_KEY / CF_AIG_TOKEN
-  //   npx wrangler secret put AI_GATEWAY_URL / BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN
+  //   npx wrangler secret put BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN
   //   npx wrangler secret put REVIEWER_DEMO_EMAIL / REVIEWER_DEMO_PASSWORD
   // Local: copy .dev.vars.example → .dev.vars (gitignored).
 }

@@ -30,3 +30,22 @@ jobs:
         run: npm test
       - name: Format check
         run: npm run format:check || true  # non-blocking for now; format drift is fixed in dedicated PRs
+
+  cloud-typecheck:
+    name: typecheck Cloudflare Worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            cloud/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix cloud
+      - name: Typecheck Worker
+        run: node cloud/node_modules/typescript/bin/tsc --noEmit -p cloud/tsconfig.json

@@ -3,8 +3,7 @@
 Środowisko w katalogu [`cloud/`](../cloud/) udostępnia:
 
 1. **Zdalny serwer MCP** (`/mcp`) z **OAuth 2.1** (PKCE S256, Dynamic Client Registration, Client ID Metadata Documents, RFC 8414, RFC 9728) — gotowy do publikacji w oficjalnych katalogach **Claude Connectors Directory**, **ChatGPT Directory** i **Perplexity Connectors Marketplace** (limit **100** wywołań narzędzi / miesiąc na konto).
-2. **AI Search Mode** w przeglądarce — czat badawczy z modelem `anthropic/claude-haiku-5.5` (Eden AI / Cloudflare AI Gateway / Workers AI fallback), z limitem **2** wyszukiwań / tydzień bez logowania i **5** / tydzień po zalogowaniu.
-3. **Logowanie**: ORCID OAuth, e-mail+hasło (PBKDF2-SHA256) oraz passkey (WebAuthn), w tym wbudowane konto recenzenckie (demo account) na potrzeby weryfikacji przez zespoły Anthropic i OpenAI.
+2. **Logowanie**: ORCID OAuth, e-mail+hasło (PBKDF2-SHA256) oraz passkey (WebAuthn), w tym wbudowane konto recenzenckie (demo account) na potrzeby weryfikacji przez zespoły Anthropic i OpenAI.
 
 Lokalny pakiet npm (`npx -y polish-academic-mcp`) pozostaje niezależny — chmura współdzieli kod narzędzi z `src/tools/*` oraz `src/router.ts`.
 
@@ -12,7 +11,7 @@ Lokalny pakiet npm (`npx -y polish-academic-mcp`) pozostaje niezależny — chmu
 
 ## Jedno ujednolicone środowisko MCP (Meta-Router)
 
-Zdalny serwer `/mcp` oraz AI Search udostępniają **jedno ujednolicone środowisko MCP** składające się z 3 skonsolidowanych narzędzi (`list_sources`, `search`, `get_record`) obsługujących wszystkie **55 polskich baz** (126 operacji natywnych) z automatyczną ekstrakcją treści (PDF z warstwą tekstową oraz OCR/HTR dla skanów, XLSX, CSV, XML, HTML) oraz referencjami do dokumentacji docelowych API (`https://pamcp.pl/connectors`, `https://pamcp.pl/openapi.json`).
+Zdalny serwer `/mcp` korzysta z trzech narzędzi Meta-Routera (`list_sources`, `search`, `get_record`) obsługujących **66 źródeł** i 143 operacje natywnych. Router odczytuje m.in. PDF z warstwą tekstową, XLSX, CSV, XML i HTML. Dla nieczytelnego skanu zwraca adres pliku.
 
 Wszystkie narzędzia posiadają:
 - czytelny tytuł (`title` oraz `annotations.title`),
@@ -43,7 +42,6 @@ npm run db:migrate:remote
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put ORCID_CLIENT_ID
 npx wrangler secret put ORCID_CLIENT_SECRET
-npx wrangler secret put EDENAI_API_KEY      # lub ANTHROPIC_API_KEY / OPENROUTER_API_KEY
 # opcjonalnie:
 npx wrangler secret put REVIEWER_DEMO_EMAIL
 npx wrangler secret put REVIEWER_DEMO_PASSWORD
@@ -63,9 +61,9 @@ W `cloud/wrangler.jsonc` zmienna `PUBLIC_BASE_URL` jest domyślnie ustawiona na 
 
 | Ścieżka | Opis |
 | ------- | ---- |
-| `/` | AI Search Mode (UI) |
+| `/` | Strona główna: opis serwera i sposoby podłączenia |
 | `/login` | Logowanie ORCID / e-mail+hasło / passkey |
-| `/account` | Przydziały zapytań (AI Search + MCP) |
+| `/account` | Przydział wywołań MCP i usunięcie konta |
 | `/connectors` | Dokumentacja konektora, instrukcje i przykładowe prompty (Documentation URL) |
 | `/privacy` | Polityka prywatności zgodna z wymogami Anthropic, OpenAI i RODO (Privacy Policy URL) |
 | `/terms` | Regulamin usługi zgodny z polityką braku upselli w czacie (Terms of Service URL) |
@@ -88,20 +86,20 @@ W `cloud/wrangler.jsonc` zmienna `PUBLIC_BASE_URL` jest domyślnie ustawiona na 
 - **Nazwa (Server / Plugin Name):** `Polish Academic` *(zgodnie z wytycznymi OpenAI bez słów „MCP”, „MCP Server” ani „Plugin” w nazwie)*
 - **Slug URL:** `polish-academic`
 - **Krótki opis (One-liner, ≤200 znaków):**
-  > Przeszukuj 51 polskich baz naukowych, prawnych (ISAP, SAOS), statystycznych (GUS BDL), normalizacyjnych i archiwalnych w trybie tylko do odczytu.
+  > Przeszukuj 62 polskie baz naukowe, prawne (ISAP, SAOS), statystyczne (GUS BDL), normalizacyjne i archiwalne w trybie tylko do odczytu.
 - **Pełny opis (Description, ≤2000 znaków):**
-  > Polish Academic zapewnia ujednolicony dostęp w trybie tylko do odczytu (read-only) do 51 polskich baz naukowych, rejestrów publicznych, systemów aktów prawnych, orzeczeń sądowych, norm technicznych oraz cyfrowych archiwów kultury i genealogii.
+  > Polish Academic zapewnia ujednolicony dostęp w trybie tylko do odczytu (read-only) do 62 polskich baz naukowych, rejestrów publicznych, systemów aktów prawnych, orzeczeń sądowych, norm technicznych oraz cyfrowych archiwów kultury i genealogii.
   >
   > Najważniejsze obsługiwane źródła:
-  > • Nauka i repozytoria: Biblioteka Nauki, RCIN, Repozytorium UJ (RUJ), AGH, UAM, ICM UW, RODBuK, RePOD, RAD-on / POL-on, Ludzie Nauki, PBN, BazTOL, katalog Aleph ŚUM.
+  > • Nauka i repozytoria: Biblioteka Nauki, Katalog Biblioteki Narodowej, RCIN, Repozytorium UJ (RUJ), AGH, UAM, ICM UW, RODBuK, RePOD, RAD-on / POL-on, Ludzie Nauki, PBN, BazTOL, katalog Aleph ŚUM.
   > • Dane publiczne i statystyka: Bank Danych Lokalnych GUS (BDL), dane.gov.pl, IMGW-PIB (dane synoptyczne, hydrologiczne, ostrzeżenia).
   > • Prawo: ISAP / ELI Sejm API (Dziennik Ustaw, Monitor Polski, pełne teksty PDF), SAOS (orzeczenia sądów powszechnych, SN i TK), Biblioteka Sejmowa.
   > • Normy: Polski Komitet Normalizacyjny (PKN) oraz wyszukiwarka norm WIEDZA.
   > • Kultura, historia i archiwa: Wolne Lektury, FilmPolski.pl, Ninateka, Fototeka FINA, Gapla, Fototeka Śląska, Repozytorium FN, Narodowe Archiwum Cyfrowe (NAC), PAUart, JBC, SBC, FBC PIONIER, Polska Biblioteka Muzyczna, Szukaj w Archiwach, Genealogia w Archiwach, AGAD, IPN Straty.pl oraz regionalne Archiwa Państwowe (Warszawa, Lublin, Poznań e-kartoteka, Płock, Zamość, Opole, Piotrków).
   >
-  > Serwer udostępnia 3 skonsolidowane narzędzia Meta-Routera (`list_sources`, `search`, `get_record`) z automatyczną ekstrakcją tekstu z plików PDF, arkuszy XLSX/CSV oraz dokumentów XML/HTML, a także pełny tryb 113 narzędzi szczegółowych (`?mode=granular`).
+  > Serwer udostępnia trzy narzędzia Meta-Routera (`list_sources`, `search`, `get_record`) z ekstrakcją tekstu z plików PDF z warstwą tekstową, arkuszy XLSX/CSV oraz dokumentów XML/HTML.
 - **Kategorie (1–5):** `Research`, `Education`, `Legal`, `Data & Analytics`, `Productivity`
-- **Remote MCP Server URL:** `https://pamcp.pl/mcp` *(lub `https://pamcp.pl/mcp?mode=granular` dla 113 narzędzi)*
+- **Remote MCP Server URL:** `https://pamcp.pl/mcp`
 - **Documentation URL:** `https://pamcp.pl/connectors`
 - **Privacy Policy URL:** `https://pamcp.pl/privacy`
 - **Terms of Service URL:** `https://pamcp.pl/terms`

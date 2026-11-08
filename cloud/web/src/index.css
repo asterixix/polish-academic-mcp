@@ -120,41 +120,17 @@ html[data-theme="dark"] .shadow-soft {
   box-shadow: var(--shadow-soft);
 }
 
-/* Composer: readable multi-line field without pill clipping */
-.composer-box {
-  box-sizing: border-box;
-}
-
-.composer-input {
-  field-sizing: content;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border-primary) transparent;
-}
-
-.composer-input::-webkit-scrollbar {
-  width: 6px;
-}
-
-.composer-input::-webkit-scrollbar-thumb {
-  background: var(--color-border-primary);
-  border-radius: 999px;
-}
-
-.composer-input::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-/* Mobile: prevent horizontal bleed from audit / code blocks */
+/* Mobile: prevent horizontal bleed from code blocks and tables */
 @media (max-width: 767px) {
   .answer-md pre,
   .answer-md table {
     max-width: 100%;
   }
+}
 
-  .composer-box {
-    margin-inline: 0;
-  }
+/* Long URLs and identifiers must wrap instead of widening the page on phones. */
+main {
+  overflow-wrap: anywhere;
 }
 
 .skip-link {
@@ -163,7 +139,7 @@ html[data-theme="dark"] .shadow-soft {
   top: -100%;
   z-index: 100;
   border-radius: 9999px;
-  background: var(--color-brand-700);
+  background: var(--color-brand-800);
   color: #fff;
   padding: 0.5rem 1rem;
   font-size: 0.875rem;

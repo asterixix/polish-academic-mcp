@@ -1,5 +1,5 @@
 /**
- * Universal research-query normalization for Meta-Router + AI Search.
+ * Universal research-query normalization for Meta-Router.
  * Conversational / meta / database-name noise routinely returns 0 hits
  * from Polish public APIs (SAOS, ISAP, BDL, repositories). This module
  * extracts a core phrase, year bounds, and light variants for fan-out.
@@ -223,6 +223,8 @@ export function normalizeQueryForSource(
   sourceId: string,
   schemaKeys: string[],
 ): { query: string; filters: Record<string, string> } {
+  // Catalogue titles and archival references can contain year-like numbers or slashes.
+  if (sourceId === "katalog_bn" || sourceId === "ank") return { query: query.trim(), filters: {} };
   const norm = normalizeResearchQuery(query);
   let q = norm.core;
   // SAOS-specific light lemma already in plural fixes

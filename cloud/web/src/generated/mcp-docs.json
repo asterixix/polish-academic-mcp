@@ -1,10 +1,10 @@
 {
-  "version": "1.3.3",
+  "version": "1.4.0",
   "stats": {
-    "sourcesCount": 56,
+    "sourcesCount": 66,
     "groupsCount": 5,
     "routerToolsCount": 3,
-    "granularToolsCount": 125,
+    "granularToolsCount": 143,
     "clientsCount": 22,
     "autoClientsCount": 13,
     "manualClientsCount": 9
@@ -12,7 +12,7 @@
   "groups": [
     {
       "id": "nauka",
-      "label": "publikacje, repozytoria uczelni, dane badawcze, profile naukowców"
+      "label": "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców"
     },
     {
       "id": "dane",
@@ -35,7 +35,7 @@
     {
       "name": "list_sources",
       "title": "Katalog źródeł i operacji — Polish Academic",
-      "description": "Wyświetla katalog 55 dostępnych polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturalnych (operacja tylko do odczytu — read-only). Pozwala sprawdzić identyfikatory źródeł, podział na kategorie tematyczne (nauka, dane, prawo, normy, kultura) oraz szczegółowe operacje i schematy parametrów każdej bazy przed wywołaniem wyszukiwania (search) lub pobrania rekordu (get_record). Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json.",
+      "description": "Wyświetla katalog dostępnych polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturalnych (operacja tylko do odczytu — read-only). Pozwala sprawdzić identyfikatory źródeł, podział na kategorie tematyczne (nauka, dane, prawo, normy, kultura) oraz szczegółowe operacje i schematy parametrów każdej bazy przed wywołaniem wyszukiwania (search) lub pobrania rekordu (get_record). Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json.",
       "annotations": {
         "title": "Katalog źródeł i operacji — Polish Academic",
         "readOnlyHint": true,
@@ -75,7 +75,7 @@
     {
       "name": "search",
       "title": "Wyszukiwanie w polskich bazach — Polish Academic",
-      "description": "Uniwersalne narzędzie do wyszukiwania informacji w 55 polskich bazach akademickich, rejestrach publicznych, bazach aktów prawnych, orzeczeń, norm oraz archiwach kultury (operacja tylko do odczytu — read-only). Obsługuje trzy tryby pracy: (1) równoległe przeszukiwanie całej kategorii tematycznej (parametr category), (2) równoległe przeszukiwanie wskazanych baz (parametr sources) oraz (3) wywołanie konkretnej operacji natywnej (parametr operation) z własnymi parametrami w obiekcie filters. Automatycznie oczyszcza odpowiedzi HTML i XML z szumu znaczników oraz ogranicza rozmiar zwracanych danych. Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json (API źródłowe m.in.: ISAP ELI API https://api.sejm.gov.pl/eli/openapi/ui, SAOS API https://www.saos.org.pl/help/index.php/dokumentacja-api, GUS BDL API https://bdl.stat.gov.pl/api/v1/, Dane.gov.pl API https://api.dane.gov.pl/doc, Wolne Lektury API https://wolnelektury.pl/api/, Biblioteka Nauki OAI-PMH https://bibliotekanauki.pl/api/oai, RAD-on OpenData https://radon.nauka.gov.pl/opendata/, Otwarte Dane Krakowa https://otwartedane.um.krakow.pl/zbiory-danych i https://api.um.krakow.pl/devportal, MSIP Kraków ArcGIS REST https://msip3.um.krakow.pl/server/rest/services, Strategia Krakowa https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html — pełną specyfikację parametrów każdej operacji zwraca narzędzie list_sources z include_operations=true).",
+      "description": "Uniwersalne narzędzie do wyszukiwania informacji w polskich bazach akademickich, katalogach bibliotecznych, rejestrach publicznych, bazach aktów prawnych, orzeczeń, norm oraz archiwach kultury (operacja tylko do odczytu — read-only). Obsługuje trzy tryby pracy: (1) równoległe przeszukiwanie całej kategorii tematycznej (parametr category), (2) równoległe przeszukiwanie wskazanych baz (parametr sources) oraz (3) wywołanie konkretnej operacji natywnej (parametr operation) z własnymi parametrami w obiekcie filters. Automatycznie oczyszcza odpowiedzi HTML i XML z szumu znaczników oraz ogranicza rozmiar zwracanych danych. Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json (API źródłowe m.in.: ISAP ELI API https://api.sejm.gov.pl/eli/openapi/ui, SAOS API https://www.saos.org.pl/help/index.php/dokumentacja-api, GUS BDL API https://bdl.stat.gov.pl/api/v1/, Dane.gov.pl API https://api.dane.gov.pl/doc, Wolne Lektury API https://wolnelektury.pl/api/, Biblioteka Nauki OAI-PMH https://bibliotekanauki.pl/api/oai, RAD-on OpenData https://radon.nauka.gov.pl/opendata/, Otwarte Dane Krakowa https://otwartedane.um.krakow.pl/zbiory-danych i https://api.um.krakow.pl/devportal, MSIP Kraków ArcGIS REST https://msip3.um.krakow.pl/server/rest/services, Strategia Krakowa https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html — pełną specyfikację parametrów każdej operacji zwraca narzędzie list_sources z include_operations=true).",
       "annotations": {
         "title": "Wyszukiwanie w polskich bazach — Polish Academic",
         "readOnlyHint": true,
@@ -152,7 +152,7 @@
     {
       "name": "get_record",
       "title": "Pobranie rekordu i pełnego tekstu — Polish Academic",
-      "description": "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo bezpośrednio ze wskazanego adresu URL (operacja tylko do odczytu — read-only). Przyjmuje identyfikator złożony w formacie \"źródło:id\" (np. \"ruj:207985\", \"isap:DU/2023/123\", \"saos:12345\", \"wolnelektury:lalka\", \"ppm:1234\"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https). Automatycznie wykrywa powiązane pliki pełnotekstowe (bitstreamy PDF, arkusze CSV/XLSX, manifesty IIIF), wyodrębnia warstwę tekstową z plików PDF (wraz z obsługą OCR/HTR dla skanów) oraz arkuszy XLSX w pamięci i wspiera przeszukiwanie wewnątrz dokumentu (parametr grep) oraz stronicowanie (offset i max_chars). Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json (API źródłowe m.in.: ISAP ELI API https://api.sejm.gov.pl/eli/openapi/ui, SAOS API https://www.saos.org.pl/help/index.php/dokumentacja-api, GUS BDL API https://bdl.stat.gov.pl/api/v1/, Dane.gov.pl API https://api.dane.gov.pl/doc, Wolne Lektury API https://wolnelektury.pl/api/, Biblioteka Nauki OAI-PMH https://bibliotekanauki.pl/api/oai, RAD-on OpenData https://radon.nauka.gov.pl/opendata/, Otwarte Dane Krakowa https://otwartedane.um.krakow.pl/zbiory-danych i https://api.um.krakow.pl/devportal, MSIP Kraków ArcGIS REST https://msip3.um.krakow.pl/server/rest/services, Strategia Krakowa https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html — szczegółowe schematy parametrów każdej operacji zwraca narzędzie list_sources z include_operations=true).",
+      "description": "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo bezpośrednio ze wskazanego adresu URL (operacja tylko do odczytu — read-only). Przyjmuje identyfikator złożony w formacie \"źródło:id\" (np. \"ruj:207985\", \"isap:DU/2023/123\", \"saos:12345\", \"wolnelektury:lalka\", \"ppm:1234\"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https). Automatycznie wykrywa powiązane pliki (PDF, CSV/XLSX, manifesty IIIF), odczytuje warstwę tekstową PDF i dane z arkuszy XLSX, wspiera wyszukiwanie w dokumencie (grep) i stronicowanie (offset i max_chars). Dla skanu wymagającego OCR podaje ścieżkę do pobranego pliku lub jego adres URL. Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json (API źródłowe m.in.: ISAP ELI API https://api.sejm.gov.pl/eli/openapi/ui, SAOS API https://www.saos.org.pl/help/index.php/dokumentacja-api, GUS BDL API https://bdl.stat.gov.pl/api/v1/, Dane.gov.pl API https://api.dane.gov.pl/doc, Wolne Lektury API https://wolnelektury.pl/api/, Biblioteka Nauki OAI-PMH https://bibliotekanauki.pl/api/oai, RAD-on OpenData https://radon.nauka.gov.pl/opendata/, Otwarte Dane Krakowa https://otwartedane.um.krakow.pl/zbiory-danych i https://api.um.krakow.pl/devportal, MSIP Kraków ArcGIS REST https://msip3.um.krakow.pl/server/rest/services, Strategia Krakowa https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html — szczegółowe schematy parametrów każdej operacji zwraca narzędzie list_sources z include_operations=true).",
       "annotations": {
         "title": "Pobranie rekordu i pełnego tekstu — Polish Academic",
         "readOnlyHint": true,
@@ -264,6 +264,22 @@
         "bn_search_publications",
         "bn_search_articles",
         "bn_get_article"
+      ]
+    },
+    {
+      "id": "katalog_bn",
+      "group": "nauka",
+      "name": "Katalog Biblioteki Narodowej (BN Data)",
+      "requiresAuth": false,
+      "portalUrl": "https://data.bn.org.pl/docs/bibs",
+      "apiUrl": "https://data.bn.org.pl/api/institutions/bibs.json",
+      "protocol": "REST JSON (MARC 21)",
+      "notes": "Katalog Biblioteki Narodowej — wyszukiwanie opisów bibliograficznych i pobieranie rekordów po identyfikatorze.",
+      "primarySearch": "katalog_bn_search",
+      "primaryGet": "katalog_bn_get_record",
+      "operations": [
+        "katalog_bn_search",
+        "katalog_bn_get_record"
       ]
     },
     {
@@ -394,6 +410,70 @@
       ]
     },
     {
+      "id": "arxiv",
+      "group": "nauka",
+      "name": "arXiv — preprinty",
+      "requiresAuth": false,
+      "portalUrl": "https://arxiv.org",
+      "apiUrl": "https://export.arxiv.org/api/query",
+      "protocol": "arXiv API (Atom 1.0)",
+      "notes": "Preprinty z fizyki, matematyki, informatyki i nauk pokrewnych; limit 1 zapytanie na 3 s.",
+      "primarySearch": "arxiv_search",
+      "primaryGet": "arxiv_get_paper",
+      "operations": [
+        "arxiv_search",
+        "arxiv_get_paper"
+      ]
+    },
+    {
+      "id": "core",
+      "group": "nauka",
+      "name": "CORE — agregator publikacji open access",
+      "requiresAuth": false,
+      "portalUrl": "https://core.ac.uk",
+      "apiUrl": "https://api.core.ac.uk/v3",
+      "protocol": "CORE API v3 REST JSON",
+      "notes": "Agregator publikacji open access z repozytoriów na świecie; opcjonalny CORE_API_KEY podnosi limit zapytań.",
+      "primarySearch": "core_search",
+      "primaryGet": "core_get_work",
+      "operations": [
+        "core_search",
+        "core_get_work"
+      ]
+    },
+    {
+      "id": "ore",
+      "group": "nauka",
+      "name": "Open Research Europe (ore.eu)",
+      "requiresAuth": false,
+      "portalUrl": "https://ore.eu",
+      "apiUrl": "https://ore.eu/search",
+      "protocol": "HTML (strona wyszukiwania) + metadane citation_*",
+      "notes": "Open Research Europe, platforma Komisji Europejskiej. Brak publicznego JSON API, wyniki z HTML; wyszukiwanie zwraca pierwszą stronę.",
+      "primarySearch": "ore_search",
+      "primaryGet": "ore_get_article",
+      "operations": [
+        "ore_search",
+        "ore_get_article"
+      ]
+    },
+    {
+      "id": "f1000",
+      "group": "nauka",
+      "name": "F1000Research",
+      "requiresAuth": false,
+      "portalUrl": "https://f1000research.com",
+      "apiUrl": "https://f1000research.com/search",
+      "protocol": "HTML (strona wyszukiwania) + metadane citation_*",
+      "notes": "F1000Research, open access z otwartym recenzowaniem. Brak publicznego JSON API, wyniki z HTML.",
+      "primarySearch": "f1000_search",
+      "primaryGet": "f1000_get_article",
+      "operations": [
+        "f1000_search",
+        "f1000_get_article"
+      ]
+    },
+    {
       "id": "polon",
       "group": "nauka",
       "name": "POL-on / RAD-on",
@@ -505,6 +585,21 @@
       "operations": [
         "dane_search",
         "dane_get_dataset"
+      ]
+    },
+    {
+      "id": "niw_opp",
+      "group": "dane",
+      "name": "NIW — Wykaz OPP uprawnionych do 1,5%",
+      "requiresAuth": false,
+      "portalUrl": "https://niw.gov.pl/opp/wykaz-opp/",
+      "apiUrl": "https://niw.gov.pl/opp/wykaz-opp/",
+      "protocol": "HTML / Wyszukiwarka NIW",
+      "notes": "Aktualny wykaz organizacji pożytku publicznego uprawnionych do otrzymania 1,5% podatku. Numer KRS z wyniku można wykorzystać w krs_get_organization.",
+      "primarySearch": "niw_opp_search",
+      "primaryGet": null,
+      "operations": [
+        "niw_opp_search"
       ]
     },
     {
@@ -648,6 +743,21 @@
       "operations": [
         "bs_sejm_search",
         "bs_sejm_get_item"
+      ]
+    },
+    {
+      "id": "krs",
+      "group": "prawo",
+      "name": "KRS — rejestr stowarzyszeń i fundacji",
+      "requiresAuth": false,
+      "portalUrl": "https://prs.ms.gov.pl/krs/openApi",
+      "apiUrl": "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny",
+      "protocol": "Otwarte API KRS / REST JSON",
+      "notes": "Aktualne dane organizacji z rejestru S po numerze KRS, bez danych osób reprezentujących i adresów ulicznych.",
+      "primarySearch": null,
+      "primaryGet": "krs_get_organization",
+      "operations": [
+        "krs_get_organization"
       ]
     },
     {
@@ -871,8 +981,8 @@
       "requiresAuth": false,
       "portalUrl": "https://jbc.bj.uj.edu.pl",
       "apiUrl": "https://jbc.bj.uj.edu.pl/graphql",
-      "protocol": "dLibra GraphQL + Anubis PoW + Hybrydowy OCR/HTR",
-      "notes": "Jagiellońska Biblioteka Cyfrowa UJ — starodruki, rękopisy, czasopisma i monografie (z obsługą OCR/HTR skanów PDF).",
+      "protocol": "dLibra GraphQL + Anubis PoW",
+      "notes": "Jagiellońska Biblioteka Cyfrowa UJ — starodruki, rękopisy, czasopisma i monografie.",
       "primarySearch": "jbc_search",
       "primaryGet": "jbc_get_publication",
       "operations": [
@@ -894,6 +1004,22 @@
       "operations": [
         "sbc_search",
         "sbc_get_publication"
+      ]
+    },
+    {
+      "id": "bcuwr",
+      "group": "kultura",
+      "name": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr)",
+      "requiresAuth": false,
+      "portalUrl": "https://bibliotekacyfrowa.pl/dlibra",
+      "apiUrl": "https://bibliotekacyfrowa.pl/graphql",
+      "protocol": "dLibra GraphQL i OAI-PMH 2.0 XML",
+      "notes": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego — starodruki, rękopisy, mapy i regionalia.",
+      "primarySearch": "bcuwr_search",
+      "primaryGet": "bcuwr_get_record",
+      "operations": [
+        "bcuwr_search",
+        "bcuwr_get_record"
       ]
     },
     {
@@ -942,6 +1068,38 @@
       "operations": [
         "swa_search",
         "swa_get_unit"
+      ]
+    },
+    {
+      "id": "ank",
+      "group": "kultura",
+      "name": "Archiwum Narodowe w Krakowie — Zbiory online",
+      "requiresAuth": false,
+      "portalUrl": "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/",
+      "apiUrl": "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/",
+      "protocol": "HTML / Wykaz zdigitalizowanych zespołów",
+      "notes": "Zbiory online Archiwum Narodowego w Krakowie — numery i nazwy zespołów oraz odsyłacze do kopii cyfrowych.",
+      "primarySearch": "ank_search",
+      "primaryGet": "ank_get_fonds",
+      "operations": [
+        "ank_search",
+        "ank_get_fonds"
+      ]
+    },
+    {
+      "id": "karta",
+      "group": "kultura",
+      "name": "Biblioteka Cyfrowa Ośrodka KARTA",
+      "requiresAuth": false,
+      "portalUrl": "https://karta.org.pl/archiwum",
+      "apiUrl": "https://dlibra.karta.org.pl/oai-pmh-repository.xml?verb=ListSets",
+      "protocol": "OAI-PMH 2.0 XML",
+      "notes": "Biblioteka Cyfrowa Ośrodka KARTA — przegląd kolekcji, m.in. archiwów społecznych, Archiwum Opozycji i Archiwum Wschodniego.",
+      "primarySearch": null,
+      "primaryGet": "karta_get_record",
+      "operations": [
+        "karta_list_records",
+        "karta_get_record"
       ]
     },
     {
@@ -1333,6 +1491,95 @@
             "oai_dc"
           ],
           "description": "jats — pełne metadane strukturalne (zalecane); oai_dc — Dublin Core."
+        }
+      ]
+    },
+    {
+      "name": "katalog_bn_search",
+      "title": "Katalog Biblioteki Narodowej (BN Data): Wyszukiwanie w polskich bazach",
+      "sourceId": "katalog_bn",
+      "sourceName": "Katalog Biblioteki Narodowej (BN Data)",
+      "group": "nauka",
+      "description": "Wyszukuje opisy bibliograficzne w katalogu Biblioteki Narodowej (BN Data), np. książek, czasopism, artykułów, rękopisów i map. Podaj co najmniej jedno kryterium bibliograficzne. Wynik JSON zawiera rekordy MARC w polu bibs oraz kursor w nextPage. Dokumentacja: https://data.bn.org.pl/docs/bibs.",
+      "annotations": {
+        "title": "Katalog Biblioteki Narodowej (BN Data): Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "Tytuł publikacji lub jego fragment."
+        },
+        {
+          "name": "author",
+          "type": "string",
+          "required": false,
+          "description": "Nazwisko lub pełna nazwa autora, np. Mickiewicz."
+        },
+        {
+          "name": "subject",
+          "type": "string",
+          "required": false,
+          "description": "Temat, pod którym skatalogowano publikację, np. humanistyka cyfrowa."
+        },
+        {
+          "name": "isbn_issn",
+          "type": "string",
+          "required": false,
+          "description": "Numer ISBN książki lub ISSN czasopisma."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": false,
+          "description": "Typ materiału według BN, np. książka, artykuł, mapa, rękopis."
+        },
+        {
+          "name": "year",
+          "type": "string",
+          "required": false,
+          "description": "Rok wydania zapisany czterema cyframi, np. 2024."
+        },
+        {
+          "name": "since_id",
+          "type": "integer",
+          "required": false,
+          "description": "Kursor kolejnej strony: wartość parametru sinceId z adresu zwróconego w polu nextPage."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba rekordów na stronie, od 1 do 100."
+        }
+      ]
+    },
+    {
+      "name": "katalog_bn_get_record",
+      "title": "Katalog Biblioteki Narodowej (BN Data): Pobranie rekordu i pełnego tekstu",
+      "sourceId": "katalog_bn",
+      "sourceName": "Katalog Biblioteki Narodowej (BN Data)",
+      "group": "nauka",
+      "description": "Pobiera opis bibliograficzny MARC z katalogu Biblioteki Narodowej (BN Data) po identyfikatorze z katalog_bn_search. Zwraca JSON z rekordem w polu bibs. Pusta lista oznacza brak rekordu. Dokumentacja: https://data.bn.org.pl/docs/bibs.",
+      "annotations": {
+        "title": "Katalog Biblioteki Narodowej (BN Data): Pobranie rekordu i pełnego tekstu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer | string",
+          "required": true,
+          "description": "Identyfikator rekordu z pola bibs[].id (np. 1010600) lub identyfikator BN z prefiksem b i cyfrą kontrolną."
         }
       ]
     },
@@ -2213,6 +2460,262 @@
       ]
     },
     {
+      "name": "arxiv_search",
+      "title": "arXiv: Wyszukiwanie w polskich bazach",
+      "sourceId": "arxiv",
+      "sourceName": "arXiv — preprinty",
+      "group": "nauka",
+      "description": "Wyszukiwanie preprintów w arXiv (arxiv.org) przez oficjalne API. Zapytanie może używać składni arXiv: all:, ti: (tytuł), au: (autor), abs: (streszczenie), cat: (kategoria, np. cs.LG) oraz operatorów AND/OR/ANDNOT, np. 'au:Novoselov AND ti:graphene'. Zwykłe słowa bez prefiksu są szukane we wszystkich polach.",
+      "annotations": {
+        "title": "arXiv: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Zapytanie, zwykłe słowa lub składnia arXiv (ti:, au:, cat:)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników (1–50)."
+        },
+        {
+          "name": "start",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Przesunięcie początkowe (paginacja od zera)."
+        },
+        {
+          "name": "sort_by",
+          "type": "string",
+          "required": false,
+          "default": "relevance",
+          "enum": [
+            "relevance",
+            "lastUpdatedDate",
+            "submittedDate"
+          ],
+          "description": "Kryterium sortowania."
+        },
+        {
+          "name": "sort_order",
+          "type": "string",
+          "required": false,
+          "default": "descending",
+          "enum": [
+            "ascending",
+            "descending"
+          ],
+          "description": "Kierunek sortowania."
+        }
+      ]
+    },
+    {
+      "name": "arxiv_get_paper",
+      "title": "arXiv: get paper",
+      "sourceId": "arxiv",
+      "sourceName": "arXiv — preprinty",
+      "group": "nauka",
+      "description": "Pobiera metadane i streszczenie jednego preprintu arXiv po identyfikatorze (pole 'id' z arxiv_search).",
+      "annotations": {
+        "title": "arXiv: get paper",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator arXiv, np. '2101.00001', '2101.00001v2', 'hep-th/9901001' lub adres arxiv.org/abs/…"
+        }
+      ]
+    },
+    {
+      "name": "core_search",
+      "title": "CORE: Wyszukiwanie w polskich bazach",
+      "sourceId": "core",
+      "sourceName": "CORE — agregator publikacji open access",
+      "group": "nauka",
+      "description": "Wyszukiwanie publikacji open access w agregatorze CORE (core.ac.uk), który zbiera prace z repozytoriów instytucjonalnych i czasopism na całym świecie. Zapytanie obsługuje pola, np. 'title:\"machine learning\" AND yearPublished:2023', 'authors:Kowalski', 'doi:\"10.1234/abc\"'. Bez klucza CORE_API_KEY obowiązuje niski limit zapytań (przy błędzie 429 odczekaj).",
+      "annotations": {
+        "title": "CORE: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Zapytanie tekstowe lub ze składnią pól CORE (title:, authors:, yearPublished:)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników (1–100)."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Przesunięcie początkowe (paginacja od zera)."
+        }
+      ]
+    },
+    {
+      "name": "core_get_work",
+      "title": "CORE: get work",
+      "sourceId": "core",
+      "sourceName": "CORE — agregator publikacji open access",
+      "group": "nauka",
+      "description": "Pobiera metadane jednej pracy z CORE po identyfikatorze CORE (pole 'id' z core_search), wraz z pełnym tekstem, jeśli jest zindeksowany.",
+      "annotations": {
+        "title": "CORE: get work",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator CORE (liczba), np. 41075535."
+        }
+      ]
+    },
+    {
+      "name": "ore_search",
+      "title": "Open Research Europe (ore.eu): Wyszukiwanie w polskich bazach",
+      "sourceId": "ore",
+      "sourceName": "Open Research Europe (ore.eu)",
+      "group": "nauka",
+      "description": "Wyszukiwanie artykułów w Open Research Europe (ore.eu), otwartej platformie publikacyjnej Komisji Europejskiej z otwartym recenzowaniem. Zwraca pierwszą stronę wyników (do 25) z identyfikatorem, typem, tytułem i autorami; szczegóły pobierz przez ore_get_article.",
+      "annotations": {
+        "title": "Open Research Europe (ore.eu): Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fraza wyszukiwania (zwykły tekst)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników (1–25)."
+        }
+      ]
+    },
+    {
+      "name": "ore_get_article",
+      "title": "Open Research Europe (ore.eu): Pobranie artykułu",
+      "sourceId": "ore",
+      "sourceName": "Open Research Europe (ore.eu)",
+      "group": "nauka",
+      "description": "Pobiera metadane i streszczenie artykułu z Open Research Europe po numerze (pole 'id' z ore_search).",
+      "annotations": {
+        "title": "Open Research Europe (ore.eu): Pobranie artykułu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Numer artykułu ORE, np. 1416 (adres ore.eu/article/view/1416)."
+        }
+      ]
+    },
+    {
+      "name": "f1000_search",
+      "title": "F1000Research: Wyszukiwanie w polskich bazach",
+      "sourceId": "f1000",
+      "sourceName": "F1000Research",
+      "group": "nauka",
+      "description": "Wyszukiwanie artykułów w F1000Research (f1000research.com), platformie open access z otwartym recenzowaniem po publikacji. Zwraca do 20 wyników na stronę z identyfikatorem, wersją i statusem recenzji, tytułem i autorami; szczegóły pobierz przez f1000_get_article.",
+      "annotations": {
+        "title": "F1000Research: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fraza wyszukiwania (zwykły tekst)."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników liczony od 1 (20 wyników na stronę)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników z tej strony (1–20)."
+        }
+      ]
+    },
+    {
+      "name": "f1000_get_article",
+      "title": "F1000Research: Pobranie artykułu",
+      "sourceId": "f1000",
+      "sourceName": "F1000Research",
+      "group": "nauka",
+      "description": "Pobiera metadane i streszczenie artykułu z F1000Research po numerze (pole 'id' z f1000_search, np. 13-1145).",
+      "annotations": {
+        "title": "F1000Research: Pobranie artykułu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Numer artykułu F1000Research, np. 13-1145 lub 13-1145/v2 (adres f1000research.com/articles/13-1145)."
+        }
+      ]
+    },
+    {
       "name": "polon_search",
       "title": "POL-on / RAD-on: Wyszukiwanie w polskich bazach",
       "sourceId": "polon",
@@ -2928,6 +3431,42 @@
           "type": "integer",
           "required": true,
           "description": "Numeryczny identyfikator zbioru z wyników dane_search"
+        }
+      ]
+    },
+    {
+      "name": "niw_opp_search",
+      "title": "NIW: Wyszukiwanie w polskich bazach",
+      "sourceId": "niw_opp",
+      "sourceName": "NIW — Wykaz OPP uprawnionych do 1,5%",
+      "group": "dane",
+      "description": "Wyszukuje organizacje według nazwy w aktualnym wykazie NIW-CRSO uprawnionych do otrzymania 1,5% podatku za wskazany przez NIW rok. Zwraca nazwę, numer KRS, miejscowość, gminę, powiat i województwo. Wynik obejmuje pierwsze dopasowania. Aby zawęzić wyszukiwanie, podaj dokładniejszą nazwę lub miejscowość.",
+      "annotations": {
+        "title": "NIW: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Nazwa organizacji lub jej fragment, co najmniej trzy znaki."
+        },
+        {
+          "name": "city",
+          "type": "string",
+          "required": false,
+          "description": "Miejscowość siedziby organizacji, np. Warszawa."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba zwracanych organizacji, od 1 do 50."
         }
       ]
     },
@@ -4394,6 +4933,29 @@
       ]
     },
     {
+      "name": "krs_get_organization",
+      "title": "KRS: Pobranie danych organizacji",
+      "sourceId": "krs",
+      "sourceName": "KRS — rejestr stowarzyszeń i fundacji",
+      "group": "prawo",
+      "description": "Pobiera po numerze KRS aktualne dane organizacji z rejestru stowarzyszeń, fundacji i innych podmiotów (rejestr S). Zwraca JSON z nazwą, formą prawną, identyfikatorami organizacji, siedzibą, statusem OPP i datami wpisu, jeśli są dostępne. Dokumentacja: https://prs.ms.gov.pl/krs/openApi.",
+      "annotations": {
+        "title": "KRS: Pobranie danych organizacji",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Numer KRS organizacji, np. 0000030897. Można pominąć zera wiodące."
+        }
+      ]
+    },
+    {
       "name": "pkn_search",
       "title": "PKN: Wyszukiwanie w polskich bazach",
       "sourceId": "pkn",
@@ -5708,6 +6270,66 @@
       ]
     },
     {
+      "name": "bcuwr_search",
+      "title": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr): Wyszukiwanie w polskich bazach",
+      "sourceId": "bcuwr",
+      "sourceName": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr)",
+      "group": "kultura",
+      "description": "Przeszukuje zbiory Biblioteki Cyfrowej Uniwersytetu Wrocławskiego, m.in. rękopisy, starodruki, zbiory kartograficzne i regionalia. Zwraca odpowiedź JSON z tytułami, twórcami i datami. Pole id oznacza wydanie i służy do pobrania rekordu przez bcuwr_get_record.",
+      "annotations": {
+        "title": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr): Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fraza wyszukiwania, np. tytuł rękopisu, autor lub temat."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników, liczony od 1."
+        },
+        {
+          "name": "size",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba rekordów na stronę od 1 do 50."
+        }
+      ]
+    },
+    {
+      "name": "bcuwr_get_record",
+      "title": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr): Pobranie rekordu i pełnego tekstu",
+      "sourceId": "bcuwr",
+      "sourceName": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr)",
+      "group": "kultura",
+      "description": "Pobiera opis cyfrowego wydania z Biblioteki Cyfrowej Uniwersytetu Wrocławskiego po identyfikatorze id z bcuwr_search. Zwraca metadane Dublin Core w XML OAI-PMH, w tym dostępne odnośniki do obiektu i jego plików.",
+      "annotations": {
+        "title": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr): Pobranie rekordu i pełnego tekstu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator wydania z pola id wyniku wyszukiwania, np. 40549, lub pełny identyfikator OAI oai:bibliotekacyfrowa.pl:40549."
+        }
+      ]
+    },
+    {
       "name": "fbc_search",
       "title": "Federacja Bibliotek Cyfrowych PIONIER (FBC): Wyszukiwanie w polskich bazach",
       "sourceId": "fbc",
@@ -5905,6 +6527,130 @@
             "seria"
           ],
           "description": "Typ obiektu archiwalnego: jednostka (domyślnie), zespol lub seria."
+        }
+      ]
+    },
+    {
+      "name": "ank_search",
+      "title": "Archiwum Narodowe w Krakowie: Wyszukiwanie w polskich bazach",
+      "sourceId": "ank",
+      "sourceName": "Archiwum Narodowe w Krakowie — Zbiory online",
+      "group": "kultura",
+      "description": "Przeszukuje spis Zbiory online Archiwum Narodowego w Krakowie według nazwy lub numeru zespołu. Zwraca numery zespołów i linki do zdigitalizowanych materiałów w Szukaj w Archiwach, bibliotekach cyfrowych i innych serwisach.",
+      "annotations": {
+        "title": "Archiwum Narodowe w Krakowie: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowa z nazwy zespołu lub jego pełny numer, np. 29/33."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba zwracanych pozycji."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba pasujących pozycji do pominięcia od początku."
+        }
+      ]
+    },
+    {
+      "name": "ank_get_fonds",
+      "title": "Archiwum Narodowe w Krakowie: Pobranie zespołu archiwalnego",
+      "sourceId": "ank",
+      "sourceName": "Archiwum Narodowe w Krakowie — Zbiory online",
+      "group": "kultura",
+      "description": "Pobiera wszystkie pozycje o podanym numerze zespołu ze spisu Zbiory online Archiwum Narodowego w Krakowie wraz z linkami. Jeden numer może prowadzić do materiałów w kilku serwisach.",
+      "annotations": {
+        "title": "Archiwum Narodowe w Krakowie: Pobranie zespołu archiwalnego",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Pełny numer zespołu zwrócony przez ank_search, np. 29/33."
+        }
+      ]
+    },
+    {
+      "name": "karta_list_records",
+      "title": "Biblioteka Cyfrowa Ośrodka KARTA: list records",
+      "sourceId": "karta",
+      "sourceName": "Biblioteka Cyfrowa Ośrodka KARTA",
+      "group": "kultura",
+      "description": "Przegląda metadane Biblioteki Cyfrowej Fundacji Ośrodka KARTA według kolekcji i daty aktualizacji. Zwraca jedną stronę XML Dublin Core z identyfikatorami. Jeśli jest następna strona, podaje jej kursor przed XML. Listę kolekcji zwraca https://dlibra.karta.org.pl/oai-pmh-repository.xml?verb=ListSets.",
+      "annotations": {
+        "title": "Biblioteka Cyfrowa Ośrodka KARTA: list records",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "set",
+          "type": "string",
+          "required": false,
+          "description": "Identyfikator kolekcji z pola setSpec, np. KARTADigitalLibrary:BCOK:AOP (Archiwa Społeczne), KARTADigitalLibrary:BCOK:AW (Archiwum Wschodnie) lub KARTADigitalLibrary:BCOK:AO (Archiwum Opozycji)."
+        },
+        {
+          "name": "from_date",
+          "type": "string",
+          "required": false,
+          "description": "Początek zakresu dat aktualizacji metadanych, włącznie, w formacie RRRR-MM-DD."
+        },
+        {
+          "name": "until_date",
+          "type": "string",
+          "required": false,
+          "description": "Koniec zakresu dat aktualizacji metadanych, włącznie, w formacie RRRR-MM-DD."
+        },
+        {
+          "name": "resumption_token",
+          "type": "string",
+          "required": false,
+          "description": "Wartość znacznika resumptionToken z poprzedniej odpowiedzi. Podaj bez pozostałych filtrów."
+        }
+      ]
+    },
+    {
+      "name": "karta_get_record",
+      "title": "Biblioteka Cyfrowa Ośrodka KARTA: Pobranie rekordu i pełnego tekstu",
+      "sourceId": "karta",
+      "sourceName": "Biblioteka Cyfrowa Ośrodka KARTA",
+      "group": "kultura",
+      "description": "Pobiera opis pojedynczego obiektu Biblioteki Cyfrowej Fundacji Ośrodka KARTA w XML Dublin Core. Metadane mogą zawierać adres dokumentu i informacje o prawach do niego.",
+      "annotations": {
+        "title": "Biblioteka Cyfrowa Ośrodka KARTA: Pobranie rekordu i pełnego tekstu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Pełny identyfikator OAI rekordu, np. oai:dlibra.karta.org.pl:8209, lub sam numer wydania 8209."
         }
       ]
     },

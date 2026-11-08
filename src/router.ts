@@ -62,8 +62,12 @@ export interface CapturedTool {
   handler: ToolHandler;
 }
 
-const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string>> = {
+const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
+  // null marks sources with no keyword search. Native operations remain available explicitly.
+  karta: null,
+  krs: null,
   bn: "bn_search_publications",
+  katalog_bn: "katalog_bn_search",
   ruj: "ruj_search",
   agh: "agh_search",
   amu: "amu_search",
@@ -71,7 +75,12 @@ const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string>> = {
   icm: "icm_search",
   rodbuk: "rodbuk_search",
   repod: "repod_search",
+  arxiv: "arxiv_search",
+  core: "core_search",
+  ore: "ore_search",
+  f1000: "f1000_search",
   dane: "dane_search",
+  niw_opp: "niw_opp_search",
   polon: "polon_search",
   pbn: "pbn_search_publications",
   bdl: "bdl_search_variables",
@@ -99,9 +108,11 @@ const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string>> = {
   dokumenty_slaska: "dokumenty_slaska_medieval_catalog",
   jbc: "jbc_search",
   sbc: "sbc_search",
+  bcuwr: "bcuwr_search",
   fbc: "fbc_search",
   pbm: "pbm_search",
   swa: "swa_search",
+  ank: "ank_search",
   gwa: "gwa_search",
   plock_genea: "plock_genea_search",
   ekartoteka: "ekartoteka_search",
@@ -121,14 +132,20 @@ const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string>> = {
   krakow_strategia: "krakow_strategia_search",
 };
 
-const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string>> = {
+const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
+  niw_opp: null,
   bn: "bn_get_article",
+  katalog_bn: "katalog_bn_get_record",
   ruj: "ruj_get_item",
   agh: "agh_get_item",
   amu: "amu_get_item",
   uafm: "uafm_get_item",
   icm: "icm_get_item",
   repod: "repod_get_dataset",
+  arxiv: "arxiv_get_paper",
+  core: "core_get_work",
+  ore: "ore_get_article",
+  f1000: "f1000_get_article",
   dane: "dane_get_dataset",
   pbn: "pbn_get_publication",
   bdl: "bdl_get_variable",
@@ -154,9 +171,13 @@ const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string>> = {
   dokumenty_slaska: "dokumenty_slaska_get_page",
   jbc: "jbc_get_publication",
   sbc: "sbc_get_publication",
+  bcuwr: "bcuwr_get_record",
   fbc: "fbc_get_record",
   pbm: "pbm_get_item",
   swa: "swa_get_unit",
+  ank: "ank_get_fonds",
+  karta: "karta_get_record",
+  krs: "krs_get_organization",
   archiwum_powstania: "archiwum_powstania_get_record",
   archiwa_jency: "archiwa_jency_get_record",
   archiwa_dziedzictwo: "archiwa_dziedzictwo_get_record",
@@ -173,6 +194,7 @@ const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string>> = {
  */
 const SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT: ReadonlySet<SourceId> = new Set<SourceId>([
   "uafm", // upstream eRIKA returns HTTP 404
+  "niw_opp", // NIW matches organization names, so callers select this source explicitly.
   "rcin", // OAI-PMH ListRecords without full-text keyword search
   "dokumenty_slaska", // static page/catalog fetch without keyword query
   "plock_genea", // 12.7MB GENEA.xlsx download on first cold call — query explicitly via sources=['plock_genea']
@@ -492,13 +514,19 @@ export function registerRouterTools(
     toolsBySource.set(tool.sourceId, list);
   }
 
+  function primaryRecordTool(sourceId: SourceId): CapturedTool | undefined {
+    const name = PRIMARY_GET_TOOL_BY_SOURCE[sourceId];
+    if (name === null) return undefined;
+    return name ? capturedTools.get(name) : toolsBySource.get(sourceId)?.[0];
+  }
+
   // ---------------------------------------------------------------------------
   // 1. list_sources
   // ---------------------------------------------------------------------------
   server.tool(
     "list_sources",
     [
-      "Wyświetla katalog 55 dostępnych polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturalnych (operacja tylko do odczytu — read-only).",
+      "Wyświetla katalog dostępnych polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturalnych (operacja tylko do odczytu — read-only).",
       "Pozwala sprawdzić identyfikatory źródeł, podział na kategorie tematyczne (nauka, dane, prawo, normy, kultura) oraz szczegółowe operacje i schematy parametrów każdej bazy przed wywołaniem wyszukiwania (search) lub pobrania rekordu (get_record).",
       "Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json.",
     ].join(" "),
@@ -599,7 +627,7 @@ export function registerRouterTools(
   server.tool(
     "search",
     [
-      "Uniwersalne narzędzie do wyszukiwania informacji w 55 polskich bazach akademickich, rejestrach publicznych, bazach aktów prawnych, orzeczeń, norm oraz archiwach kultury (operacja tylko do odczytu — read-only).",
+      "Uniwersalne narzędzie do wyszukiwania informacji w polskich bazach akademickich, katalogach bibliotecznych, rejestrach publicznych, bazach aktów prawnych, orzeczeń, norm oraz archiwach kultury (operacja tylko do odczytu — read-only).",
       "Obsługuje trzy tryby pracy: (1) równoległe przeszukiwanie całej kategorii tematycznej (parametr category), (2) równoległe przeszukiwanie wskazanych baz (parametr sources) oraz (3) wywołanie konkretnej operacji natywnej (parametr operation) z własnymi parametrami w obiekcie filters.",
       "Automatycznie oczyszcza odpowiedzi HTML i XML z szumu znaczników oraz ogranicza rozmiar zwracanych danych.",
       "Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json (API źródłowe m.in.: ISAP ELI API https://api.sejm.gov.pl/eli/openapi/ui, SAOS API https://www.saos.org.pl/help/index.php/dokumentacja-api, GUS BDL API https://bdl.stat.gov.pl/api/v1/, Dane.gov.pl API https://api.dane.gov.pl/doc, Wolne Lektury API https://wolnelektury.pl/api/, Biblioteka Nauki OAI-PMH https://bibliotekanauki.pl/api/oai, RAD-on OpenData https://radon.nauka.gov.pl/opendata/, Otwarte Dane Krakowa https://otwartedane.um.krakow.pl/zbiory-danych i https://api.um.krakow.pl/devportal, MSIP Kraków ArcGIS REST https://msip3.um.krakow.pl/server/rest/services, Strategia Krakowa https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html — pełną specyfikację parametrów każdej operacji zwraca narzędzie list_sources z include_operations=true).",
@@ -750,6 +778,7 @@ export function registerRouterTools(
       const targetTools: CapturedTool[] = [];
       for (const sourceId of targetSourceIds) {
         const toolName = PRIMARY_SEARCH_TOOL_BY_SOURCE[sourceId];
+        if (toolName === null) continue;
         const tool = toolName ? capturedTools.get(toolName) : (toolsBySource.get(sourceId) ?? [])[0];
         if (tool) targetTools.push(tool);
       }
@@ -847,7 +876,7 @@ export function registerRouterTools(
     [
       "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo bezpośrednio ze wskazanego adresu URL (operacja tylko do odczytu — read-only).",
       'Przyjmuje identyfikator złożony w formacie "źródło:id" (np. "ruj:207985", "isap:DU/2023/123", "saos:12345", "wolnelektury:lalka", "ppm:1234"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https).',
-      "Automatycznie wykrywa powiązane pliki pełnotekstowe (bitstreamy PDF, arkusze CSV/XLSX, manifesty IIIF), wyodrębnia warstwę tekstową z plików PDF (wraz z obsługą OCR/HTR dla skanów) oraz arkuszy XLSX w pamięci i wspiera przeszukiwanie wewnątrz dokumentu (parametr grep) oraz stronicowanie (offset i max_chars).",
+      "Automatycznie wykrywa powiązane pliki (PDF, CSV/XLSX, manifesty IIIF), odczytuje warstwę tekstową PDF i dane z arkuszy XLSX, wspiera wyszukiwanie w dokumencie (grep) i stronicowanie (offset i max_chars). Dla skanu wymagającego OCR podaje ścieżkę do pobranego pliku lub jego adres URL.",
       "Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json (API źródłowe m.in.: ISAP ELI API https://api.sejm.gov.pl/eli/openapi/ui, SAOS API https://www.saos.org.pl/help/index.php/dokumentacja-api, GUS BDL API https://bdl.stat.gov.pl/api/v1/, Dane.gov.pl API https://api.dane.gov.pl/doc, Wolne Lektury API https://wolnelektury.pl/api/, Biblioteka Nauki OAI-PMH https://bibliotekanauki.pl/api/oai, RAD-on OpenData https://radon.nauka.gov.pl/opendata/, Otwarte Dane Krakowa https://otwartedane.um.krakow.pl/zbiory-danych i https://api.um.krakow.pl/devportal, MSIP Kraków ArcGIS REST https://msip3.um.krakow.pl/server/rest/services, Strategia Krakowa https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html — szczegółowe schematy parametrów każdej operacji zwraca narzędzie list_sources z include_operations=true).",
     ].join(" "),
     {
@@ -1023,11 +1052,7 @@ export function registerRouterTools(
         }
         targetTool = candidate;
       } else if (resolvedSource) {
-        const srcId = resolvedSource as SourceId;
-        const primaryGetName = PRIMARY_GET_TOOL_BY_SOURCE[srcId];
-        targetTool = primaryGetName
-          ? capturedTools.get(primaryGetName)
-          : (toolsBySource.get(srcId) ?? [])[0];
+        targetTool = primaryRecordTool(resolvedSource as SourceId);
       }
 
       if (!targetTool) {
@@ -1035,7 +1060,9 @@ export function registerRouterTools(
           content: [
             {
               type: "text",
-              text: 'Nie wskazano źródła, operacji ani adresu URL. Podaj parametr source (np. "ruj", "isap", "saos"), identyfikator złożony w polu id (np. "ruj:207985"), adres http/https w polu url albo nazwę operacji w polu operation.',
+              text: resolvedSource
+                ? `Źródło "${resolvedSource}" nie udostępnia domyślnej operacji pobierania rekordu. Sprawdź operacje w list_sources.`
+                : 'Nie wskazano źródła, operacji ani adresu URL. Podaj parametr source (np. "ruj", "isap", "saos"), identyfikator złożony w polu id (np. "ruj:207985"), adres http/https w polu url albo nazwę operacji w polu operation.',
             },
           ],
           isError: true,
@@ -1143,10 +1170,7 @@ export function registerRouterTools(
     async (uri, variables) => {
       const src = String(variables.source ?? "").trim() as SourceId;
       const recId = decodeURIComponent(String(variables.id ?? "").trim());
-      const primaryGetName = PRIMARY_GET_TOOL_BY_SOURCE[src];
-      const tool = primaryGetName
-        ? capturedTools.get(primaryGetName)
-        : (toolsBySource.get(src) ?? [])[0];
+      const tool = primaryRecordTool(src);
       if (!tool) {
         return {
           contents: [

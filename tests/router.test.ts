@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createMemoryCacheStore } from "../src/cache.js";
 import {
   extractCompactHtml,
   extractCompactXml,
@@ -19,7 +21,8 @@ import {
   rewriteRepositoryContentUrl,
 } from "../src/content-fetcher.js";
 import { extractDeepenCandidates, formatDeepenFooter } from "../src/router.js";
-import { discoverBitstreamsInText } from "../src/content-fetcher.js";
+import { createServer } from "../src/server.js";
+import { parseSourceSelection } from "../src/sources.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -89,10 +92,10 @@ test("list_sources zwraca katalog źródeł, kategorii oraz szczegółowe operac
     totalSources: number;
     sources: Array<{ id: string; group: string; operations: unknown[] }>;
   };
-  assert.equal(parsed.totalSources, 3);
+  assert.equal(parsed.totalSources, 4);
   assert.deepEqual(
     parsed.sources.map((s) => s.id),
-    ["isap", "saos", "bs_sejm"],
+    ["isap", "saos", "bs_sejm", "krs"],
   );
 
   const detailResult = await client.callTool({
@@ -113,6 +116,186 @@ test("list_sources zwraca katalog źródeł, kategorii oraz szczegółowe operac
     detailParsed.sources[0].operations.map((o) => o.operation),
     ["isap_search_acts", "isap_get_act"],
   );
+});
+
+test("router przeszukuje katalog BN z kursorem i pobiera rekord pod jego identyfikatorem", async (t) => {
+  const requested: URL[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const url = new URL(input);
+    requested.push(url);
+    assert.equal(url.origin + url.pathname, "https://data.bn.org.pl/api/institutions/bibs.json");
+    return new Response(JSON.stringify({
+      nextPage: url.searchParams.has("id")
+        ? null
+        : "https://data.bn.org.pl/api/institutions/bibs.json?sinceId=1010601",
+      bibs: [{ id: 1010600, title: "Dziady" }],
+    }));
+  });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const routerClient = new Client({ name: "katalog-bn-test", version: "1.0.0" });
+  const router = createServer({ CACHE_KV: createMemoryCacheStore() }, {
+    sources: parseSourceSelection("katalog_bn").ids,
+    mode: "router",
+  });
+  t.after(async () => {
+    await routerClient.close();
+    await router.close();
+  });
+  await router.connect(serverTransport);
+  await routerClient.connect(clientTransport);
+
+  const result = await routerClient.callTool({
+    name: "search",
+    arguments: {
+      query: "Dziady",
+      sources: ["katalog_bn"],
+      filters: { author: "Mickiewicz", since_id: 1000000 },
+      limit_per_source: 2,
+    },
+  });
+  assert.notEqual(result.isError, true, JSON.stringify(result.content));
+  assert.match(JSON.stringify(result.content), /katalog_bn:1010600/);
+  assert.deepEqual(Object.fromEntries(requested[0].searchParams), {
+    title: "Dziady", author: "Mickiewicz", sinceId: "1000000", limit: "2",
+  });
+
+  const record = await routerClient.callTool({ name: "get_record", arguments: { id: "katalog_bn:1010600" } });
+  assert.notEqual(record.isError, true, JSON.stringify(record.content));
+  assert.match(JSON.stringify(record.content), /Dziady/);
+  assert.deepEqual(Object.fromEntries(requested[1].searchParams), { id: "1010600", limit: "1" });
+
+  const titleWithYear = await routerClient.callTool({
+    name: "search",
+    arguments: { query: "2001: Odyseja kosmiczna", sources: ["katalog_bn"], filters: { year: "2024" } },
+  });
+  assert.notEqual(titleWithYear.isError, true);
+  assert.equal(requested[2].searchParams.get("title"), "2001: Odyseja kosmiczna");
+  assert.equal(requested[2].searchParams.get("publicationYear"), "2024");
+
+  const tooMany = await routerClient.callTool({
+    name: "search",
+    arguments: { operation: "katalog_bn_search", query: "Dziady", filters: { limit: 101 } },
+  });
+  assert.equal(tooMany.isError, true);
+  assert.equal(requested.length, 3);
+});
+
+test("router wyszukuje zbiory online ANK po numerze i odczytuje wszystkie pozycje zespołu", async (t) => {
+  const upstream = t.mock.method(globalThis, "fetch", async (input: string) => {
+    assert.equal(input, "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/");
+    return new Response(`<table>
+      <tr><td class="nr">29/5</td><td><a href="https://www.szukajwarchiwach.gov.pl/zespol/-/zespol/1">Księgi grodzkie krakowskie</a></td></tr>
+      <tr><td class="nr">29/5</td><td><a href="https://mbc.malopolska.pl/dlibra/publication/2">Akta sejmikowe &amp; grodzkie</a></td></tr>
+      <tr><td class="nr">29/50</td><td><a href="https://www.szukajwarchiwach.gov.pl/zespol/-/zespol/3">Inny zespół</a></td></tr>
+    </table>`);
+  });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const routerClient = new Client({ name: "ank-test", version: "1.0.0" });
+  const router = createServer({ CACHE_KV: createMemoryCacheStore() }, {
+    sources: parseSourceSelection("ank").ids,
+    mode: "router",
+  });
+  t.after(async () => {
+    await routerClient.close();
+    await router.close();
+  });
+  await router.connect(serverTransport);
+  await routerClient.connect(clientTransport);
+
+  const result = await routerClient.callTool({
+    name: "search",
+    arguments: { query: "29/5", sources: ["ank"], limit_per_source: 1 },
+  });
+  assert.notEqual(result.isError, true, JSON.stringify(result.content));
+  assert.match(JSON.stringify(result.content), /ank:29\/5\b/);
+  assert.doesNotMatch(JSON.stringify(result.content), /Inny zespół/);
+
+  const record = await routerClient.callTool({ name: "get_record", arguments: { id: "ank:29/5" } });
+  assert.notEqual(record.isError, true, JSON.stringify(record.content));
+  const text = JSON.stringify(record.content);
+  assert.match(text, /Księgi grodzkie krakowskie/);
+  assert.match(text, /Akta sejmikowe & grodzkie/);
+  assert.match(text, /mbc\.malopolska\.pl/);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("router pobiera tylko dane organizacji KRS i pomija zapis surowego odpisu", async (t) => {
+  const upstream = t.mock.method(globalThis, "fetch", async (input: string) => {
+    assert.equal(input, "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny/0000030897?rejestr=S&format=json");
+    return new Response(JSON.stringify({
+      odpis: {
+        naglowekA: { rejestr: "RejS", numerKRS: "0000030897" },
+        dane: {
+          dzial1: {
+            danePodmiotu: { nazwa: "Fundacja Testowa", czyPosiadaStatusOPP: true },
+            siedzibaIAdres: { siedziba: { miejscowosc: "Warszawa" }, adres: { ulica: "ULICA_TESTOWA" } },
+          },
+          dzial2: { reprezentacja: { osoba: { pesel: "PESEL_TESTOWY" } } },
+        },
+      },
+    }));
+  });
+  const cache = createMemoryCacheStore();
+  const cachePut = t.mock.method(cache, "put");
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const routerClient = new Client({ name: "krs-test", version: "1.0.0" });
+  const router = createServer({ CACHE_KV: cache }, { sources: parseSourceSelection("krs").ids, mode: "router" });
+  t.after(async () => {
+    await routerClient.close();
+    await router.close();
+  });
+  await router.connect(serverTransport);
+  await routerClient.connect(clientTransport);
+
+  const search = await routerClient.callTool({ name: "search", arguments: { query: "Fundacja Testowa", sources: ["krs"] } });
+  assert.equal(search.isError, true);
+  assert.equal(upstream.mock.callCount(), 0);
+
+  const record = await routerClient.callTool({ name: "get_record", arguments: { id: "krs:30897" } });
+  assert.notEqual(record.isError, true, JSON.stringify(record.content));
+  const text = JSON.stringify(record.content);
+  assert.match(text, /Fundacja Testowa/);
+  assert.match(text, /0000030897/);
+  assert.doesNotMatch(text, /PESEL_TESTOWY|ULICA_TESTOWA/);
+  assert.equal(cachePut.mock.callCount(), 0);
+});
+
+test("router zachowuje kursor KARTY przy obcięciu XML i zgłasza jego odrzucenie", async (t) => {
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const url = new URL(input);
+    assert.equal(url.origin, "https://dlibra.karta.org.pl");
+    if (url.searchParams.has("resumptionToken")) {
+      assert.equal(url.searchParams.get("resumptionToken"), "a&b");
+      assert.equal(url.searchParams.has("metadataPrefix"), false);
+      return new Response('<OAI-PMH><request>test</request><error code="badResumptionToken">Wygasł</error></OAI-PMH>');
+    }
+    return new Response(`<OAI-PMH><ListRecords>${"x".repeat(1200)}<resumptionToken>a&amp;b</resumptionToken></ListRecords></OAI-PMH>`);
+  });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const routerClient = new Client({ name: "karta-test", version: "1.0.0" });
+  const router = createServer({ CACHE_KV: createMemoryCacheStore() }, {
+    sources: parseSourceSelection("karta").ids, mode: "router",
+  });
+  t.after(async () => {
+    await routerClient.close();
+    await router.close();
+  });
+  await router.connect(serverTransport);
+  await routerClient.connect(clientTransport);
+
+  const first = await routerClient.callTool({
+    name: "search",
+    arguments: { operation: "karta_list_records", format: "raw", max_chars: 1000 },
+  });
+  assert.notEqual(first.isError, true, JSON.stringify(first.content));
+  assert.match(JSON.stringify(first.content), /resumption_token\): a&b/);
+
+  const next = await routerClient.callTool({
+    name: "search",
+    arguments: { operation: "karta_list_records", filters: { resumption_token: "a&b" }, format: "raw" },
+  });
+  assert.equal(next.isError, true);
+  assert.match(JSON.stringify(next.content), /badResumptionToken/);
 });
 
 test("extract.ts oczyszcza HTML, usuwa base64 i wspiera stronicowanie offset/maxChars", () => {

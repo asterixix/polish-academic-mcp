@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/polish-academic-mcp)](https://www.npmjs.com/package/polish-academic-mcp)
 [![npm downloads](https://img.shields.io/npm/dm/polish-academic-mcp)](https://www.npmjs.com/package/polish-academic-mcp)
 
-Serwer MCP, dzięki któremu asystent AI (Claude, Copilot, Cursor, Gemini, model lokalny w LM Studio i inne) przeszukuje **polskie bazy naukowe, publiczne i kulturowe**: Bibliotekę Nauki, repozytoria uczelni, GUS, ISAP, orzeczenia sądów, Wolne Lektury, archiwa filmowe i fotograficzne. 125 narzędzi, 55 źródeł, bez kont i kluczy API (poza opcjonalnym PBN).
+Serwer MCP pozwala asystentom AI przeszukiwać **polskie bazy naukowe, publiczne i kulturowe**, m.in. Bibliotekę Nauki, Katalog Biblioteki Narodowej, repozytoria uczelni, GUS, ISAP i archiwa. W repozytorium dostępnych jest 143 narzędzia z 66 źródeł. Kluczy API wymagają tylko trzy narzędzia PBN.
 
 Serwer działa **na Twoim komputerze**: aplikacja AI uruchamia go sama w tle, a serwer łączy się bezpośrednio z bazami, bez pośredniczących usług.
 
@@ -43,11 +43,11 @@ Jeśli masz już Node.js:
 [![Zainstaluj w VS Code](https://img.shields.io/badge/VS_Code-Zainstaluj-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=polish-academic&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22polish-academic-mcp%22%5D%7D)
 [![Zainstaluj w VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Zainstaluj-24bfa5?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=polish-academic&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22polish-academic-mcp%22%5D%7D&quality=insiders)
 
-Przyciski dodają wszystkie 125 narzędzi. Cursor pokazuje modelowi najwyżej ok. 40 narzędzi, więc tam lepiej [wybrać jedną lub dwie grupy baz](#wybór-baz).
+Przyciski dodają serwer z pełną listą narzędzi. W aplikacjach z limitem narzędzi można [wybrać grupy baz lub tryb routera](#wybór-baz).
 
 ### Quick start (English)
 
-Install [Node.js LTS](https://nodejs.org), then run `npx -y polish-academic-mcp setup`. The wizard detects your AI apps and adds the server to their MCP config (with a backup). Restart the app. Use `--sources=nauka,prawo` (or the `POLISH_ACADEMIC_SOURCES` env var) to expose only some of the 125 tools, and `npx -y polish-academic-mcp doctor` to diagnose problems.
+Install [Node.js LTS](https://nodejs.org), then run `npx -y polish-academic-mcp setup`. The wizard detects your AI apps and adds the server to their MCP config (with a backup). Restart the app. Use `--sources=nauka,prawo` (or the `POLISH_ACADEMIC_SOURCES` env var) to expose only tools from selected sources, and `npx -y polish-academic-mcp doctor` to diagnose problems.
 
 ---
 
@@ -66,7 +66,7 @@ Install [Node.js LTS](https://nodejs.org), then run `npx -y polish-academic-mcp 
 | Gemini CLI, OpenAI Codex CLI, opencode, GitHub Copilot CLI                                 | kreator `setup`                                                                                  |                                                                                          |
 | Zed, Continue, Goose, Hermes Agent, OpenClaw, Jan, Perplexity (macOS), Msty, Cherry Studio | `npx -y polish-academic-mcp setup --print <id>` wypisze gotową instrukcję                        | id: `zed`, `continue`, `goose`, `hermes`, `openclaw`, `jan`, `perplexity`, `generic`     |
 | Open WebUI                                                                                 | przez most [mcpo](https://github.com/open-webui/mcpo): `setup --print open-webui`                | Open WebUI obsługuje natywnie tylko MCP po HTTP                                          |
-| ChatGPT, Claude.ai, Perplexity (konektory zdalne)                                          | wdrożenie Cloudflare w [`cloud/`](cloud/) — OAuth 2.1 pod `/mcp`                                 | limity: 100 wywołań MCP / miesiąc; AI Search w przeglądarce 2/tydz. (gość) lub 5/tydz. (konto) — szczegóły: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) |
+| ChatGPT, Claude.ai, Perplexity (konektory zdalne)                                          | wdrożenie Cloudflare w [`cloud/`](cloud/) — OAuth 2.1 pod `/mcp`                                 | limit: 100 wywołań MCP / miesiąc — szczegóły: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) |
 
 Szczegółowe instrukcje dla każdej aplikacji (pliki konfiguracyjne, ręczna konfiguracja, weryfikacja): [docs/CLIENTS.md](docs/CLIENTS.md). Jeśli konfigurację ma wykonać agent AI, daj mu [docs/AGENT-GUIDE.md](docs/AGENT-GUIDE.md).
 
@@ -75,8 +75,7 @@ Szczegółowe instrukcje dla każdej aplikacji (pliki konfiguracyjne, ręczna ko
 Oprócz lokalnego `npx` możesz wdrożyć zdalne środowisko z katalogu [`cloud/`](cloud/):
 
 - serwer MCP HTTP z OAuth 2.1 (ORCID, email+hasło, passkey) pod `/mcp`,
-- limity: **100** zapytań narzędzi / miesiąc (MCP), **2** / tydzień AI Search bez logowania, **5** / tydzień po zalogowaniu,
-- wyszukiwanie językiem naturalnym w przeglądarce (AI Mode) z Cloudflare AI Gateway i modelem `anthropic/claude-haiku-5.5`,
+- limit: **100** zapytań narzędzi / miesiąc (MCP),
 - strony `/connectors`, `/privacy`, `/terms` pod oficjalne konektory Claude, ChatGPT i Perplexity.
 
 Instrukcja wdrożenia i sekrety: **[docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)**.
@@ -100,15 +99,15 @@ Kreator zachowuje inne serwery i ustawienia w plikach (także Twoje zmienne we w
 
 ## Wybór baz
 
-Opisy wszystkich 125 narzędzi zajmują ok. 38 tys. tokenów kontekstu przy każdym zapytaniu. Dla Claude czy GPT to nie problem, ale małe modele lokalne gubią się przy tylu narzędziach, a część aplikacji ma limity (Cursor ok. 40, Windsurf 100, VS Code 128 narzędzi łącznie ze wszystkich serwerów). Włącz tylko to, czego potrzebujesz:
+Domyślny tryb lokalny wystawia narzędzia każdej bazy osobno. Jeśli klient ma ograniczoną pojemność, dodaj `--mode=router` do argumentów serwera lub ustaw `POLISH_ACADEMIC_MODE=router`. Klient zobaczy trzy narzędzia (`list_sources`, `search`, `get_record`). W obu trybach można ograniczyć źródła.
 
 | Grupa     | Zawartość                                                                                                                                    | Narzędzia |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `nauka`   | Biblioteka Nauki, RCIN, repozytoria UJ, AGH, UAM, UAFM, ICM, RODBuK, RePOD, POL-on, PBN, Ludzie Nauki, BazTOL, katalog ŚUM                   | 30        |
-| `dane`    | Bank Danych Lokalnych GUS, dane.gov.pl, IMGW, Otwarte Dane Miasta Krakowa, MSIP Kraków, Strategia Krakowa — Bank Informacji o Mieście i Metropolii | 22        |
-| `prawo`   | ISAP (akty prawne), SAOS (orzeczenia), Biblioteka Sejmowa                                                                                    | 11        |
+| `nauka`   | Biblioteka Nauki, Katalog Biblioteki Narodowej, RCIN, repozytoria uczelni, RODBuK, RePOD, POL-on, PBN, Ludzie Nauki, BazTOL, katalog ŚUM, PPM, arXiv, CORE, Open Research Europe, F1000Research | 42 |
+| `dane`    | Bank Danych Lokalnych GUS, dane.gov.pl, NIW, IMGW, Otwarte Dane Miasta Krakowa, MSIP Kraków, Strategia Krakowa — Bank Informacji o Mieście i Metropolii | 23 |
+| `prawo`   | ISAP (akty prawne), SAOS (orzeczenia), Biblioteka Sejmowa, KRS                                                                                    | 12 |
 | `normy`   | PKN, katalog norm WIEDZA                                                                                                                     | 3         |
-| `kultura` | Wolne Lektury, Ninateka, Gapla, Fototeka, FilmPolski, Fototeka Śląska, Repozytorium FN, NAC, PAUart, Baza Legalnych Źródeł, Dokumenty Śląska | 29        |
+| `kultura` | Wolne Lektury, zbiory filmowe i fotograficzne, biblioteki cyfrowe, Archiwa Państwowe, archiwa społeczne i bazy genealogiczne | 63 |
 
 Kreator `setup` pyta o grupy. Ręcznie ustawisz je zmienną `POLISH_ACADEMIC_SOURCES` w sekcji `env` serwera:
 
@@ -135,6 +134,16 @@ albo argumentem: `"args": ["-y", "polish-academic-mcp", "--sources=nauka,prawo"]
 | `bn_search_publications`            | [Biblioteka Nauki](https://bibliotekanauki.pl)                                                         | Wyszukiwanie pełnotekstowe (API JSON portalu — frazy, tytuły, abstrakty)                                                                  |
 | `bn_search_articles`                | Biblioteka Nauki                                                                                       | Listowanie rekordów OAI-PMH (`ListRecords`) po datach i/lub zbiorze czasopisma — **bez** zapytań słownych                                 |
 | `bn_get_article`                    | Biblioteka Nauki                                                                                       | Pobranie metadanych pojedynczego artykułu po ID (OAI-PMH `GetRecord`)                                                                     |
+| `katalog_bn_search` | [Katalog Biblioteki Narodowej](https://data.bn.org.pl/docs/bibs) | Wyszukiwanie opisów bibliograficznych książek, czasopism, map i innych materiałów |
+| `katalog_bn_get_record` | Katalog Biblioteki Narodowej | Pobranie rekordu bibliograficznego z polami MARC 21 po identyfikatorze zwróconym przez wyszukiwanie |
+| `ank_search` | [Archiwum Narodowe w Krakowie](https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/) | Wyszukiwanie w spisie Zbiory online po nazwie lub numerze zespołu |
+| `ank_get_fonds` | Archiwum Narodowe w Krakowie | Pozycje zespołu i odsyłacze do kopii cyfrowych |
+| `bcuwr_search` | [Biblioteka Cyfrowa UWr](https://bibliotekacyfrowa.pl/dlibra) | Wyszukiwanie starodruków, rękopisów, map i regionaliów |
+| `bcuwr_get_record` | Biblioteka Cyfrowa UWr | Metadane Dublin Core po identyfikatorze wydania |
+| `karta_list_records` | [Ośrodek KARTA](https://karta.org.pl/archiwum) | Przegląd metadanych OAI-PMH według kolekcji i daty aktualizacji |
+| `karta_get_record` | Ośrodek KARTA | Odczyt metadanych rekordu po identyfikatorze OAI |
+| `niw_opp_search` | [Wykaz OPP NIW](https://niw.gov.pl/opp/wykaz-opp/) | Wyszukiwanie po nazwie w aktualnym wykazie OPP uprawnionych do otrzymania 1,5% podatku |
+| `krs_get_organization` | [Otwarte API KRS](https://prs.ms.gov.pl/krs/openApi) | Dane organizacji z rejestru S po numerze KRS |
 | `rcin_search`                       | [RCIN — Repozytorium Cyfrowe Instytutów Naukowych](https://rcin.org.pl/dlibra)                         | OAI-PMH `ListRecords` (metadane obiektów; opcjonalnie zakres dat / zbiór OAI)                                                             |
 | `rcin_get_record`                   | RCIN                                                                                                   | OAI-PMH `GetRecord` po ID lub `oai:rcin.org.pl:…`                                                                                         |
 | `ruj_search`                        | [RUJ — Repozytorium UJ](https://ruj.uj.edu.pl)                                                         | Wyszukiwanie publikacji z Repozytorium Jagiellońskiego                                                                                    |
@@ -150,6 +159,14 @@ albo argumentem: `"args": ["-y", "polish-academic-mcp", "--sources=nauka,prawo"]
 | `rodbuk_search`                     | [RODBuK](https://rodbuk.pl)                                                                            | Wyszukiwanie zbiorów danych badawczych uczelni krakowskich                                                                                |
 | `repod_search`                      | [RePOD](https://repod.icm.edu.pl)                                                                      | Wyszukiwanie polskich otwartych danych badawczych                                                                                         |
 | `repod_get_dataset`                 | RePOD                                                                                                  | Pobranie metadanych zbioru danych po DOI                                                                                                  |
+| `arxiv_search`                      | [arXiv](https://arxiv.org)                                                                             | Wyszukiwanie preprintów (składnia arXiv: `ti:`, `au:`, `cat:`)                                                                            |
+| `arxiv_get_paper`                   | arXiv                                                                                                  | Pobranie metadanych i streszczenia preprintu po identyfikatorze arXiv                                                                     |
+| `core_search`                       | [CORE](https://core.ac.uk)                                                                             | Wyszukiwanie publikacji open access z repozytoriów na świecie (opcjonalny `CORE_API_KEY`)                                                 |
+| `core_get_work`                     | CORE                                                                                                   | Pobranie metadanych i pełnego tekstu pracy po identyfikatorze CORE                                                                        |
+| `ore_search`                        | [Open Research Europe](https://ore.eu)                                                                 | Wyszukiwanie artykułów na platformie Komisji Europejskiej (strona wyszukiwania, bez API JSON)                                             |
+| `ore_get_article`                   | Open Research Europe                                                                                   | Pobranie metadanych i streszczenia artykułu po numerze ORE                                                                                |
+| `f1000_search`                      | [F1000Research](https://f1000research.com)                                                             | Wyszukiwanie artykułów open access z otwartym recenzowaniem (strona wyszukiwania, bez API JSON)                                           |
+| `f1000_get_article`                 | F1000Research                                                                                          | Pobranie metadanych i streszczenia artykułu po numerze, np. `13-1145`                                                                     |
 | `dane_search`                       | [dane.gov.pl](https://dane.gov.pl)                                                                     | Wyszukiwanie danych otwartych z portalu rządowego                                                                                         |
 | `dane_get_dataset`                  | dane.gov.pl                                                                                            | Pobranie szczegółów zbioru danych po ID                                                                                                   |
 | `polon_search`                      | [POL-on / RAD-on](https://radon.nauka.gov.pl/opendata/polon)                                           | Zbiory otwarte: uczelnie, pracownicy, projekty, publikacje, kursy (JSON, token strony)                                                    |
@@ -229,6 +246,12 @@ albo argumentem: `"args": ["-y", "polish-academic-mcp", "--sources=nauka,prawo"]
 | `dokumenty_slaska_medieval_catalog` | Dokumenty Śląska                                                                                       | Lista JSON ścieżek do głównej serii dokumentów średniowiecznych (okresy do 1333 r.) — pomoc nawigacyjna                                   |
 
 
+### Zbiory archiwalne i organizacje
+
+- Archiwum Narodowe w Krakowie prowadzi spis zespołów z odsyłaczami do kopii cyfrowych. W routerze podaj `sources: ["ank"]` i np. `query: "29/33"`. Użyj `get_record` z `id: "ank:29/33"`, aby zebrać odsyłacze zespołu.
+- W KARCIE przeglądaj kolekcje przez `search` z `operation: "karta_list_records"` i `filters: {set: "KARTADigitalLibrary:BCOK:AOP"}` dla Archiwów Społecznych. `karta_get_record` przyjmuje identyfikator OAI lub jego końcowy numer.
+- Wykaz NIW obejmuje OPP uprawnione do 1,5% podatku, czyli część sektora NGO. Numer z `niw_opp_search` można przekazać do `krs_get_organization` lub użyć w routerze, np. `get_record` z `id: "krs:0000030897"`.
+
 ### Kraków — Otwarte Dane, MSIP i Bank Informacji o Mieście i Metropolii
 
 Trzy źródła grupy `dane` pokrywają **wszystkie publicznie dostępne dane Miasta Krakowa**:
@@ -300,6 +323,7 @@ Wszystkie są opcjonalne. Ustawia się je w sekcji `env` wpisu serwera w konfigu
 | `PBN_APP_ID`, `PBN_APP_TOKEN` | dostęp do API PBN (narzędzia `pbn_*`); przyznawany instytucjom przez [PBN](https://pbn.nauka.gov.pl/centrum-pomocy/kategoria/api/) |
 | `PBN_USER_TOKEN`              | token użytkownika PBN dla operacji wymagających kontekstu użytkownika                                                              |
 | `BDL_CLIENT_ID`               | klucz [API GUS BDL](https://api.stat.gov.pl/home/bdlapi): wyższe limity zapytań                                                    |
+| `CORE_API_KEY`                | klucz [API CORE](https://core.ac.uk/services/api): wyższe limity zapytań (`core_*`); bez klucza obowiązuje niski limit anonimowy    |
 | `POLISH_ACADEMIC_DEBUG`       | `1` = log każdego zapytania HTTP na stderr: adres bez wartości parametrów, status, czas (widoczny w logach aplikacji)              |
 
 ---

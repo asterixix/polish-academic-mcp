@@ -1,4 +1,5 @@
-import { Button } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/Button";
+import { CopyButton } from "@/components/CopyButton";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 
@@ -10,7 +11,7 @@ const connectors = [
     steps: [
       "W Claude.ai lub Claude Desktop otwórz Settings → Connectors → Add custom connector.",
       `Podaj adres HTTPS serwera MCP: ${origin}/mcp`,
-      "Dokończ autoryzację OAuth 2.1 (Dynamic Client Registration + PKCE S256) — zaloguj się przez ORCID, e-mail lub passkey.",
+      "Dokończ autoryzację OAuth 2.1 (Dynamic Client Registration + PKCE S256): zaloguj się przez ORCID, e-mail lub klucz dostępu (passkey).",
       "Wszystkie narzędzia mają przypisane tytuły (title) oraz adnotacje readOnlyHint: true, destructiveHint: false, openWorldHint: true.",
     ],
   },
@@ -18,15 +19,15 @@ const connectors = [
     name: "ChatGPT (OpenAI Directory / Connectors)",
     steps: [
       `W ustawieniach Connectors / Deep Research podaj adres serwera MCP: ${origin}/mcp`,
-      "Alternatywnie dla Custom GPT Actions użyj specyfikacji OpenAPI 3.1: /openapi.json oraz endpointów /api/search i /api/fetch.",
+      "W Custom GPT Actions możesz zamiast tego użyć specyfikacji OpenAPI 3.1 (/openapi.json) oraz endpointów /api/search i /api/fetch.",
       "Każde narzędzie ma jawne flagi bezpieczeństwa (readOnlyHint, destructiveHint, openWorldHint) oraz zminimalizowany schemat wejścia/wyjścia.",
     ],
   },
   {
     name: "Perplexity (Connectors & Plugins)",
     steps: [
-      `Dodaj Remote MCP Connector wskazujący na adres: ${origin}/mcp`,
-      "Autoryzacja odbywa się automatycznie przez OAuth 2.1 + PKCE S256 (RFC 8414 / RFC 9728).",
+      `Dodaj Remote MCP Connector z adresem ${origin}/mcp`,
+      "Autoryzacja przebiega automatycznie: OAuth 2.1 + PKCE S256 (RFC 8414 / RFC 9728).",
       "Discovery: /.well-known/oauth-authorization-server oraz /.well-known/oauth-protected-resource.",
     ],
   },
@@ -48,10 +49,10 @@ export function ConnectorsPage() {
           Konektor Polish Academic (Claude, ChatGPT, Perplexity)
         </h1>
         <p className="mt-3 text-base leading-relaxed text-fg-secondary">
-          Zdalny serwer MCP udostępniający jedno ujednolicone środowisko z 3 narzędziami (
-          <code>list_sources</code>, <code>search</code>, <code>get_record</code>) obsługującymi{" "}
-          <strong>wszystkich polskich baz naukowych, medycznych, prawnych, statystycznych, normalizacyjnych i kulturowych</strong>{" "}
-          (pełny zestaw operacji natywnych; aktualne liczby w dokumentacji). Wszystkie operacje działają wyłącznie w trybie odczytu (
+          Zdalny serwer MCP ma 3 narzędzia: <code>list_sources</code>, <code>search</code> i{" "}
+          <code>get_record</code>. Przez nie Twój asystent AI przeszukuje polskie bazy naukowe,
+          medyczne, prawne, statystyczne, normalizacyjne i kulturowe. Aktualną liczbę baz i operacji
+          znajdziesz w dokumentacji. Wszystkie operacje tylko odczytują dane (
           <code>readOnlyHint: true</code>, <code>destructiveHint: false</code>,{" "}
           <code>idempotentHint: true</code>, <code>openWorldHint: true</code>).
         </p>
@@ -59,38 +60,27 @@ export function ConnectorsPage() {
           {origin}/mcp
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            onPress={() => navigator.clipboard.writeText(`${origin}/mcp`)}
-          >
-            Kopiuj URL MCP
-          </Button>
-          <Link to="/login">
-            <Button>Zaloguj przed podłączeniem</Button>
-          </Link>
-          <Link to="/docs">
-            <Button variant="secondary">Pełna dokumentacja MCP →</Button>
-          </Link>
+          <CopyButton text={`${origin}/mcp`} label="Kopiuj adres MCP" />
+          <Link to="/login" className={buttonClass()}>Zaloguj się</Link>
+          <Link to="/docs" className={buttonClass("secondary")}>Dokumentacja MCP →</Link>
         </div>
       </div>
 
       <section className="rounded-2xl border border-brand-200 bg-brand-50/70 p-6 shadow-soft">
         <h2 className="font-display text-xl font-semibold text-brand-700">
-          Dokumentacja serwera MCP — /docs
+          Dokumentacja serwera MCP
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-secondary">
-          Na stronie <Link to="/docs" className="font-semibold text-brand-700 underline underline-offset-2">pamcp.pl/docs</Link>{" "}
-          (także pod <Link to="/connectors/docs" className="font-semibold text-brand-700 underline underline-offset-2">/connectors/docs</Link>)
-          znajdziesz kompletną dokumentację: architekturę chmura vs. lokalne stdio, instrukcje dla Claude, ChatGPT
-          i Perplexity, instalację CLI dla 22 aplikacji AI ze snippetami dla Windows i macOS/Linux, pełne schematy
-          3 narzędzi Meta-Routera oraz interaktywny katalog wszystkich baz i operacji natywnych
-          z parametrami, zmienne środowiskowe, endpointy OAuth/discovery i diagnostykę.
+          Dokumentacja opisuje serwer w chmurze i lokalny (stdio), konfigurację Claude, ChatGPT,
+          Perplexity i innych aplikacji AI (z poleceniami dla Windows, macOS i Linuksa), schematy 3
+          narzędzi routera, katalog baz z operacjami i parametrami, zmienne środowiskowe, endpointy
+          OAuth i diagnostykę problemów.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link to="/docs"><Button>Otwórz dokumentację</Button></Link>
-          <Link to="/docs#katalog"><Button variant="secondary">Katalog baz</Button></Link>
-          <Link to="/docs#operacje"><Button variant="secondary">Schematy operacji</Button></Link>
-          <Link to="/docs#klienci"><Button variant="secondary">Konfiguracja aplikacji AI</Button></Link>
+          <Link to="/docs" className={buttonClass()}>Otwórz dokumentację</Link>
+          <Link to="/docs#katalog" className={buttonClass("secondary")}>Katalog baz</Link>
+          <Link to="/docs#operacje" className={buttonClass("secondary")}>Schematy operacji</Link>
+          <Link to="/docs#klienci" className={buttonClass("secondary")}>Konfiguracja aplikacji AI</Link>
         </div>
       </section>
 
@@ -115,7 +105,7 @@ export function ConnectorsPage() {
           Przykładowe zapytania startowe (Example Prompts)
         </h2>
         <p className="mt-1 text-sm text-fg-secondary">
-          Gotowe prompty do przetestowania konektora po połączeniu w Claude, ChatGPT lub Perplexity:
+          Skopiuj prompt i sprawdź konektor w Claude, ChatGPT lub Perplexity:
         </p>
         <ul className="mt-4 space-y-2 text-sm text-fg-primary">
           {examplePrompts.map((prompt) => (
@@ -124,9 +114,7 @@ export function ConnectorsPage() {
               className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-border-primary/70 bg-brand-50/40 px-4 py-2.5"
             >
               <span className="max-w-3xl">„{prompt}”</span>
-              <Button variant="secondary" size="sm" onPress={() => navigator.clipboard.writeText(prompt)}>
-                Kopiuj prompt
-              </Button>
+              <CopyButton text={prompt} label="Kopiuj prompt" />
             </li>
           ))}
         </ul>
@@ -137,8 +125,7 @@ export function ConnectorsPage() {
           Specyfikacja narzędzi MCP i docelowych API (Target API Docs)
         </h2>
         <p className="mt-1 text-sm text-fg-secondary">
-          Serwer udostępnia 3 ujednolicone narzędzia w trybie tylko do odczytu (read-only) z pełnymi
-          adnotacjami MCP:
+          Serwer ma 3 narzędzia. Każde tylko odczytuje dane i ma komplet adnotacji MCP:
         </p>
         <div className="mt-4 space-y-3 text-sm text-fg-secondary">
           <div className="rounded-xl border border-border-primary/70 p-4">
@@ -157,8 +144,8 @@ export function ConnectorsPage() {
               2. <code>search</code> — Wyszukiwanie w polskich bazach — Polish Academic
             </strong>
             <p className="mt-1">
-              Równoległe wyszukiwanie pełnotekstowe w całej kategorii (<code>category</code>), we
-              wskazanych bazach (<code>sources</code>) lub wywołanie operacji natywnej (
+              Przeszukuje równolegle całą kategorię (<code>category</code>) lub wskazane bazy (
+              <code>sources</code>). Może też wywołać konkretną operację natywną (
               <code>operation</code> + <code>filters</code>). Adnotacje:{" "}
               <code>readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true</code>.
             </p>
@@ -168,7 +155,7 @@ export function ConnectorsPage() {
               3. <code>get_record</code> — Pobranie rekordu i pełnego tekstu — Polish Academic
             </strong>
             <p className="mt-1">
-              Pobiera metadane i pełną treść dokumentu (PDF z warstwą tekstową lub OCR/HTR, XLSX,
+              Pobiera metadane i odczytuje treść dokumentu (PDF z warstwą tekstową, XLSX,
               CSV, TSV, XML/OAI-PMH, HTML, JSON) po identyfikatorze <code>źródło:id</code> (np.{" "}
               <code>isap:DU/2023/123</code>, <code>ruj:207985</code>, <code>saos:12345</code>) lub
               adresie <code>url</code>. Adnotacje:{" "}
@@ -211,7 +198,7 @@ export function ConnectorsPage() {
             </a>
           </li>
           <li>
-            Biblioteka Nauki (OAI-PMH) & Wolne Lektury REST API:{" "}
+            Wolne Lektury REST API:{" "}
             <a className="text-brand-600 hover:underline" href="https://wolnelektury.pl/api/" target="_blank" rel="noreferrer">
               https://wolnelektury.pl/api/
             </a>

@@ -7,7 +7,7 @@ export const FEEDBACK_GITHUB_ISSUES =
  * Do NOT use URLSearchParams — it encodes spaces as "+" (form-urlencoded),
  * which many mail clients display literally instead of as spaces.
  */
-export function mailtoFeedback(opts: {
+function mailtoFeedback(opts: {
   subject: string;
   body: string;
 }): string {
@@ -44,9 +44,4 @@ export function errorMailto(opts: {
     subject: `[PAMCP] Błąd: ${opts.title}`.slice(0, 120),
     body: lines.join("\n"),
   });
-}
-
-export function withFeedbackHint(message: string): string {
-  if (message.includes(FEEDBACK_EMAIL)) return message;
-  return `${message.trim()}\n\nJeśli problem się powtarza, napisz na ${FEEDBACK_EMAIL} lub zgłoś issue: ${FEEDBACK_GITHUB_ISSUES}`;
 }

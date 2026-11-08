@@ -55,6 +55,19 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: "katalog-bn-wydania-dziadow",
+    source: "katalog_bn",
+    question: "Jakie wydania Dziadów Adama Mickiewicza opisuje katalog Biblioteki Narodowej?",
+    steps: [
+      {
+        tool: "katalog_bn_search",
+        args: { title: "Dziady", author: "Mickiewicz", limit: 2 },
+        capture: { bib: '"id"\\s*:\\s*(\\d+)' },
+      },
+      { tool: "katalog_bn_get_record", args: { id: "$bib:number" } },
+    ],
+  },
+  {
     id: "ruj-informacja-naukowa",
     source: "ruj",
     question: "Prace RUJ o bibliotekoznawstwie i metadane jednego rekordu.",
@@ -155,6 +168,58 @@ export const SCENARIOS: Scenario[] = [
         capture: { doi: '"global_id"\\s*:\\s*"doi:(10\\.\\d+/[^"]+)"' },
       },
       { tool: "repod_get_dataset", args: { doi: "$doi" } },
+    ],
+  },
+  {
+    id: "arxiv-uczenie-maszynowe",
+    source: "arxiv",
+    question: "Preprint o mechanizmie uwagi w sieciach neuronowych i jego metadane.",
+    steps: [
+      {
+        tool: "arxiv_search",
+        args: { query: "ti:attention AND cat:cs.LG", limit: 3 },
+        capture: { id: '"id"\\s*:\\s*"([^"]+)"' },
+      },
+      { tool: "arxiv_get_paper", args: { id: "$id" } },
+    ],
+  },
+  {
+    id: "core-open-access",
+    source: "core",
+    question: "Praca open access o zmianach klimatu w Polsce i jej opis w CORE.",
+    steps: [
+      {
+        tool: "core_search",
+        args: { query: "climate change Poland", limit: 3 },
+        capture: { id: '"id"\\s*:\\s*"(\\d+)"' },
+      },
+      { tool: "core_get_work", args: { id: "$id" } },
+    ],
+  },
+  {
+    id: "ore-badania-europejskie",
+    source: "ore",
+    question: "Artykuł z Open Research Europe o migracji i jego metadane.",
+    steps: [
+      {
+        tool: "ore_search",
+        args: { query: "migration", limit: 3 },
+        capture: { id: '"id"\\s*:\\s*"(\\d+)"' },
+      },
+      { tool: "ore_get_article", args: { id: "$id" } },
+    ],
+  },
+  {
+    id: "f1000-recenzje",
+    source: "f1000",
+    question: "Artykuł z F1000Research o szczepieniach i jego metadane.",
+    steps: [
+      {
+        tool: "f1000_search",
+        args: { query: "vaccination", limit: 3 },
+        capture: { id: '"id"\\s*:\\s*"(\\d+-\\d+)"' },
+      },
+      { tool: "f1000_get_article", args: { id: "$id" } },
     ],
   },
   {
@@ -529,7 +594,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "jbc-kochanowski",
     source: "jbc",
-    question: "Treny Kochanowskiego w Jagiellońskiej Bibliotece Cyfrowej, odczyt OCR/HTR skanu 8,8 MB bez warstwy tekstowej.",
+    question: "Znajdź metadane i adres skanu Trenów Kochanowskiego w Jagiellońskiej Bibliotece Cyfrowej.",
     steps: [
       {
         tool: "jbc_search",
@@ -542,6 +607,19 @@ export const SCENARIOS: Scenario[] = [
         args: { id: "$element" },
         timeoutMs: 45_000,
       },
+    ],
+  },
+  {
+    id: "bcuwr-lumen-confessorum",
+    source: "bcuwr",
+    question: "Znajdź Lumen confessorum w Bibliotece Cyfrowej Uniwersytetu Wrocławskiego i pobierz metadane wydania.",
+    steps: [
+      {
+        tool: "bcuwr_search",
+        args: { query: "Lumen confessorum", size: 2 },
+        capture: { edition: '"id"\\s*:\\s*"(\\d+)"' },
+      },
+      { tool: "bcuwr_get_record", args: { id: "$edition" } },
     ],
   },
   {
@@ -599,6 +677,51 @@ export const SCENARIOS: Scenario[] = [
       },
       { tool: "swa_get_unit", args: { id: "$unit", kind: "jednostka" } },
     ],
+  },
+  {
+    id: "ank-akta-miasta-krakowa",
+    source: "ank",
+    question: "Gdzie znaleźć cyfrowe kopie Akt miasta Krakowa z zasobu ANK?",
+    steps: [
+      {
+        tool: "ank_search",
+        args: { query: "Akta miasta Krakowa", limit: 3 },
+        capture: { fonds: '"id"\\s*:\\s*"(\\d+/\\d+(?:/\\d+)?)"' },
+      },
+      { tool: "ank_get_fonds", args: { id: "$fonds" } },
+    ],
+  },
+  {
+    id: "karta-archiwa-spoleczne",
+    source: "karta",
+    question: "Przejrzyj metadane kolekcji Archiwa społeczne Ośrodka KARTA i pobierz opis pierwszego rekordu.",
+    steps: [
+      {
+        tool: "karta_list_records",
+        args: { set: "KARTADigitalLibrary:BCOK:AOP" },
+        capture: { record: "<identifier>oai:dlibra\\.karta\\.org\\.pl:(\\d+)</identifier>" },
+      },
+      { tool: "karta_get_record", args: { id: "$record" } },
+    ],
+  },
+  {
+    id: "niw-krs-wosp",
+    source: "niw_opp",
+    question: "Odszukaj WOŚP w wykazie NIW i pobierz dane organizacji po numerze KRS.",
+    steps: [
+      {
+        tool: "niw_opp_search",
+        args: { query: "Wielka Orkiestra Świątecznej Pomocy", city: "Warszawa", limit: 2 },
+        capture: { krs: '"krs"\\s*:\\s*"(\\d{10})"' },
+      },
+      { tool: "krs_get_organization", args: { id: "$krs" } },
+    ],
+  },
+  {
+    id: "krs-odpis-wosp",
+    source: "krs",
+    question: "Sprawdź dane organizacji WOŚP w rejestrze stowarzyszeń i fundacji KRS.",
+    steps: [{ tool: "krs_get_organization", args: { id: "0000030897" } }],
   },
   {
     id: "gwa-kowalski",

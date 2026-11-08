@@ -1,6 +1,6 @@
 # polish-academic-mcp — Cloudflare
 
-Podpakiet Workers + Static Assets (Pages) z OAuth 2.1, ORCID / email / passkey, limitami D1 oraz AI Search Mode.
+Podpakiet Workers + Static Assets (Pages) z OAuth 2.1, ORCID / email / passkey, i limitami D1.
 
 Pełna instrukcja wdrożenia, sekrety i konektory Claude / ChatGPT / Perplexity:
 

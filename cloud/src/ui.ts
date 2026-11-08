@@ -54,7 +54,7 @@ export function renderLoginPage(opts: { appName: string; next?: string; error?: 
           <button type="button" class="btn ghost" id="passkey-login">Zaloguj passkey</button>
           <button type="button" class="btn ghost" id="passkey-register">Zarejestruj passkey</button>
         </div>
-        <p class="muted small"><a href="/">← Wróć do AI Search</a></p>
+        <p class="muted small"><a href="/">← Wróć na stronę główną</a></p>
       </main>
       <script>
         const next = ${JSON.stringify(opts.next || "/account")};
@@ -217,7 +217,6 @@ export function termsPageHtml(): string {
       <ul>
         <li>Usługa zapewnia dostęp tylko do odczytu (read-only) do 51 polskich baz naukowych, prawnych, statystycznych i kulturowych.</li>
         <li>Przydział konta dla konektorów MCP OAuth: do <strong>100 wywołań narzędzi / miesiąc</strong>.</li>
-        <li>Przydział AI Search: <strong>2 / tydzień</strong> bez logowania, <strong>5 / tydzień</strong> po zalogowaniu.</li>
         <li>Konektor nie prowadzi sprzedaży subskrypcji ani transakcji płatniczych w czacie.</li>
         <li>Odpowiedzi AI mogą zawierać błędy — zawsze weryfikuj cytowane źródła pierwotne.</li>
         <li>Zabrania się obchodzenia limitów i działań naruszających prawo lub regulaminy baz źródłowych.</li>

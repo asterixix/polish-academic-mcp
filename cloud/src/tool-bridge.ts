@@ -9,8 +9,8 @@ import { withDeveloperContact } from "./error-contact.js";
 
 /**
  * Public Cloud MCP uses a single unified Meta-Router environment (3 tools:
- * `list_sources`, `search`, `get_record` routing across all 52 Polish databases
- * and 126 operations) for Claude, ChatGPT, Perplexity, and MCP directories.
+ * `list_sources`, `search`, `get_record`) for Claude, ChatGPT, Perplexity,
+ * and MCP directories.
  */
 export function modeFromRequest(_request: Request): ServerMode {
   return "router";
@@ -59,7 +59,7 @@ export async function withMcpClient<T>(
     saveDocuments: false,
   });
   await server.connect(serverTransport);
-  const client = new Client({ name: "polish-academic-bridge", version: "1.3.0" });
+  const client = new Client({ name: "polish-academic-bridge", version: "1.4.0" });
   await client.connect(clientTransport);
   try {
     return await fn(client);
@@ -158,7 +158,7 @@ export async function handleMcpJsonRpc(
         serverInfo: {
           name: "Polish Academic MCP",
           title: "Polish Academic MCP",
-          version: "1.3.0",
+          version: "1.4.0",
           websiteUrl: "https://pamcp.pl",
           icons: [
             {
@@ -180,8 +180,8 @@ export async function handleMcpJsonRpc(
         },
         instructions:
           mode === "router"
-            ? "Serwer udostępnia 3 skonsolidowane narzędzia (list_sources, search, get_record) do przeszukiwania 55 polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i archiwalnych (126 operacji natywnych). Wszystkie narzędzia działają wyłącznie w trybie do odczytu (read-only). Dokumentacja API: https://pamcp.pl/connectors"
-            : "Narzędzia przeszukują 55 polskich baz naukowe, publiczne i kulturowe (126 operacji). Prefiks nazwy wskazuje bazę.",
+            ? "Serwer udostępnia 3 narzędzia do odczytu z polskich baz naukowych, publicznych i kulturowych. Użyj list_sources, aby sprawdzić dostępne bazy i operacje. Dokumentacja: https://pamcp.pl/connectors"
+            : "Narzędzia przeszukują polskie bazy naukowe, publiczne i kulturowe. Prefiks nazwy wskazuje bazę.",
       },
     };
   }

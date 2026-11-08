@@ -63,11 +63,11 @@ export function LoginPage() {
       <div className="rounded-3xl border border-border-primary bg-bg-secondary p-6 shadow-soft md:p-8">
         <img src="/logo.jpg" alt="" className="mx-auto mb-4 size-16 rounded-2xl" />
         <h1 className="text-center font-display text-2xl font-semibold text-brand-700">
-          Wejdź do konta
+          Zaloguj się
         </h1>
         <p className="mt-2 text-center text-sm leading-relaxed text-fg-secondary">
-          ORCID dla badaczy, e-mail z hasłem albo passkey. To samo konto łączy AI Search i konektory
-          Claude, ChatGPT oraz Perplexity.
+          Użyj ORCID, e-maila z hasłem albo klucza dostępu (passkey). Konto pozwala podłączyć konektor
+          MCP w Claude, ChatGPT, Perplexity i innych aplikacjach.
         </p>
 
         {error && (
@@ -163,7 +163,7 @@ export function LoginPage() {
                   body: JSON.stringify({ email: email || undefined }),
                 });
                 const optData = await optRes.json();
-                if (!optRes.ok) throw new Error(optData.error || "Błąd passkey");
+                if (!optRes.ok) throw new Error(optData.error || "Nie udało się zalogować kluczem dostępu.");
                 const o = optData.options;
                 o.challenge = b64urlToBuf(o.challenge);
                 if (o.allowCredentials) {
@@ -194,7 +194,7 @@ export function LoginPage() {
                   }),
                 });
                 const v = await verify.json();
-                if (!verify.ok) throw new Error(v.error || "Weryfikacja nieudana");
+                if (!verify.ok) throw new Error(v.error || "Weryfikacja się nie powiodła.");
                 afterAuth();
               } catch (err) {
                 setError(err instanceof Error ? err.message : String(err));
@@ -203,7 +203,7 @@ export function LoginPage() {
               }
             }}
           >
-            <Passcode className="size-4" /> Zaloguj passkey
+            <Passcode className="size-4" /> Zaloguj się kluczem dostępu
           </Button>
           <Button
             variant="ghost"
@@ -218,7 +218,7 @@ export function LoginPage() {
                   body: JSON.stringify({ email }),
                 });
                 const optData = await optRes.json();
-                if (!optRes.ok) throw new Error(optData.error || "Błąd rejestracji passkey");
+                if (!optRes.ok) throw new Error(optData.error || "Nie udało się utworzyć klucza dostępu.");
                 const o = optData.options;
                 o.challenge = b64urlToBuf(o.challenge);
                 o.user.id = b64urlToBuf(o.user.id);
@@ -251,7 +251,7 @@ export function LoginPage() {
                   }),
                 });
                 const v = await verify.json();
-                if (!verify.ok) throw new Error(v.error || "Weryfikacja nieudana");
+                if (!verify.ok) throw new Error(v.error || "Weryfikacja się nie powiodła.");
                 afterAuth();
               } catch (err) {
                 setError(err instanceof Error ? err.message : String(err));
@@ -260,13 +260,13 @@ export function LoginPage() {
               }
             }}
           >
-            <Key01 className="size-4" /> Zarejestruj passkey
+            <Key01 className="size-4" /> Utwórz klucz dostępu
           </Button>
         </div>
 
         <p className="mt-6 text-center text-sm text-fg-tertiary">
           <Link to="/" className="text-brand-600 hover:underline">
-            Wróć do wyszukiwania
+            Wróć na stronę główną
           </Link>
         </p>
       </div>

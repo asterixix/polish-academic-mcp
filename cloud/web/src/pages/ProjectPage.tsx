@@ -1,4 +1,4 @@
-import { AnswerMarkdown } from "@/components/chat/AnswerMarkdown";
+import { Markdown } from "@/components/Markdown";
 import { useEffect, useState } from "react";
 
 const README_RAW_URL =
@@ -46,12 +46,11 @@ export function ProjectPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <p className="mb-2 text-sm font-medium text-brand-700">O projekcie</p>
       <h1 className="font-display text-3xl font-semibold tracking-tight text-brand-700 md:text-4xl">
-        Polish Academic MCP — informacje o projekcie
+        O projekcie
       </h1>
       <p className="mt-3 text-base leading-relaxed text-fg-secondary">
-        Poniższa dokumentacja jest pobierana na żywo z pliku{" "}
+        Treść poniżej pochodzi z pliku{" "}
         <a
           href={`${REPO_URL}/blob/main/README.md`}
           target="_blank"
@@ -60,8 +59,8 @@ export function ProjectPage() {
         >
           README.md w repozytorium GitHub
         </a>
-        , dzięki czemu zawsze pokazuje aktualne informacje o projekcie: obsługiwane bazy i
-        narzędzia, instalację, wybór źródeł, zmienne środowiskowe i rozwiązywanie problemów.
+        {" "}i jest pobierana przy każdym otwarciu strony. Opisuje obsługiwane bazy i narzędzia,
+        instalację, wybór źródeł, zmienne środowiskowe i rozwiązywanie problemów.
       </p>
       {repo && (
         <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-fg-secondary">
@@ -82,7 +81,7 @@ export function ProjectPage() {
           )}
           {repo.updated_at && (
             <span className="rounded-full bg-brand-50 px-3 py-1.5 text-brand-800">
-              Aktualizacja repozytorium: {new Date(repo.updated_at).toLocaleDateString("pl-PL")}
+              Ostatnia zmiana: {new Date(repo.updated_at).toLocaleDateString("pl-PL")}
             </span>
           )}
           <a
@@ -98,7 +97,7 @@ export function ProjectPage() {
       <div className="mt-6 rounded-2xl border border-border-primary bg-bg-secondary p-5 shadow-soft md:p-7">
         {error ? (
           <p className="text-sm leading-relaxed text-fg-secondary">
-            Nie udało się pobrać README.md z GitHuba ({error}). Zobacz dokumentację bezpośrednio:{" "}
+            Nie udało się pobrać README.md z GitHuba ({error}). Otwórz plik bezpośrednio:{" "}
             <a
               href={`${REPO_URL}/blob/main/README.md`}
               target="_blank"
@@ -110,7 +109,7 @@ export function ProjectPage() {
             .
           </p>
         ) : readme ? (
-          <AnswerMarkdown text={readme} />
+          <Markdown text={readme} />
         ) : (
           <p className="text-sm text-fg-secondary" aria-live="polite">
             Pobieram README.md z GitHuba…

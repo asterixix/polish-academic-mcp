@@ -4,9 +4,7 @@ import { handleAuthRoutes, readSessionUser } from "./auth.js";
 import { handlePasskeyRoutes } from "./webauthn.js";
 import { handleOAuthRoutes } from "./oauth.js";
 import { handleMcpRoutes } from "./mcp-transport.js";
-import { handleAiSearchRoutes } from "./ai-search.js";
 import { handleAccountApiRoutes } from "./account-api.js";
-import { handleGeocodeRoutes } from "./geocode.js";
 import { handleAdminRoutes, logAdminEvent } from "./admin.js";
 import { jsonResponse } from "./crypto-util.js";
 import { withDeveloperContact } from "./error-contact.js";
@@ -39,7 +37,7 @@ export default {
           jsonResponse({
             ok: true,
             name: appName(env),
-            version: "1.3.0",
+            version: "1.4.0",
             mcp: `${publicOrigin(request, env)}/mcp`,
           }),
         );
@@ -57,14 +55,8 @@ export default {
       const mcpRes = await handleMcpRoutes(request, env, path);
       if (mcpRes) return withSecurityHeaders(mcpRes);
 
-      const aiRes = await handleAiSearchRoutes(request, env, path);
-      if (aiRes) return withSecurityHeaders(aiRes);
-
       const accountRes = await handleAccountApiRoutes(request, env, path);
       if (accountRes) return withSecurityHeaders(accountRes);
-
-      const geoRes = await handleGeocodeRoutes(request, env, path);
-      if (geoRes) return withSecurityHeaders(geoRes);
 
       const adminRes = await handleAdminRoutes(request, env, path);
       if (adminRes) return withSecurityHeaders(adminRes);

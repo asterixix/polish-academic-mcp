@@ -20,6 +20,12 @@ const SOURCE_META = {
     protocol: "REST JSON + OAI-PMH 2.0 XML",
     notes: "Wyszukiwarka pełnotekstowa REST (/api/search) oraz repozytorium OAI-PMH (oai_dc, jats, bwnmeta).",
   },
+  katalog_bn: {
+    portalUrl: "https://data.bn.org.pl/docs/bibs",
+    apiUrl: "https://data.bn.org.pl/api/institutions/bibs.json",
+    protocol: "REST JSON (MARC 21)",
+    notes: "Katalog Biblioteki Narodowej — wyszukiwanie opisów bibliograficznych i pobieranie rekordów po identyfikatorze.",
+  },
   rcin: {
     portalUrl: "https://rcin.org.pl",
     apiUrl: "https://rcin.org.pl/oai-pmh-repository.xml",
@@ -67,6 +73,30 @@ const SOURCE_META = {
     apiUrl: "https://repod.icm.edu.pl/api/search",
     protocol: "Dataverse REST JSON",
     notes: "Repozytorium Otwartych Danych Badawczych ICM UW (wyszukiwanie i pobieranie metadanych DOI).",
+  },
+  arxiv: {
+    portalUrl: "https://arxiv.org",
+    apiUrl: "https://export.arxiv.org/api/query",
+    protocol: "arXiv API (Atom 1.0)",
+    notes: "Preprinty z fizyki, matematyki, informatyki i nauk pokrewnych; limit 1 zapytanie na 3 s.",
+  },
+  core: {
+    portalUrl: "https://core.ac.uk",
+    apiUrl: "https://api.core.ac.uk/v3",
+    protocol: "CORE API v3 REST JSON",
+    notes: "Agregator publikacji open access z repozytoriów na świecie; opcjonalny CORE_API_KEY podnosi limit zapytań.",
+  },
+  ore: {
+    portalUrl: "https://ore.eu",
+    apiUrl: "https://ore.eu/search",
+    protocol: "HTML (strona wyszukiwania) + metadane citation_*",
+    notes: "Open Research Europe, platforma Komisji Europejskiej. Brak publicznego JSON API, wyniki z HTML; wyszukiwanie zwraca pierwszą stronę.",
+  },
+  f1000: {
+    portalUrl: "https://f1000research.com",
+    apiUrl: "https://f1000research.com/search",
+    protocol: "HTML (strona wyszukiwania) + metadane citation_*",
+    notes: "F1000Research, open access z otwartym recenzowaniem. Brak publicznego JSON API, wyniki z HTML.",
   },
   polon: {
     portalUrl: "https://radon.nauka.gov.pl",
@@ -239,14 +269,20 @@ const SOURCE_META = {
   jbc: {
     portalUrl: "https://jbc.bj.uj.edu.pl",
     apiUrl: "https://jbc.bj.uj.edu.pl/graphql",
-    protocol: "dLibra GraphQL + Anubis PoW + Hybrydowy OCR/HTR",
-    notes: "Jagiellońska Biblioteka Cyfrowa UJ — starodruki, rękopisy, czasopisma i monografie (z obsługą OCR/HTR skanów PDF).",
+    protocol: "dLibra GraphQL + Anubis PoW",
+    notes: "Jagiellońska Biblioteka Cyfrowa UJ — starodruki, rękopisy, czasopisma i monografie.",
   },
   sbc: {
     portalUrl: "https://www.sbc.org.pl",
     apiUrl: "https://www.sbc.org.pl/graphql",
     protocol: "dLibra GraphQL + Anubis PoW",
     notes: "Śląska Biblioteka Cyfrowa — dziedzictwo kulturowe i naukowe regionu śląskiego.",
+  },
+  bcuwr: {
+    portalUrl: "https://bibliotekacyfrowa.pl/dlibra",
+    apiUrl: "https://bibliotekacyfrowa.pl/graphql",
+    protocol: "dLibra GraphQL i OAI-PMH 2.0 XML",
+    notes: "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego — starodruki, rękopisy, mapy i regionalia.",
   },
   fbc: {
     portalUrl: "https://fbc.pionier.net.pl",
@@ -265,6 +301,33 @@ const SOURCE_META = {
     apiUrl: "https://www.szukajwarchiwach.gov.pl",
     protocol: "REST / Portal Szukaj w Archiwach",
     notes: "Centralny portal państwowej sieci archiwalnej (zespoły, jednostki archiwalne, skany metryk i akt).",
+  },
+  ank: {
+    portalUrl: "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/",
+    apiUrl: "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/",
+    protocol: "HTML / Wykaz zdigitalizowanych zespołów",
+    notes: "Zbiory online Archiwum Narodowego w Krakowie — numery i nazwy zespołów oraz odsyłacze do kopii cyfrowych.",
+  },
+  karta: {
+    portalUrl: "https://karta.org.pl/archiwum",
+    apiUrl: "https://dlibra.karta.org.pl/oai-pmh-repository.xml?verb=ListSets",
+    protocol: "OAI-PMH 2.0 XML",
+    primarySearch: null,
+    notes: "Biblioteka Cyfrowa Ośrodka KARTA — przegląd kolekcji, m.in. archiwów społecznych, Archiwum Opozycji i Archiwum Wschodniego.",
+  },
+  krs: {
+    portalUrl: "https://prs.ms.gov.pl/krs/openApi",
+    apiUrl: "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny",
+    protocol: "Otwarte API KRS / REST JSON",
+    primarySearch: null,
+    notes: "Aktualne dane organizacji z rejestru S po numerze KRS, bez danych osób reprezentujących i adresów ulicznych.",
+  },
+  niw_opp: {
+    portalUrl: "https://niw.gov.pl/opp/wykaz-opp/",
+    apiUrl: "https://niw.gov.pl/opp/wykaz-opp/",
+    protocol: "HTML / Wyszukiwarka NIW",
+    primaryGet: null,
+    notes: "Aktualny wykaz organizacji pożytku publicznego uprawnionych do otrzymania 1,5% podatku. Numer KRS z wyniku można wykorzystać w krs_get_organization.",
   },
   gwa: {
     portalUrl: "https://www.genealogiawarchiwach.pl",
@@ -504,15 +567,12 @@ async function main() {
       protocol: "HTTP / REST",
       notes: src.name,
     };
-    const primarySearch =
-      ops.find((n) => n.includes("search") || n.includes("find") || n.includes("filter") || n.includes("synop") || n.includes("catalog")) ||
-      ops[0] ||
-      null;
-    const primaryGet =
-      ops.find((n) => n.includes("get_") || n.includes("present") || n.includes("fetch_file")) ||
-      ops[1] ||
-      ops[0] ||
-      null;
+    const primarySearch = meta.primarySearch === null
+      ? null
+      : ops.find((n) => n.includes("search") || n.includes("find") || n.includes("filter") || n.includes("synop") || n.includes("catalog")) || ops[0] || null;
+    const primaryGet = meta.primaryGet === null
+      ? null
+      : ops.find((n) => n.includes("get_") || n.includes("present") || n.includes("fetch_file")) || ops[1] || ops[0] || null;
     return {
       id: src.id,
       group: src.group,

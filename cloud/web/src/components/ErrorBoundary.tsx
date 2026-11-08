@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { FEEDBACK_EMAIL, FEEDBACK_GITHUB_ISSUES, errorMailto } from "@/lib/feedback";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
@@ -33,20 +33,15 @@ export class ErrorBoundary extends Component<Props, State> {
           Coś poszło nie tak
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-fg-secondary">
-          Wystąpił nieoczekiwany błąd aplikacji. Możesz odświeżyć stronę albo zgłosić
-          problem developerowi.
+          Strona napotkała nieoczekiwany błąd. Odśwież ją albo zgłoś problem autorowi.
         </p>
         <p className="mt-2 break-words rounded-xl bg-brand-50 px-3 py-2 font-mono text-xs text-brand-900">
           {err.message}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button onPress={() => location.reload()}>Odśwież stronę</Button>
-          <a href={mail}>
-            <Button variant="secondary">Zgłoś e-mailem</Button>
-          </a>
-          <a href={FEEDBACK_GITHUB_ISSUES} target="_blank" rel="noreferrer">
-            <Button variant="secondary">GitHub Issues</Button>
-          </a>
+          <a href={mail} className={buttonClass("secondary")}>Zgłoś e-mailem</a>
+          <a href={FEEDBACK_GITHUB_ISSUES} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>GitHub Issues</a>
         </div>
         <p className="mt-4 text-xs text-fg-secondary">
           Kontakt:{" "}

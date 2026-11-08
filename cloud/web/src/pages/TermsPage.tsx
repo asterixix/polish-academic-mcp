@@ -4,7 +4,7 @@ export function TermsPage() {
   return (
     <article className="mx-auto max-w-3xl rounded-2xl border border-border-primary bg-bg-secondary p-6 shadow-soft md:p-8">
       <h1 className="font-display text-3xl font-semibold text-brand-700">Regulamin usługi (Terms of Service)</h1>
-      <p className="mt-2 text-sm text-fg-tertiary">Polish Academic · obowiązuje od października 2026</p>
+      <p className="mt-2 text-sm text-fg-tertiary">Polish Academic · obowiązuje od listopada 2026</p>
 
       <section className="mt-6 space-y-3 text-[15px] leading-relaxed text-fg-secondary">
         <h2 className="text-lg font-semibold text-fg-primary">1. Usługodawca i kontakt</h2>
@@ -36,22 +36,20 @@ export function TermsPage() {
 
         <h2 className="text-lg font-semibold text-fg-primary">2. Charakter usługi</h2>
         <p>
-          Polish Academic udostępnia ujednolicony dostęp w trybie tylko do odczytu (read-only) do 51
-          publicznych polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i
-          kulturowych oraz zdalny konektor MCP (OAuth 2.1) dla klientów takich jak Claude, ChatGPT i
-          Perplexity. Usługa ma charakter informacyjno-badawczy i jest odpowiednia dla szerokiego
+          Polish Academic daje dostęp tylko do odczytu (read-only) do publicznych polskich baz
+          naukowych, prawnych, statystycznych, normalizacyjnych i kulturowych. Udostępnia też zdalny
+          konektor MCP (OAuth 2.1) dla aplikacji takich jak Claude, ChatGPT i Perplexity. Usługa ma charakter informacyjno-badawczy i jest odpowiednia dla szerokiego
           grona odbiorców (w tym uczniów i studentów powyżej 13. roku życia). Odpowiedzi modeli AI
           mogą zawierać nieścisłości — zawsze weryfikuj cytowane źródła pierwotne.
         </p>
 
-        <h2 className="text-lg font-semibold text-fg-primary">3. Przydziały zasobów (uprawnienia konta)</h2>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>AI Search bez logowania: do 2 wyszukiwań na tydzień (reset w niedzielę o 17:00, czas polski),</li>
-          <li>AI Search po zalogowaniu: do 5 wyszukiwań na tydzień (reset w niedzielę o 17:00, czas polski),</li>
-          <li>Konektor MCP przez OAuth 2.1: do 100 wywołań narzędzi na miesiąc kalendarzowy UTC.</li>
-        </ul>
+        <h2 className="text-lg font-semibold text-fg-primary">3. Limit konta</h2>
         <p>
-          Korzystanie z usługi jest bezpłatne w ramach powyższych przydziałów. Konektor nie sprzedaje
+          Konto z konektorem MCP (OAuth 2.1) może wykonać do 100 wywołań narzędzi w miesiącu. Licznik
+          zeruje się ostatniego dnia miesiąca o 17:00 czasu polskiego.
+        </p>
+        <p>
+          Korzystanie z usługi w ramach tego limitu jest bezpłatne. Konektor nie sprzedaje
           produktów cyfrowych, tokenów ani subskrypcji wewnątrz interfejsu czatu i nie inicjuje
           procesów płatniczych.
         </p>

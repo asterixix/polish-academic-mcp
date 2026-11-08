@@ -5,7 +5,6 @@ export const ACTIVITY_RETENTION_ANON_DAYS = 30;
 export const ACTIVITY_RETENTION_USER_DAYS = 180;
 
 export type ActivityEventType =
-  | "ai_search"
   | "mcp_tools_call"
   | "mcp_request"
   | "page_feedback"

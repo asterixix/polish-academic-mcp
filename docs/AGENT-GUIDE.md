@@ -6,7 +6,7 @@
 
 ## Kontekst
 
-`polish-academic-mcp` to lokalny serwer MCP (stdio, Node.js 18.17+) z **125 narzędziami** do przeszukiwania polskich baz naukowych, publicznych i kulturowych. Dystrybucja wyłącznie przez npm (`npx -y polish-academic-mcp`). Nie wymaga zdalnego HTTP, OAuth ani tuneli. 122 narzędzia działają bez konfiguracji; 3 narzędzia `pbn_*` wymagają `PBN_APP_ID` i `PBN_APP_TOKEN`.
+`polish-academic-mcp` to lokalny serwer MCP (stdio, Node.js 18.17+) do przeszukiwania polskich baz naukowych, publicznych i kulturowych. Uruchamia się przez `npx -y polish-academic-mcp`. Trzy narzędzia `pbn_*` wymagają `PBN_APP_ID` i `PBN_APP_TOKEN`.
 
 Pakiet zawiera kreator, który sam edytuje konfigurację aplikacji: scala wpis z istniejącym plikiem, robi kopię zapasową, pomija pliki z komentarzami (JSONC), usuwa zdublowane wpisy tego pakietu oraz dobiera polecenie do systemu (`cmd /c npx` na Windows, pełna ścieżka do `npx` przy nvm/fnm/volta). **Używaj kreatora zamiast ręcznej edycji plików.**
 
@@ -36,12 +36,12 @@ Jeśli Node.js nie ma lub jest starszy, przerwij i poproś użytkownika o instal
 
 ### 3. Ustal zakres baz (opcjonalnie)
 
-Wszystkie 125 narzędzi to ok. 38 tys. tokenów. Zaproponuj ograniczenie, gdy:
+Rozważ ograniczenie źródeł lub trzy narzędzia Meta-Routera (`--mode=router` w argumentach serwera), gdy:
 
 - aplikacja to Cursor (limit ok. 40 narzędzi), Windsurf (100) lub VS Code (128 łącznie ze wszystkimi serwerami),
 - użytkownik korzysta z małego modelu lokalnego (LM Studio, Ollama, Jan).
 
-Grupy: `nauka` (30 narzędzi), `dane` (12), `prawo` (11), `normy` (3), `kultura` (29). Lista baz: `npx -y polish-academic-mcp --list-sources`.
+Grupy obejmują `nauka`, `dane`, `prawo`, `normy` i `kultura`. Aktualne bazy i ich liczby narzędzi wypisuje `npx -y polish-academic-mcp --list-sources`.
 
 ### 4. Pokaż plan, potem zapisz
 
@@ -115,9 +115,16 @@ Jeśli sam jesteś klientem MCP z dostępem do tego serwera (np. Claude Code po 
 | Prefiks                                                                                                                                           | Baza                                          | Grupa   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------- |
 | `bn_`                                                                                                                                             | Biblioteka Nauki                              | nauka   |
+| `katalog_bn_` | Katalog Biblioteki Narodowej | nauka |
+| `niw_opp_` | Wykaz OPP NIW | dane |
+| `krs_` | KRS — rejestr S | prawo |
+| `ank_` | Archiwum Narodowe w Krakowie — Zbiory online | kultura |
+| `bcuwr_` | Biblioteka Cyfrowa Uniwersytetu Wrocławskiego | kultura |
+| `karta_` | Biblioteka Cyfrowa Ośrodka KARTA | kultura |
 | `rcin_`                                                                                                                                           | RCIN                                          | nauka   |
 | `ruj_`, `agh_`, `amu_`, `uafm_`                                                                                                                   | repozytoria UJ, AGH, UAM, UAFM                | nauka   |
 | `icm_`, `rodbuk_`, `repod_`                                                                                                                       | dane badawcze ICM UW, RODBuK, RePOD           | nauka   |
+| `arxiv_`, `core_`, `ore_`, `f1000_`                                                                                                               | arXiv, CORE, Open Research Europe, F1000Research | nauka |
 | `polon_`, `pbn_`, `ludzie_`                                                                                                                       | POL-on, PBN (wymaga kluczy), Ludzie Nauki     | nauka   |
 | `baztol_`, `sum_`                                                                                                                                 | BazTOL, katalog ŚUM                           | nauka   |
 | `dane_`, `bdl_`, `imgw_`                                                                                                                          | dane.gov.pl, BDL GUS, IMGW                    | dane    |

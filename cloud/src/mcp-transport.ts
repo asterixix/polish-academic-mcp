@@ -1,9 +1,10 @@
+import { CallToolRequestSchema, JSONRPCRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { SOURCES } from "../../src/sources.js";
 import type { CloudEnv } from "./env.js";
 import { publicOrigin } from "./env.js";
 import { resolveBearerUser, mcpUnauthorized } from "./oauth.js";
 import {
   consumeQuota,
-  getQuota,
   resolveMcpLimit,
   mcpSubject,
   monthPeriodKey,
@@ -54,6 +55,39 @@ async function requireMcpAuth(
   return { userId: auth.user.id };
 }
 
+async function consumeMcpQuota(env: CloudEnv, userId: string) {
+  return consumeQuota(env, mcpSubject(userId), "mcp_monthly", monthPeriodKey(), await resolveMcpLimit(env, userId));
+}
+
+async function admitMcpToolCall(
+  request: Request,
+  env: CloudEnv,
+  userId: string,
+  message: Record<string, unknown>,
+  legacy = false,
+): Promise<Record<string, unknown> | null> {
+  if (String(message.method ?? "") !== "tools/call" || message.id == null) return null;
+  if (!JSONRPCRequestSchema.safeParse(message).success) {
+    return { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } };
+  }
+  const call = CallToolRequestSchema.safeParse(message);
+  if (!call.success || !call.data.params.name.trim()) {
+    return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "Invalid tool call params" } };
+  }
+  const { consumed, quota } = await consumeMcpQuota(env, userId);
+  if (consumed) return null;
+
+  const account = `${publicOrigin(request, env)}/account`;
+  const text = legacy
+    ? `Limit miesięczny MCP wyczerpany (${quota.limit}/miesiąc). Informacje o koncie: ${account}`
+    : `Funkcja niedostępna w ramach bieżącego przydziału konta (${quota.limit} zapytań/miesiąc). Przydział odnawia się automatycznie ${nextMonthResetMessage(quota.periodKey)}. Informacje o uprawnieniach konta: ${account}`;
+  return {
+    jsonrpc: "2.0",
+    id: message.id,
+    result: { content: [{ type: "text", text: withDeveloperContact(text) }], isError: true },
+  };
+}
+
 export async function handleMcpRoutes(
   request: Request,
   env: CloudEnv,
@@ -81,9 +115,9 @@ export async function handleMcpRoutes(
         openapi: "3.1.0",
         info: {
           title: appName(env),
-          version: "1.3.0",
+          version: "1.4.0",
           description:
-            "Polish Academic — ujednolicony dostęp w trybie tylko do odczytu (read-only) do 55 polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturowych (Biblioteka Nauki, Polska Platforma Medyczna, GUS BDL, ISAP, SAOS, Wolne Lektury, Szukaj w Archiwach i inne) przez 3 skonsolidowane narzędzia MCP (list_sources, search, get_record).",
+            `Polish Academic — ujednolicony dostęp w trybie tylko do odczytu (read-only) do ${SOURCES.length} polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturowych (Biblioteka Nauki, Polska Platforma Medyczna, GUS BDL, ISAP, SAOS, Wolne Lektury, Szukaj w Archiwach i inne) przez 3 skonsolidowane narzędzia MCP (list_sources, search, get_record).`,
           contact: {
             name: "Artur Sendyka",
             url: "https://pamcp.pl",
@@ -169,9 +203,9 @@ export async function handleMcpRoutes(
         name_for_human: appName(env),
         name_for_model: "polish_academic",
         description_for_human:
-          "Wyszukiwanie w 55 polskich bazach naukowych, prawnych, statystycznych i kulturowych (Biblioteka Nauki, PPM, GUS, ISAP, SAOS, Archiwa Państwowe).",
+          `Wyszukiwanie w ${SOURCES.length} polskich bazach naukowych, prawnych, statystycznych i kulturowych (Biblioteka Nauki, PPM, GUS, ISAP, SAOS, Archiwa Państwowe).`,
         description_for_model:
-          "Search 52 Polish academic, medical, legal, statistical, standard, and cultural databases via 3 read-only tools (list_sources, search, get_record). Target API docs: https://pamcp.pl/connectors",
+          `Search ${SOURCES.length} Polish academic, medical, legal, statistical, standard, and cultural databases via 3 read-only tools (list_sources, search, get_record). Target API docs: https://pamcp.pl/connectors`,
         auth: { type: "oauth", instructions: `Use OAuth 2.1 with PKCE at ${origin}` },
         api: { type: "openapi", url: `${origin}/openapi.json` },
         logo_url: `${origin}/logo.jpg`,
@@ -191,8 +225,8 @@ export async function handleMcpRoutes(
         name: "pl.pamcp/polish-academic",
         title: "Polish Academic",
         description:
-          "Read-only MCP connector for 52 Polish scientific, medical, legal (ISAP, SAOS), statistical (GUS BDL), standards (PKN), and archival databases via 3 unified tools (list_sources, search, get_record).",
-        version: "1.3.0",
+          `Read-only MCP connector for ${SOURCES.length} Polish scientific, medical, legal (ISAP, SAOS), statistical (GUS BDL), standards (PKN), and archival databases via 3 unified tools (list_sources, search, get_record).`,
+        version: "1.4.0",
         websiteUrl: origin,
         documentationUrl: `${origin}/connectors`,
         privacyPolicyUrl: `${origin}/privacy`,
@@ -224,82 +258,42 @@ export async function handleMcpRoutes(
   }
 
   // ChatGPT Deep Research aliases (require OAuth + count toward MCP quota)
-  if (path === "/api/search" && request.method === "POST") {
+  if ((path === "/api/search" || path === "/api/fetch") && request.method === "POST") {
     const auth = await requireMcpAuth(request, env);
     if (auth instanceof Response) return withCors(request, auth);
-    const before = await getQuota(
-      env,
-      mcpSubject(auth.userId),
-      "mcp_monthly",
-      monthPeriodKey(),
-      await resolveMcpLimit(env, auth.userId),
-    );
-        if (!before.allowed) {
-          return withCors(
-            request,
-            jsonResponse(
-              {
-                error: withDeveloperContact(
-                  `Osiągnięto limit konta (${before.limit} zapytań/miesiąc). Odnowienie limitu: ${nextMonthResetMessage(before.periodKey)}. Informacje o koncie: ${publicOrigin(request, env)}/account`,
-                ),
-              },
-              { status: 429 },
-            ),
-          );
-        }
-    const _status = await consumeQuota(
-      env,
-      mcpSubject(auth.userId),
-      "mcp_monthly",
-      monthPeriodKey(),
-      await resolveMcpLimit(env, auth.userId),
-    );
-    void _status;
-    const body = (await request.json().catch(() => ({}))) as { query?: string };
-    const query = body.query?.trim() ?? "";
-    const mode = modeFromRequest(request);
-    const result =
-      mode === "router"
-        ? await callMcpTool(env, "search", { query, category: "nauka" }, undefined, mode)
-        : await callMcpTool(env, "bn_search_publications", { query, page: 1 }, undefined, mode);
-    return withCors(request, jsonResponse({ results: result.content }));
-  }
+    const param = path === "/api/search" ? "query" : "id";
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const field = body?.[param];
+    const value = typeof field === "string" ? field.trim() : "";
+    if (!value) {
+      return withCors(request, jsonResponse({ error: `Podaj ${param}.` }, { status: 400 }));
+    }
 
-  if (path === "/api/fetch" && request.method === "POST") {
-    const auth = await requireMcpAuth(request, env);
-    if (auth instanceof Response) return withCors(request, auth);
-    const before = await getQuota(
-      env,
-      mcpSubject(auth.userId),
-      "mcp_monthly",
-      monthPeriodKey(),
-      await resolveMcpLimit(env, auth.userId),
-    );
-        if (!before.allowed) {
-          return withCors(
-            request,
-            jsonResponse(
-              {
-                error: withDeveloperContact(
-                  `Osiągnięto limit konta (${before.limit} zapytań/miesiąc). Odnowienie limitu: ${nextMonthResetMessage(before.periodKey)}. Informacje o koncie: ${publicOrigin(request, env)}/account`,
-                ),
-              },
-              { status: 429 },
+    const { consumed, quota } = await consumeMcpQuota(env, auth.userId);
+    if (!consumed) {
+      return withCors(
+        request,
+        jsonResponse(
+          {
+            error: withDeveloperContact(
+              `Osiągnięto limit konta (${quota.limit} zapytań/miesiąc). Odnowienie limitu: ${nextMonthResetMessage(quota.periodKey)}. Informacje o koncie: ${publicOrigin(request, env)}/account`,
             ),
-          );
-        }
-    const _status = await consumeQuota(
-      env,
-      mcpSubject(auth.userId),
-      "mcp_monthly",
-      monthPeriodKey(),
-      await resolveMcpLimit(env, auth.userId),
-    );
-    void _status;
-    const body = (await request.json().catch(() => ({}))) as { id?: string };
-    const id = body.id?.trim() ?? "";
-    // id format: tool:argJson, source:id (router), or bare article id for bn_get_article
+          },
+          { status: 429 },
+        ),
+      );
+    }
     const mode = modeFromRequest(request);
+    if (param === "query") {
+      const result =
+        mode === "router"
+          ? await callMcpTool(env, "search", { query: value, category: "nauka" }, undefined, mode)
+          : await callMcpTool(env, "bn_search_publications", { query: value, page: 1 }, undefined, mode);
+      return withCors(request, jsonResponse({ results: result.content }));
+    }
+
+    const id = value;
+    // id format: tool:argJson, source:id (router), or bare article id for bn_get_article
     let result;
     if (mode === "router") {
       result = await callMcpTool(env, "get_record", { id }, undefined, mode);
@@ -368,43 +362,16 @@ export async function handleMcpRoutes(
       const responses: Record<string, unknown>[] = [];
 
       for (const message of messages) {
+        if (!message || typeof message !== "object" || Array.isArray(message)) {
+          responses.push({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } });
+          continue;
+        }
         const msg = message as Record<string, unknown>;
         const method = String(msg.method ?? "");
-
-        if (method === "tools/call") {
-          const before = await getQuota(
-            env,
-            mcpSubject(auth.userId),
-            "mcp_monthly",
-            monthPeriodKey(),
-            await resolveMcpLimit(env, auth.userId),
-          );
-          if (!before.allowed) {
-            const reset = nextMonthResetMessage(before.periodKey);
-            responses.push({
-              jsonrpc: "2.0",
-              id: msg.id ?? null,
-              result: {
-                content: [
-                  {
-                    type: "text",
-                    text: withDeveloperContact(
-                      `Funkcja niedostępna w ramach bieżącego przydziału konta (${before.limit} zapytań/miesiąc). Przydział odnawia się automatycznie ${reset}. Informacje o uprawnieniach konta: ${publicOrigin(request, env)}/account`,
-                    ),
-                  },
-                ],
-                isError: true,
-              },
-            });
-            continue;
-          }
-          await consumeQuota(
-            env,
-            mcpSubject(auth.userId),
-            "mcp_monthly",
-            monthPeriodKey(),
-            await resolveMcpLimit(env, auth.userId),
-          );
+        const gateError = await admitMcpToolCall(request, env, auth.userId, msg);
+        if (gateError) {
+          responses.push(gateError);
+          continue;
         }
 
         const response = await handleMcpJsonRpc(env, msg, sources, mode);
@@ -499,54 +466,12 @@ export async function handleMcpRoutes(
     const mode = modeFromRequest(request);
     const sessionId = new URL(request.url).searchParams.get("sessionId") ?? "";
     const raw = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!raw) return withCors(request, jsonResponse({ error: "Invalid JSON" }, { status: 400 }));
-
-    if (String(raw.method ?? "") === "tools/call") {
-      const before = await getQuota(
-        env,
-        mcpSubject(auth.userId),
-        "mcp_monthly",
-        monthPeriodKey(),
-        await resolveMcpLimit(env, auth.userId),
-      );
-      if (!before.allowed) {
-        const quotaErr = {
-          jsonrpc: "2.0",
-          id: raw.id ?? null,
-          result: {
-            content: [
-              {
-                type: "text",
-                text: withDeveloperContact(
-                  `Limit miesięczny MCP wyczerpany (${before.limit}/miesiąc). Informacje o koncie: ${publicOrigin(request, env)}/account`,
-                ),
-              },
-            ],
-            isError: true,
-          },
-        };
-        const sseSession = SSE_SESSIONS.get(sessionId);
-        if (sseSession?.controller) {
-          try {
-            sseSession.controller.enqueue(
-              new TextEncoder().encode(`event: message\ndata: ${JSON.stringify(quotaErr)}\n\n`),
-            );
-          } catch {
-            SSE_SESSIONS.delete(sessionId);
-          }
-        }
-        return withCors(request, jsonResponse(quotaErr));
-      }
-      await consumeQuota(
-        env,
-        mcpSubject(auth.userId),
-        "mcp_monthly",
-        monthPeriodKey(),
-        await resolveMcpLimit(env, auth.userId),
-      );
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return withCors(request, jsonResponse({ error: "Invalid JSON" }, { status: 400 }));
     }
 
-    const response = await handleMcpJsonRpc(env, raw, sources, mode);
+    const response = await admitMcpToolCall(request, env, auth.userId, raw, true)
+      ?? await handleMcpJsonRpc(env, raw, sources, mode);
     if (!response) return withCors(request, new Response(null, { status: 202 }));
     const sseSession = SSE_SESSIONS.get(sessionId);
     if (sseSession?.controller) {
@@ -571,11 +496,11 @@ export async function handleMcpRoutes(
         jsonResponse({
           name: "Polish Academic MCP",
           slug: "polish-academic-mcp",
-          version: "1.3.0",
+          version: "1.4.0",
           one_liner:
-            "Przeszukuj 55 polskich baz naukowe, medyczne (PPM), prawne (ISAP, SAOS), statystyczne (GUS BDL) i archiwalne.",
+            `Przeszukuj ${SOURCES.length} polskich baz naukowych, medycznych (PPM), prawnych (ISAP, SAOS), statystycznych (GUS BDL) i archiwalnych.`,
           description:
-            "Polish Academic MCP udostępnia ujednolicony dostęp w trybie tylko do odczytu (read-only) do 55 polskich baz naukowych, medycznych, publicznych, prawnych, normalizacyjnych i kulturowych przez jedno środowisko MCP i 3 skonsolidowane narzędzia (list_sources, search, get_record obsługujące 126 operacji natywnych). Obejmuje m.in. Bibliotekę Nauki, Polską Platformę Medyczną (PPM), RCIN, repozytoria uczelni (UJ, AGH, UAM, UW, ŚUM), dane badawcze (RODBuK, RePOD), RAD-on / POL-on, Ludzi Nauki, Bank Danych Lokalnych GUS, dane.gov.pl, IMGW-PIB, akty prawne ISAP (ELI Sejm API), orzeczenia sądowe SAOS, Bibliotekę Sejmową, normy PKN, Wolne Lektury, FilmPolski, Ninatekę, Fototekę, JBC/SBC/FBC (z odczytem OCR/HTR skanów) oraz Szukaj w Archiwach i inwentarze Archiwów Państwowych (AGAD, IPN Straty.pl).",
+            `Polish Academic MCP udostępnia ujednolicony dostęp w trybie tylko do odczytu (read-only) do ${SOURCES.length} polskich baz naukowych, medycznych, publicznych, prawnych, normalizacyjnych i kulturowych przez jedno środowisko MCP i 3 skonsolidowane narzędzia (list_sources, search, get_record obsługujące ${granularTools.length} operacji natywnych). Obejmuje m.in. Bibliotekę Nauki, Polską Platformę Medyczną (PPM), RCIN, repozytoria uczelni (UJ, AGH, UAM, UW, ŚUM), dane badawcze (RODBuK, RePOD), RAD-on / POL-on, Ludzi Nauki, Bank Danych Lokalnych GUS, dane.gov.pl, IMGW-PIB, akty prawne ISAP (ELI Sejm API), orzeczenia sądowe SAOS, Bibliotekę Sejmową, normy PKN, Wolne Lektury, FilmPolski, Ninatekę, Fototekę, JBC/SBC/FBC oraz Szukaj w Archiwach i inwentarze Archiwów Państwowych (AGAD, IPN Straty.pl).`,
           categories: ["Research", "Education", "Legal", "Data & Analytics", "Productivity"],
           mcp_endpoint: `${origin}/mcp`,
           documentation_url: `${origin}/connectors`,

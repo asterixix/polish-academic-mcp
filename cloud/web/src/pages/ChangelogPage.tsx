@@ -1,5 +1,4 @@
 import changelog from "@/generated/changelog.json";
-import { Link } from "react-router-dom";
 
 type Commit = {
   sha: string;
@@ -40,8 +39,8 @@ export function ChangelogPage() {
         Changelog i aktualizacje
       </h1>
       <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-fg-secondary">
-        Snapshot budowany przy deployu z GitHuba (bez ciągłego odświeżania w przeglądarce). Po każdym
-        nowym buildzie widać ostatni commit i historię zmian serwera MCP.
+        Lista powstaje przy każdym wdrożeniu strony na podstawie historii commitów na GitHubie. Nowe
+        zmiany pojawią się tu po kolejnym wdrożeniu.
       </p>
 
       <div className="mt-6 grid gap-3 rounded-2xl border border-border-primary bg-bg-secondary p-5 shadow-soft sm:grid-cols-2">
@@ -50,7 +49,7 @@ export function ChangelogPage() {
           <p className="mt-1 font-mono text-sm text-fg-primary">v{data.package_version}</p>
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Cloud</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Wersja chmury</p>
           <p className="mt-1 font-mono text-sm text-fg-primary">v{data.cloud_version}</p>
         </div>
         <div>
@@ -60,7 +59,7 @@ export function ChangelogPage() {
           </p>
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Snapshot build</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-fg-tertiary">Wygenerowano</p>
           <p className="mt-1 font-mono text-sm text-fg-primary">{formatDate(data.generated_at)}</p>
         </div>
       </div>
@@ -71,7 +70,7 @@ export function ChangelogPage() {
 
       <p className="mt-2 text-xs text-fg-tertiary">
         Źródło: {data.source}
-        {data.github?.pushed_at ? ` · GitHub pushed ${formatDate(data.github.pushed_at)}` : ""}
+        {data.github?.pushed_at ? ` · ostatni push: ${formatDate(data.github.pushed_at)}` : ""}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-3 text-sm">
@@ -83,9 +82,6 @@ export function ChangelogPage() {
         >
           github.com/asterixix/polish-academic-mcp
         </a>
-        <Link to="/" className="text-fg-secondary hover:text-brand-700">
-          Wróć do wyszukiwania
-        </Link>
       </div>
 
       <ol className="mt-8 divide-y divide-border-primary rounded-2xl border border-border-primary bg-bg-secondary">

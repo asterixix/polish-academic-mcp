@@ -40,6 +40,20 @@ export const LIVE_SAMPLE_ARGS: Record<string, Record<string, unknown>> = {
   // bn_get_article: OAI-PMH GetRecord — numeric article id
   bn_get_article: { article_id: "64165402", metadata_format: "jats" },
 
+  katalog_bn_search: { title: "Dziady", author: "Mickiewicz", limit: 2 },
+  katalog_bn_get_record: { id: 1010600 },
+
+  ank_search: { query: "Akta miasta Krakowa", limit: 3 },
+  ank_get_fonds: { id: "29/33" },
+
+  bcuwr_search: { query: "Lumen confessorum", size: 2 },
+  bcuwr_get_record: { id: "40549" },
+
+  karta_list_records: { set: "KARTADigitalLibrary:BCOK:AOP" },
+  karta_get_record: { id: "8209" },
+  krs_get_organization: { id: "0000030897" },
+  niw_opp_search: { query: "Wielka Orkiestra Świątecznej Pomocy", city: "Warszawa", limit: 2 },
+
   // ── BazTOL ───────────────────────────────────────────────────────────────
   baztol_search: { query: "informatyka", page: 1 },
   baztol_browse_domain: { domain_id: 24, page: 1 },
@@ -199,6 +213,16 @@ export const LIVE_SAMPLE_ARGS: Record<string, Record<string, unknown>> = {
   repod_search: { query: "climate Poland", type: "dataset", per_page: 10, start: 0 },
   // repod_get_dataset: doi in "10.18150/XXXXXX" format
   repod_get_dataset: { doi: "10.18150/RXTBQF" },
+
+  // ── arXiv / CORE / ORE / F1000Research ───────────────────────────────────
+  arxiv_search: { query: "graphene oxide", limit: 5 },
+  arxiv_get_paper: { id: "1404.5231v1" },
+  core_search: { query: "graphene", limit: 5 },
+  core_get_work: { id: "24003915" },
+  ore_search: { query: "Poland", limit: 5 },
+  ore_get_article: { id: "1558" },
+  f1000_search: { query: "graphene", limit: 5 },
+  f1000_get_article: { id: "13-281" },
 
   // ── RODBuK ───────────────────────────────────────────────────────────────
   // rodbuk_search: query required; use "*" to browse all

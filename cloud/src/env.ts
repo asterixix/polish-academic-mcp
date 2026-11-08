@@ -5,7 +5,6 @@ import type { Env as CoreEnv } from "../../src/types.js";
 export interface CloudEnv {
   DB: D1Database;
   CACHE_KV: KVNamespace;
-  AI: Ai;
   ASSETS?: Fetcher;
 
   APP_NAME?: string;
@@ -18,22 +17,7 @@ export interface CloudEnv {
   ADMIN_EMAILS?: string;
 
   MCP_MONTHLY_LIMIT?: string;
-  AI_SEARCH_ANON_WEEKLY_LIMIT?: string;
-  AI_SEARCH_USER_WEEKLY_LIMIT?: string;
 
-  AI_MODEL?: string;
-  AI_FALLBACK_MODEL?: string;
-  AI_GATEWAY_URL?: string;
-  /** Eden AI (OpenAI-compatible): https://api.edenai.run/v3/chat/completions */
-  EDENAI_API_KEY?: string;
-  EDENAI_API_BASE?: string;
-  /** Eden AI Management API key (mgmt-eden-…) for usage monitoring */
-  EDENAI_MANAGEMENT_KEY?: string;
-  /** Parallel Search/Extract API key (AI Search web tools); optional */
-  PARALLEL_API_KEY?: string;
-  ANTHROPIC_API_KEY?: string;
-  OPENROUTER_API_KEY?: string;
-  CF_AIG_TOKEN?: string;
   /** Optional Cloudflare Analytics GraphQL */
   CF_API_TOKEN?: string;
   CF_ACCOUNT_ID?: string;
@@ -49,6 +33,7 @@ export interface CloudEnv {
   PBN_APP_ID?: string;
   PBN_APP_TOKEN?: string;
   PBN_USER_TOKEN?: string;
+  CORE_API_KEY?: string;
 }
 
 const L1_CACHE_MAX_ENTRIES = 500;
@@ -98,6 +83,7 @@ export function toCoreEnv(env: CloudEnv): CoreEnv {
     PBN_APP_ID: env.PBN_APP_ID,
     PBN_APP_TOKEN: env.PBN_APP_TOKEN,
     PBN_USER_TOKEN: env.PBN_USER_TOKEN,
+    CORE_API_KEY: env.CORE_API_KEY,
   };
 }
 

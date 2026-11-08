@@ -117,6 +117,7 @@ function buildEnv(): Env {
     PBN_APP_ID: process.env.PBN_APP_ID,
     PBN_APP_TOKEN: process.env.PBN_APP_TOKEN,
     PBN_USER_TOKEN: process.env.PBN_USER_TOKEN,
+    CORE_API_KEY: process.env.CORE_API_KEY,
   };
 }
 

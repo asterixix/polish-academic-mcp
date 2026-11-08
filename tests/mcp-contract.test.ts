@@ -6,22 +6,28 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const targetVersion = "1.3.3";
+const targetVersion = "1.4.0";
 const expectedToolNames = [
   "agad_search",
   "agh_get_item",
   "agh_search",
   "amu_get_item",
   "amu_search",
+  "ank_get_fonds",
+  "ank_search",
   "archiwa_dziedzictwo_get_record",
   "archiwa_dziedzictwo_search",
   "archiwa_jency_get_record",
   "archiwa_jency_search",
   "archiwum_powstania_get_record",
   "archiwum_powstania_search",
+  "arxiv_get_paper",
+  "arxiv_search",
   "baztol_browse_domain",
   "baztol_get_resource",
   "baztol_search",
+  "bcuwr_get_record",
+  "bcuwr_search",
   "bdl_get_data_by_unit",
   "bdl_get_data_by_variable",
   "bdl_get_variable",
@@ -36,11 +42,15 @@ const expectedToolNames = [
   "bn_search_publications",
   "bs_sejm_get_item",
   "bs_sejm_search",
+  "core_get_work",
+  "core_search",
   "dane_get_dataset",
   "dane_search",
   "dokumenty_slaska_get_page",
   "dokumenty_slaska_medieval_catalog",
   "ekartoteka_search",
+  "f1000_get_article",
+  "f1000_search",
   "fbc_get_record",
   "fbc_search",
   "filmpolski_get_item",
@@ -66,6 +76,10 @@ const expectedToolNames = [
   "isap_search_acts",
   "jbc_get_publication",
   "jbc_search",
+  "karta_get_record",
+  "karta_list_records",
+  "katalog_bn_get_record",
+  "katalog_bn_search",
   "krakow_msip_get_dataset",
   "krakow_msip_list_services",
   "krakow_msip_query_layer",
@@ -76,6 +90,7 @@ const expectedToolNames = [
   "krakow_strategia_get_article",
   "krakow_strategia_list_bank",
   "krakow_strategia_search",
+  "krs_get_organization",
   "lublin_ap_search",
   "ludzie_get_scientist",
   "ludzie_search",
@@ -86,7 +101,10 @@ const expectedToolNames = [
   "nac_site_search",
   "ninateka_get_vod",
   "ninateka_search",
+  "niw_opp_search",
   "opole_ap_search",
+  "ore_get_article",
+  "ore_search",
   "pauart_get_artwork",
   "pauart_search",
   "pbm_get_item",
@@ -291,12 +309,12 @@ after(async () => {
   await client.close();
 });
 
-test("handshake MCP zgłasza wersję serwera 1.3.3", () => {
+test("handshake MCP zgłasza wersję serwera 1.4.0", () => {
   if (listTimedOut) throw new Error("handshake never completed");
   assert.equal(client.getServerVersion()?.version, targetVersion);
 });
 
-test("tools/list zachowuje dokładnie 125 stabilnych identyfikatorów", () => {
+test("tools/list zachowuje dokładnie 143 stabilnych identyfikatorów", () => {
   assert.deepEqual(tools.map(({ name }) => name).sort(), [...expectedToolNames]);
 });
 

@@ -1,8 +1,7 @@
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/Button";
+import { FEEDBACK_EMAIL, FEEDBACK_GITHUB_ISSUES } from "@/lib/feedback";
 import {
-  FEEDBACK_EMAIL,
-  FEEDBACK_GITHUB_ISSUES,
   fetchMe,
   fetchQuota,
   logout,
@@ -10,18 +9,32 @@ import {
   type QuotaResponse,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Menu, X } from "lucide-react";
 
 const nav = [
-  { to: "/", label: "Szukaj", end: true },
+  { to: "/", label: "Start", end: true },
   { to: "/connectors", label: "Konektory" },
   { to: "/docs", label: "Dokumentacja" },
   { to: "/projekt", label: "Projekt" },
   { to: "/account", label: "Konto" },
 ];
+
+const titles: Record<string, string> = {
+  "/": "Polish Academic MCP",
+  "/connectors": "Konektory",
+  "/connectors/docs": "Dokumentacja",
+  "/docs": "Dokumentacja",
+  "/projekt": "O projekcie",
+  "/account": "Konto",
+  "/login": "Logowanie",
+  "/admin": "Panel administratora",
+  "/changelog": "Changelog",
+  "/privacy": "Polityka prywatności",
+  "/terms": "Regulamin",
+};
 
 export function AppShell() {
   const [user, setUser] = useState<PublicUser | null>(null);
@@ -29,6 +42,27 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
+  const { pathname } = useLocation();
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const t = titles[pathname.replace(/\/+$/, "") || "/"];
+    document.title = !t || pathname === "/" ? "Polish Academic MCP" : `${t} · Polish Academic MCP`;
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    const onDown = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     void (async () => {
@@ -43,7 +77,7 @@ export function AppShell() {
       <a href="#main-content" className="skip-link">
         Przejdź do treści
       </a>
-      <header className="sticky top-0 z-40 border-b border-border-primary/80 bg-bg-primary/85 backdrop-blur-md">
+      <header ref={headerRef} className="sticky top-0 z-40 border-b border-border-primary/80 bg-bg-primary/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-6">
           <Link
             to="/"
@@ -61,14 +95,31 @@ export function AppShell() {
             </div>
           </Link>
 
+          <nav aria-label="Główna nawigacja" className="hidden items-center gap-1 lg:flex">
+            {nav.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={"end" in item ? item.end : undefined}
+                className={({ isActive }) =>
+                  cn(
+                    "rounded-full px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+                    isActive ? "bg-brand-50 text-brand-800" : "text-fg-secondary hover:bg-brand-50/70",
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
           <div className="flex shrink-0 items-center gap-2">
-            {quota?.ai_search && (
+            {quota?.mcp && (
               <span
                 className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800"
-                aria-label={`Wykorzystanie AI: ${quota.ai_search.used} z ${quota.ai_search.limit}${quota.mcp ? `, MCP: ${quota.mcp.used} z ${quota.mcp.limit}` : ""}`}
+                aria-label={`Wykorzystanie MCP: ${quota.mcp.used} z ${quota.mcp.limit}`}
               >
-                AI {quota.ai_search.used}/{quota.ai_search.limit}
-                {quota.mcp && ` · MCP ${quota.mcp.used}/${quota.mcp.limit}`}
+                MCP {quota.mcp.used}/{quota.mcp.limit}
               </span>
             )}
             <button
@@ -76,6 +127,7 @@ export function AppShell() {
               className="inline-flex size-10 items-center justify-center rounded-full border border-border-primary bg-bg-secondary text-fg-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
               aria-label={menuOpen ? "Zamknij menu" : "Otwórz menu"}
               aria-expanded={menuOpen}
+              aria-controls="main-menu"
               onClick={() => setMenuOpen((v) => !v)}
             >
               {menuOpen ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
@@ -85,10 +137,11 @@ export function AppShell() {
 
         {menuOpen && (
           <div
+            id="main-menu"
             className="absolute right-4 top-full z-50 mt-2 w-60 rounded-2xl border border-border-primary bg-bg-secondary p-2 shadow-soft md:right-6"
             onClick={() => setMenuOpen(false)}
           >
-            <nav aria-label="Główna nawigacja" className="flex flex-col gap-1">
+            <nav aria-label="Menu" className="flex flex-col gap-1">
               {[...nav, ...(user?.is_admin ? [{ to: "/admin", label: "Admin" }] : [])].map((item) => (
                 <NavLink
                   key={item.to}
@@ -150,7 +203,7 @@ export function AppShell() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-fg-secondary md:flex-row md:items-start md:justify-between md:px-6">
           <div className="space-y-1.5">
             <p className="text-xs font-medium uppercase tracking-wide text-fg-secondary">
-              Autor aplikacji
+              Autor
             </p>
             <p className="font-semibold text-fg-primary">Artur Sendyka</p>
             <p className="flex flex-wrap gap-x-3 gap-y-1">
@@ -175,21 +228,12 @@ export function AppShell() {
                 {FEEDBACK_EMAIL}
               </a>
             </p>
-            <p className="text-xs text-fg-secondary">
-              Ostatnia aktualizacja MCP:{" "}
-              <Link
-                to="/changelog"
-                className="font-medium text-brand-700 underline-offset-2 hover:underline"
-              >
-                changelog
-              </Link>
-            </p>
             <p className="pt-1 text-xs text-fg-secondary">
-              Zgłaszanie błędów (UI, MCP, limity):{" "}
+              Błędy i limity zgłaszaj na{" "}
               <a href={`mailto:${FEEDBACK_EMAIL}`} className="text-brand-700 underline">
                 {FEEDBACK_EMAIL}
-              </a>
-              {" · "}
+              </a>{" "}
+              lub w{" "}
               <a
                 href={FEEDBACK_GITHUB_ISSUES}
                 className="text-brand-700 underline"
@@ -242,11 +286,9 @@ export function AppShell() {
             )}
           </div>
             <div className="rounded-xl border border-amber-300 bg-amber-100 px-4 py-3 text-xs leading-relaxed text-amber-950">
-              <strong className="font-semibold">Aplikacja jest w fazie rozwojowej.</strong> Dostęp
-              obejmuje bezpłatny przydział zapytań (AI Search: 2 wyszukiwania/tydzień bez konta, 5 po
-              zalogowaniu; konektory MCP: 100 wywołań narzędzi/miesiąc). Wszystkie narzędzia działają w
-              trybie tylko do odczytu (read-only) na publicznych bazach naukowych, prawnych i
-              archiwalnych. Błędy MCP lub limity:{" "}
+              <strong className="font-semibold">Serwis jest w fazie rozwoju.</strong> Konto daje
+              bezpłatnie 100 wywołań narzędzi MCP miesięcznie. Narzędzia tylko odczytują dane z
+              publicznych baz naukowych, prawnych i archiwalnych. Problemy z MCP lub limitem zgłoś na{" "}
               <a href={`mailto:${FEEDBACK_EMAIL}`} className="font-semibold underline">
                 {FEEDBACK_EMAIL}
               </a>

@@ -8,7 +8,7 @@ const CACHE_TTL = 86_400;
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-const DLIBRA_SEARCH_QUERY = `
+export const DLIBRA_SEARCH_QUERY = `
 query getSearchResults($requestInput: RequestInput) {
   components(requestInput: $requestInput) {
     searchResults {
@@ -42,7 +42,7 @@ query getPublication($requestInput: RequestInput) {
 }
 `;
 
-function dlibraSearchInput(query: string, page: number, size: number): Record<string, unknown> {
+export function dlibraSearchInput(query: string, page: number, size: number): Record<string, unknown> {
   return {
     requestInput: {
       page: "results",

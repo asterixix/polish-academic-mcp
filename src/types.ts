@@ -10,4 +10,7 @@ export interface Env {
   PBN_APP_ID?: string;
   PBN_APP_TOKEN?: string;
   PBN_USER_TOKEN?: string;
+
+  /** CORE API v3 — optional key (higher rate limits). Sent as Authorization: Bearer. */
+  CORE_API_KEY?: string;
 }

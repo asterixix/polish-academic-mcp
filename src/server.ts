@@ -19,7 +19,7 @@ import {
 } from "./router.js";
 
 /** Fallback when package.json is unavailable (e.g. Cloudflare Workers bundle). */
-export const PACKAGE_VERSION_FALLBACK = "1.3.3";
+export const PACKAGE_VERSION_FALLBACK = "1.4.0";
 
 // Mirror src/index.ts: read the version from package.json so the handshake
 // value cannot drift from the published package. On Workers the filesystem
@@ -35,6 +35,12 @@ function readPackageVersion(): string {
   }
 }
 import { registerBibliotekaTools } from "./tools/biblioteka-nauki.js";
+import { registerAnkTools } from "./tools/ank.js";
+import { registerBcuwrTools } from "./tools/bcuwr.js";
+import { registerKartaTools } from "./tools/karta.js";
+import { registerKrsTools } from "./tools/krs.js";
+import { registerNiwOppTools } from "./tools/niw-opp.js";
+import { registerKatalogBnTools } from "./tools/katalog-bn.js";
 import { registerRujTools } from "./tools/ruj.js";
 import { registerRodbukTools } from "./tools/rodbuk.js";
 import { registerRepodTools } from "./tools/repod.js";
@@ -42,6 +48,10 @@ import { registerDaneTools } from "./tools/dane.js";
 import { registerAmuTools } from "./tools/amu.js";
 import { registerUafmTools } from "./tools/uafm.js";
 import { registerIcmTools } from "./tools/icm.js";
+import { registerArxivTools } from "./tools/arxiv.js";
+import { registerCoreTools } from "./tools/core.js";
+import { registerOreTools } from "./tools/ore.js";
+import { registerF1000Tools } from "./tools/f1000.js";
 import { registerImgwTools } from "./tools/imgw.js";
 import { registerAghTools } from "./tools/agh.js";
 import { registerRcinTools } from "./tools/rcin.js";
@@ -97,6 +107,7 @@ type RegisterFn = (server: McpServer, env: Env) => void;
 // Record over SourceId: adding a source to src/sources.ts without mapping it here fails to compile.
 const REGISTER: Record<SourceId, RegisterFn> = {
   bn: registerBibliotekaTools,
+  katalog_bn: registerKatalogBnTools,
   rcin: registerRcinTools,
   ruj: registerRujTools,
   agh: registerAghTools,
@@ -105,6 +116,10 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   icm: registerIcmTools,
   rodbuk: registerRodbukTools,
   repod: registerRepodTools,
+  arxiv: registerArxivTools,
+  core: registerCoreTools,
+  ore: registerOreTools,
+  f1000: registerF1000Tools,
   polon: registerPolonTools,
   pbn: registerPbnTools,
   ludzie: registerLudzieNaukiTools,
@@ -135,9 +150,14 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   dokumenty_slaska: registerDokumentySlaskaTools,
   jbc: registerJbcTools,
   sbc: registerSbcTools,
+  bcuwr: registerBcuwrTools,
   fbc: registerFbcTools,
   pbm: registerPbmTools,
   swa: registerSzukajWArchiwachTools,
+  ank: registerAnkTools,
+  karta: registerKartaTools,
+  krs: registerKrsTools,
+  niw_opp: registerNiwOppTools,
   gwa: registerGenealogiaWArchiwachTools,
   plock_genea: registerPlockGeneaTools,
   ekartoteka: registerEkartotekaTools,
@@ -160,13 +180,13 @@ export type ServerMode = "router" | "granular";
 export const MODE_ENV = "POLISH_ACADEMIC_MODE";
 
 export interface ServerOptions {
-  /** Sources to register. Defaults to every source (the stable 85-tool list). */
+  /** Sources to register. Defaults to every source. */
   sources?: readonly SourceId[];
   /**
    * Tool architecture mode:
    * - `"router"`: registers only 3 consolidated meta-tools (`list_sources`, `search`, `get_record`)
    *   that route to all enabled underlying sources in parallel with server-side extraction.
-   * - `"granular"`: registers every individual tool directly on the MCP server (85 tools).
+   * - `"granular"`: registers each tool from the enabled sources directly on the MCP server.
    */
   mode?: ServerMode;
   /** Called for every registered underlying source tool; used by `--list-sources` to count tools. */
@@ -224,6 +244,8 @@ const ACTION_TITLE_LABELS: Record<string, string> = {
   list_sources: "Katalog źródeł i operacji",
   search: "Wyszukiwanie w polskich bazach",
   get_record: "Pobranie rekordu i pełnego tekstu",
+  get_fonds: "Pobranie zespołu archiwalnego",
+  get_organization: "Pobranie danych organizacji",
   search_publications: "Wyszukiwanie publikacji",
   search_articles: "Listowanie artykułów OAI-PMH",
   get_article: "Pobranie artykułu",

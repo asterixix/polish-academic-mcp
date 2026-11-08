@@ -13,7 +13,6 @@ export class MemoryD1 {
   oauth_codes: Row[] = [];
   oauth_tokens: Row[] = [];
   usage_quotas: Row[] = [];
-  search_threads: Row[] = [];
 
   prepare(sql: string) {
     const self = this;
@@ -24,6 +23,9 @@ export class MemoryD1 {
         return this;
       },
       async first<T extends Row>(): Promise<T | null> {
+        if (/INSERT INTO usage_quotas/i.test(sql) && /RETURNING used_count/i.test(sql)) {
+          return (self.upsertQuota(bound) as T | null);
+        }
         const rows = self.runSelect(sql, bound);
         return (rows[0] as T) ?? null;
       },
@@ -80,6 +82,23 @@ export class MemoryD1 {
     return [];
   }
 
+  private upsertQuota(bound: unknown[]): Row | null {
+    const [subject_key, bucket_type, period_key, limit] = bound;
+    const existing = this.usage_quotas.find(
+      (row) => row.subject_key === subject_key && row.bucket_type === bucket_type && row.period_key === period_key,
+    );
+    const used = Number(existing?.used_count ?? 0);
+    if (used >= Number(limit)) return null;
+    const updated_at = new Date().toISOString();
+    const used_count = used + 1;
+    if (existing) {
+      Object.assign(existing, { used_count, updated_at });
+    } else {
+      this.usage_quotas.push({ subject_key, bucket_type, period_key, used_count, updated_at });
+    }
+    return { used_count };
+  }
+
   private runMutate(sql: string, bound: unknown[]): void {
     const s = sql.replace(/\s+/g, " ").trim();
     if (/INSERT INTO users/i.test(s)) {
@@ -111,26 +130,6 @@ export class MemoryD1 {
           display_name: bound[2] ?? bound[1],
           created_at: new Date().toISOString(),
         });
-      }
-      return;
-    }
-    if (/INSERT INTO usage_quotas/i.test(s)) {
-      const existing = this.usage_quotas.find(
-        (q) =>
-          q.subject_key === bound[0] && q.bucket_type === bound[1] && q.period_key === bound[2],
-      );
-      const limit = Number(bound[3] ?? 999999);
-      if (!existing) {
-        this.usage_quotas.push({
-          subject_key: bound[0],
-          bucket_type: bound[1],
-          period_key: bound[2],
-          used_count: 1,
-          updated_at: new Date().toISOString(),
-        });
-      } else if (Number(existing.used_count) < limit) {
-        existing.used_count = Number(existing.used_count) + 1;
-        existing.updated_at = new Date().toISOString();
       }
       return;
     }

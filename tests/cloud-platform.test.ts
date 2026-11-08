@@ -18,14 +18,12 @@ test("cloud/ zawiera konfigurację Workers, migrację D1 i logo", () => {
     "cloud/web/public/logo.jpg",
     "cloud/web/package.json",
     "cloud/web/src/App.tsx",
-    "cloud/web/src/components/chat/Thread.tsx",
     "cloud/src/index.ts",
     "cloud/src/auth.ts",
     "cloud/src/webauthn.ts",
     "cloud/src/oauth.ts",
     "cloud/src/quota.ts",
     "cloud/src/mcp-transport.ts",
-    "cloud/src/ai-search.ts",
     "cloud/src/ui.ts",
     "docs/CLOUDFLARE.md",
   ];
@@ -40,7 +38,6 @@ test("cloud/ zawiera konfigurację Workers, migrację D1 i logo", () => {
     "oauth_codes",
     "oauth_tokens",
     "usage_quotas",
-    "search_threads",
   ]) {
     assert.match(sql, new RegExp(`CREATE TABLE IF NOT EXISTS ${table}`));
   }
@@ -70,42 +67,18 @@ test("PBKDF2 hash/verify i HMAC sesji działają w Web Crypto", async () => {
   assert.ok(challenge.length > 20);
 });
 
-test("klucze okresów limitów: reset niedziela 17:00 i koniec miesiąca 17:00 (Warszawa)", async () => {
-  const { monthPeriodKey, aiPeriodKey, aiSearchLimit, mcpLimit, nextWeekResetMessage, nextMonthResetMessage } =
-    await import("../cloud/src/quota.js");
-  // 2026-10-17 (sobota) 12:00 UTC = 14:00 Warszawa -> okno od niedzieli 2026-10-11 17:00
-  assert.equal(aiPeriodKey(new Date("2026-10-17T12:00:00Z")), "2026-10-11");
-  // niedziela 2026-10-18 16:30 Warszawa -> nadal poprzednie okno (2026-10-11)
-  assert.equal(aiPeriodKey(new Date("2026-10-18T14:30:00Z")), "2026-10-11");
-  // niedziela 2026-10-18 17:30 Warszawa -> nowe okno (2026-10-18)
-  assert.equal(aiPeriodKey(new Date("2026-10-18T15:30:00Z")), "2026-10-18");
-  assert.match(nextWeekResetMessage("2026-10-11"), /^18\.10\.2026 o 17:00/);
+test("klucz okresu limitu MCP: reset ostatniego dnia miesiąca o 17:00 (Warszawa)", async () => {
+  const { monthPeriodKey, mcpLimit, nextMonthResetMessage } = await import("../cloud/src/quota.js");
   // 2026-10-31 16:59 Warszawa -> nadal październik; 17:00 -> listopad
   assert.equal(monthPeriodKey(new Date("2026-10-31T15:59:00Z")), "2026-10");
   assert.equal(monthPeriodKey(new Date("2026-10-31T16:00:00Z")), "2026-11");
   assert.match(nextMonthResetMessage("2026-10"), /^31\.10\.2026 o 17:00/);
-  const env = {
-    MCP_MONTHLY_LIMIT: "100",
-    AI_SEARCH_ANON_WEEKLY_LIMIT: "2",
-    AI_SEARCH_USER_WEEKLY_LIMIT: "5",
-  } as import("../cloud/src/env.js").CloudEnv;
-  assert.equal(mcpLimit(env), 100);
-  assert.equal(aiSearchLimit(env, false), 2);
-  assert.equal(aiSearchLimit(env, true), 5);
+  assert.equal(mcpLimit({ MCP_MONTHLY_LIMIT: "100" } as import("../cloud/src/env.js").CloudEnv), 100);
 });
 
-test("preferencje wyszukiwania: kategorie tylko z listy, limit 1-10", async () => {
-  const { parseDefaultGroups, clampPerSource } = await import("../cloud/src/account-api.js");
-  assert.deepEqual(parseDefaultGroups("nauka, dane,nauka,xyz,"), ["nauka", "dane"]);
-  assert.deepEqual(parseDefaultGroups(["prawo", "bzdura"]), ["prawo"]);
-  assert.equal(clampPerSource(0), 1);
-  assert.equal(clampPerSource(99), 10);
-  assert.equal(clampPerSource("abc"), 8);
-});
-
-test("quota D1: blokada po limicie MCP 100 i AI anon 2", async () => {
+test("quota D1: blokada po limicie MCP 100, limit 0 wyłącza", async () => {
   const { MemoryD1 } = await import("../cloud/src/db-memory.js");
-  const { consumeQuota, getQuota, mcpSubject, aiSubject, monthPeriodKey, aiPeriodKey } =
+  const { consumeQuota, getQuota, mcpSubject, monthPeriodKey } =
     await import("../cloud/src/quota.js");
 
   const db = new MemoryD1();
@@ -114,27 +87,92 @@ test("quota D1: blokada po limicie MCP 100 i AI anon 2", async () => {
   const subject = mcpSubject("user-1");
 
   for (let i = 0; i < 100; i += 1) {
-    const status = await consumeQuota(env, subject, "mcp_monthly", period, 100);
-    assert.ok(status.used <= 100);
+    const { consumed, quota } = await consumeQuota(env, subject, "mcp_monthly", period, 100);
+    assert.equal(consumed, true);
+    assert.equal(quota.used, i + 1);
   }
   const full = await getQuota(env, subject, "mcp_monthly", period, 100);
   assert.equal(full.used, 100);
   assert.equal(full.allowed, false);
   const blocked = await consumeQuota(env, subject, "mcp_monthly", period, 100);
-  assert.equal(blocked.allowed, false);
-  assert.equal(blocked.used, 100);
+  assert.equal(blocked.consumed, false);
+  assert.equal(blocked.quota.used, 100);
+  const disabled = await consumeQuota(env, mcpSubject("user-2"), "mcp_monthly", period, 0);
+  assert.equal(disabled.consumed, false);
+  assert.equal(disabled.quota.used, 0);
+});
 
-  const week = aiPeriodKey();
-  const anon = aiSubject(null, "anon-abc");
-  assert.equal((await consumeQuota(env, anon, "ai_search_weekly", week, 2)).allowed, true);
-  assert.equal((await consumeQuota(env, anon, "ai_search_weekly", week, 2)).used, 2);
-  assert.equal((await getQuota(env, anon, "ai_search_weekly", week, 2)).allowed, false);
+async function quotaTestEnv() {
+  const { MemoryD1, memoryKv } = await import("../cloud/src/db-memory.js");
+  const db = new MemoryD1();
+  const env = {
+    DB: db as unknown as D1Database,
+    CACHE_KV: memoryKv(),
+    SESSION_SECRET: "unit-test-secret",
+    PUBLIC_BASE_URL: "https://pamcp.example",
+    MCP_MONTHLY_LIMIT: "1",
+  } as import("../cloud/src/env.js").CloudEnv;
+  return { db, env, origin: "https://pamcp.example" };
+}
 
-  const userAi = aiSubject("user-1", "anon-abc");
-  for (let i = 0; i < 5; i += 1) {
-    await consumeQuota(env, userAi, "ai_search_weekly", week, 5);
-  }
-  assert.equal((await getQuota(env, userAi, "ai_search_weekly", week, 5)).allowed, false);
+test("GET /api/quota zwraca limity i terminy resetu po zalogowaniu", async () => {
+  const { createSessionCookie } = await import("../cloud/src/auth.js");
+  const { default: worker } = await import("../cloud/src/index.js");
+  const { db, env, origin } = await quotaTestEnv();
+  db.users.push({ id: "quota-user" });
+  const cookie = (await createSessionCookie(env, "quota-user")).split(";")[0];
+  const response = await worker.fetch(
+    new Request(`${origin}/api/quota`, { headers: { cookie } }),
+    env,
+    {} as ExecutionContext,
+  );
+  assert.equal(response.status, 200);
+  const { authenticated, mcp, resets } = await response.json();
+  assert.equal(authenticated, true);
+  assert.equal(mcp.limit, 1);
+  assert.match(resets.mcp, /o 17:00/);
+  const anon = await worker.fetch(new Request(`${origin}/api/quota`), env, {} as ExecutionContext);
+  assert.deepEqual(await anon.json(), { authenticated: false, mcp: null, resets: { mcp: null } });
+});
+
+test("MCP i legacy SSE współdzielą ostatnie miejsce w limicie", async () => {
+  const { sha256Base64Url } = await import("../cloud/src/crypto-util.js");
+  const { handleMcpRoutes } = await import("../cloud/src/mcp-transport.js");
+  const { db, env, origin } = await quotaTestEnv();
+  const userId = "mcp-user";
+  const token = "quota-test-token";
+  db.users.push({ id: userId });
+  db.oauth_tokens.push({
+    token_hash: await sha256Base64Url(token),
+    user_id: userId,
+    expires_at: new Date(Date.now() + 60_000).toISOString(),
+  });
+  const post = (path: string, body: unknown) =>
+    handleMcpRoutes(
+      new Request(`${origin}${path}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      env,
+      path,
+    );
+  const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_sources" } };
+  const notification = await post("/mcp", { ...call, id: undefined });
+  assert.equal(notification?.status, 202);
+  assert.equal((await post("/api/search", { query: " " }))?.status, 400);
+  assert.equal((await post("/api/fetch", { id: 42 }))?.status, 400);
+  const malformed = await post("/messages", { ...call, params: { name: [] } });
+  assert.equal((await malformed!.json()).error.code, -32602);
+  assert.equal(db.usage_quotas.length, 0);
+  const responses = await Promise.all([post("/mcp", call), post("/messages", call)]);
+  assert.deepEqual(responses.map((response) => response?.status), [200, 200]);
+  const results = await Promise.all(responses.map((response) => response!.json()));
+  assert.deepEqual(results.map(({ result }) => result.isError).sort(), [false, true]);
+  assert.match(results.find(({ result }) => result.isError).result.content[0].text, /limit|przydział/i);
+  assert.equal(db.usage_quotas[0].used_count, 1);
+  assert.equal((await post("/api/search", { query: "test" }))?.status, 429);
+  assert.equal((await post("/api/fetch", { id: "ruj:1" }))?.status, 429);
 });
 
 test("rejestracja i logowanie email+hasło ustawiają sesję", async () => {
@@ -144,7 +182,6 @@ test("rejestracja i logowanie email+hasło ustawiają sesję", async () => {
   const env = {
     DB: db as unknown as D1Database,
     CACHE_KV: memoryKv(),
-    AI: {} as Ai,
     SESSION_SECRET: "unit-test-secret",
   } as import("../cloud/src/env.js").CloudEnv;
 
@@ -208,7 +245,6 @@ test("OAuth 2.1: discovery, DCR, PKCE authorize+token", async () => {
   const env = {
     DB: db as unknown as D1Database,
     CACHE_KV: memoryKv(),
-    AI: {} as Ai,
     SESSION_SECRET: "unit-test-secret",
     APP_NAME: "Polish Academic MCP",
     PUBLIC_BASE_URL: "https://pamcp.example",
@@ -327,7 +363,6 @@ test("OAuth 2.1: OpenCode i RFC 8252 loopback IP z dynamicznym portem (127.0.0.1
   const env = {
     DB: db as unknown as D1Database,
     CACHE_KV: memoryKv(),
-    AI: {} as Ai,
     SESSION_SECRET: "unit-test-secret",
     APP_NAME: "Polish Academic MCP",
     PUBLIC_BASE_URL: "https://pamcp.example",
@@ -443,7 +478,6 @@ test("MCP JSON-RPC initialize i tools/list zwracają kontrakt", async () => {
           return { value: null, metadata: null, cacheStatus: null };
         },
       } as unknown as KVNamespace,
-      AI: {} as Ai,
     },
     { jsonrpc: "2.0", id: 1, method: "initialize", params: {} },
   );
@@ -469,7 +503,6 @@ test("zgodność z katalogami Claude, ChatGPT i Perplexity: adnotacje narzędzi,
   const env = {
     DB: db as unknown as D1Database,
     CACHE_KV: memoryKv(),
-    AI: {} as Ai,
     SESSION_SECRET: "unit-test-secret",
     REVIEWER_DEMO_EMAIL: "reviewer@example.com",
     REVIEWER_DEMO_PASSWORD: "unit-test-reviewer-password",
@@ -573,7 +606,7 @@ test("zgodność z katalogami Claude, ChatGPT i Perplexity: adnotacje narzędzi,
   assert.equal(metaJson.repository_url, "https://github.com/asterixix/polish-academic-mcp");
   assert.ok(metaJson.example_prompts.length >= 4);
   assert.equal(metaJson.annotations_summary.router_tool_count, 3);
-  assert.equal(metaJson.annotations_summary.granular_tool_count, 125);
+  assert.equal(metaJson.annotations_summary.granular_tool_count, 143);
 });
 
 test("UI zawiera strony privacy/terms/connectors i logo w markupie", async () => {
@@ -637,127 +670,10 @@ test("dokumentacja webowa /docs jest generowana z katalogu serwera MCP", async (
   assert.ok(docs.granularTools.every((t) => Array.isArray(t.parameters)));
 });
 
-test("AI Search orchestrator eksportuje handler i domyślny model Haiku", () => {
-  const source = readFileSync(resolve(root, "cloud/src/ai-search.ts"), "utf8");
-  assert.match(source, /amazon\/anthropic\.claude-haiku-5-5@eu/);
-  assert.match(source, /databricks\/databricks-claude-haiku-5-5/);
-  assert.match(source, /handleAiSearchRoutes/);
-  assert.match(source, /AI_SEARCH_ANON|aiSearchLimit/);
-  assert.match(source, /callEdenAi|EDENAI_API_KEY|api\.edenai\.run/);
-  assert.match(source, /extractRecordTargets|get_record/);
-  assert.match(source, /normalizeEdenModel|EDEN_CATALOG_HAIKU_FALLBACKS/);
-  assert.match(source, /worker\.subrequests|Too many subrequests/i);
-  assert.match(source, /AI_SEARCH_CORE_BY_GROUP|AI_SEARCH_MAX_TOOL_CALLS/);
+test("wrangler.jsonc: produkcyjny adres, limit MCP i budżet subrequestów bez bindingu AI", () => {
   const wrangler = readFileSync(resolve(root, "cloud/wrangler.jsonc"), "utf8");
   assert.match(wrangler, /PUBLIC_BASE_URL": "https:\/\/pamcp\.pl"/);
-  assert.match(wrangler, /claude-haiku-5-5/);
   assert.match(wrangler, /MCP_MONTHLY_LIMIT": "100"/);
-  assert.match(wrangler, /AI_SEARCH_ANON_WEEKLY_LIMIT": "2"/);
-  assert.match(wrangler, /AI_SEARCH_USER_WEEKLY_LIMIT": "5"/);
-  assert.match(wrangler, /EDENAI_API_KEY/);
   assert.match(wrangler, /"subrequests":\s*10000/);
-});
-
-test("parallel: brak klucza nie włącza narzędzi, błąd HTTP zwraca isError bez wyjątku, limit 5 wywołań", async () => {
-  const { parallelEnabled, parallelSearch, PARALLEL_TOOL_INFOS, PARALLEL_MAX_CALLS } = await import(
-    "../cloud/src/parallel.js"
-  );
-  assert.equal(PARALLEL_MAX_CALLS, 5);
-  assert.deepEqual(PARALLEL_TOOL_INFOS.map((t) => t.name), ["web_search", "web_fetch"]);
-  assert.equal(parallelEnabled({ PARALLEL_API_KEY: "" } as never), false);
-  assert.equal(parallelEnabled({ PARALLEL_API_KEY: "k" } as never), true);
-
-  const realFetch = globalThis.fetch;
-  let seenBody: Record<string, unknown> | undefined;
-  let seenKey: string | null = null;
-  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
-    seenBody = JSON.parse(String(init?.body));
-    seenKey = new Headers(init?.headers).get("x-api-key");
-    return new Response("upstream down", { status: 500 });
-  }) as typeof fetch;
-  try {
-    const res = await parallelSearch({ PARALLEL_API_KEY: "secret" } as never, "obj", ["a b c"]);
-    assert.equal(res.isError, true);
-    assert.match(res.content[0].text, /HTTP 500/);
-    assert.equal(seenKey, "secret");
-    assert.equal(seenBody?.mode, "fast");
-    assert.deepEqual(seenBody?.advanced_settings, { max_results: 10 });
-    assert.equal("full_content" in (seenBody ?? {}), false);
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-});
-
-test("normalizeEdenModel maps dotted Haiku IDs and uses catalog-valid fallbacks", async () => {
-  const { normalizeEdenModel, EDEN_CATALOG_HAIKU_FALLBACKS } = await import(
-    "../cloud/src/ai-search.js"
-  );
-  const eu = normalizeEdenModel("amazon/anthropic.claude-haiku-5-5@eu");
-  assert.equal(eu.model, "amazon/anthropic.claude-haiku-5-5@eu");
-  assert.deepEqual(eu.fallbacks, ["databricks/databricks-claude-haiku-5-5"]);
-  assert.ok(eu.fallbacks.every((f: string) => (EDEN_CATALOG_HAIKU_FALLBACKS as readonly string[]).includes(f)));
-  const db = normalizeEdenModel("databricks/databricks-claude-haiku-5-5");
-  assert.deepEqual(db.fallbacks, ["amazon/anthropic.claude-haiku-5-5@eu"]);
-});
-
-test("extractRecordTargets parsuje sekcje routera i stopkę REKORDY DO POGŁĘBIENIA (runda 2 get_record)", async () => {
-  const { extractRecordTargets } = await import("../cloud/src/ai-search.js");
-  const routerText = [
-    "=== REKORDY DO POGŁĘBIENIA (wywołaj get_record z parametrami source oraz id, aby pobrać pełne dane liczbowe rekordu) ===",
-    "- krakow_od:bezrobotni-i-oferty-pracy-w-krakowie-od-2023-roku — Bezrobotni i oferty pracy w Krakowie, od 2023 roku",
-    "- krakow_msip:1483 — Dzielnice",
-    "",
-    "=== [krakow_od] (krakow_od_search) ===",
-    JSON.stringify({
-      items: [
-        { id: "mieszkancy-zameldowani-na-pobyt-staly", source: "krakow_od", title: "Mieszkańcy Krakowa zameldowani na pobyt stały" },
-      ],
-    }),
-    "",
-    "=== [krakow_strategia] (krakow_strategia_search) ===",
-    JSON.stringify({ bank_items: [{ id: 255436, source: "krakow_strategia", title: "Prognoza demograficzna dla Krakowa do 2050 roku" }] }),
-  ].join("\n");
-  const calls = extractRecordTargets([{ name: "search", text: routerText }], 10);
-  assert.deepEqual(
-    calls.map((c) => `${c.arguments.source}:${c.arguments.id}`),
-    [
-      "krakow_od:bezrobotni-i-oferty-pracy-w-krakowie-od-2023-roku",
-      "krakow_msip:1483",
-      "krakow_od:mieszkancy-zameldowani-na-pobyt-staly",
-      "krakow_strategia:255436",
-    ],
-  );
-  assert.ok(calls.every((c) => c.name === "get_record" && c.arguments.include_fulltext === true));
-  assert.deepEqual(extractRecordTargets([{ name: "search", text: "brak", isError: true }], 10), []);
-
-  const bdlText = [
-    "=== REKORDY DO POGŁĘBIENIA ===",
-    "- bdl:459121 — bezrobocie",
-    "=== [bdl] (bdl_search_variables) ===",
-    JSON.stringify({ items: [{ id: 459121, source: "bdl", title: "bezrobocie" }] }),
-  ].join("\n");
-  const bdlCalls = extractRecordTargets([{ name: "search", text: bdlText }], 10);
-  assert.ok(bdlCalls.some((c) => c.name === "get_record" && c.arguments.source === "bdl"));
-  assert.ok(
-    bdlCalls.some(
-      (c) =>
-        c.name === "search" &&
-        c.arguments.operation === "bdl_get_data_by_variable" &&
-        (c.arguments.filters as { variable_id?: number })?.variable_id === 459121,
-    ),
-  );
-});
-
-test("extractRecordTargets stawia źródła krakow_ przed BDL, żeby limit ich nie wypychał", async () => {
-  const { extractRecordTargets } = await import("../cloud/src/ai-search.js");
-  const text = [
-    "=== REKORDY DO POGŁĘBIENIA ===",
-    "- bdl:77557 — aktywność",
-    "- bdl:77473 — aktywność",
-    "- dane:38289 — klub seniora",
-    "- krakow_od:centra-aktywnosci-seniora-w-krakowie — centra",
-  ].join("\n");
-  const calls = extractRecordTargets([{ name: "search", text }], 2);
-  assert.equal(calls[0]?.arguments.source, "krakow_od");
-  assert.equal(calls[0]?.arguments.id, "centra-aktywnosci-seniora-w-krakowie");
+  assert.doesNotMatch(wrangler, /"ai":|AI_SEARCH|EDENAI/);
 });

@@ -1,8 +1,8 @@
 /**
  * Catalogue of data sources and thematic groups.
  *
- * Lets users enable only part of the 85 tools (`--sources=nauka,prawo` or the
- * POLISH_ACADEMIC_SOURCES env var). The full tool list is ~26k tokens, which
+ * Lets users enable a subset of the tools (`--sources=nauka,prawo` or the
+ * POLISH_ACADEMIC_SOURCES env var). The full tool list
  * overflows small local models and exceeds tool caps in some clients
  * (Cursor ~40, Windsurf 100, VS Code 128). With no selection every source is on,
  * so the default tool list stays stable.
@@ -12,7 +12,7 @@
  */
 
 export const SOURCE_GROUPS = {
-  nauka: "publikacje, repozytoria uczelni, dane badawcze, profile naukowców",
+  nauka: "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców",
   dane: "dane publiczne: statystyka GUS (BDL), dane.gov.pl, pogoda i wody (IMGW), Otwarte Dane, MSIP i Strategia Krakowa",
   prawo: "akty prawne (ISAP), orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej",
   normy: "normy i Polski Komitet Normalizacyjny",
@@ -30,6 +30,7 @@ export interface SourceDescriptor {
 
 export const SOURCES = [
   { id: "bn", group: "nauka", name: "Biblioteka Nauki" },
+  { id: "katalog_bn", group: "nauka", name: "Katalog Biblioteki Narodowej (BN Data)" },
   { id: "rcin", group: "nauka", name: "RCIN — Repozytorium Cyfrowe Instytutów Naukowych" },
   { id: "ruj", group: "nauka", name: "Repozytorium Uniwersytetu Jagiellońskiego" },
   { id: "agh", group: "nauka", name: "Repozytorium AGH" },
@@ -38,6 +39,10 @@ export const SOURCES = [
   { id: "icm", group: "nauka", name: "Otwarte Dane Badawcze ICM UW" },
   { id: "rodbuk", group: "nauka", name: "RODBuK" },
   { id: "repod", group: "nauka", name: "RePOD" },
+  { id: "arxiv", group: "nauka", name: "arXiv — preprinty" },
+  { id: "core", group: "nauka", name: "CORE — agregator publikacji open access" },
+  { id: "ore", group: "nauka", name: "Open Research Europe (ore.eu)" },
+  { id: "f1000", group: "nauka", name: "F1000Research" },
   { id: "polon", group: "nauka", name: "POL-on / RAD-on" },
   { id: "pbn", group: "nauka", name: "Polska Bibliografia Naukowa (wymaga kluczy)", requiresAuth: true },
   { id: "ludzie", group: "nauka", name: "Ludzie Nauki" },
@@ -45,6 +50,7 @@ export const SOURCES = [
   { id: "sum", group: "nauka", name: "Katalog Biblioteki ŚUM" },
   { id: "ppm", group: "nauka", name: "Polska Platforma Medyczna" },
   { id: "dane", group: "dane", name: "dane.gov.pl" },
+  { id: "niw_opp", group: "dane", name: "NIW — Wykaz OPP uprawnionych do 1,5%" },
   { id: "bdl", group: "dane", name: "Bank Danych Lokalnych GUS" },
   { id: "imgw", group: "dane", name: "IMGW-PIB" },
   { id: "krakow_od", group: "dane", name: "Otwarte Dane Miasta Krakowa" },
@@ -53,6 +59,7 @@ export const SOURCES = [
   { id: "isap", group: "prawo", name: "ISAP / ELI API Sejmu" },
   { id: "saos", group: "prawo", name: "SAOS — orzeczenia sądów" },
   { id: "bs_sejm", group: "prawo", name: "Biblioteka Sejmowa" },
+  { id: "krs", group: "prawo", name: "KRS — rejestr stowarzyszeń i fundacji" },
   { id: "pkn", group: "normy", name: "PKN — www.pkn.pl" },
   { id: "wiedza", group: "normy", name: "WIEDZA — katalog norm PKN" },
   { id: "wolnelektury", group: "kultura", name: "Wolne Lektury" },
@@ -68,9 +75,12 @@ export const SOURCES = [
   { id: "dokumenty_slaska", group: "kultura", name: "Dokumenty Śląska" },
   { id: "jbc", group: "kultura", name: "Jagiellońska Biblioteka Cyfrowa (JBC UJ)" },
   { id: "sbc", group: "kultura", name: "Śląska Biblioteka Cyfrowa (SBC)" },
+  { id: "bcuwr", group: "kultura", name: "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr)" },
   { id: "fbc", group: "kultura", name: "Federacja Bibliotek Cyfrowych PIONIER (FBC)" },
   { id: "pbm", group: "kultura", name: "Polska Biblioteka Muzyczna" },
   { id: "swa", group: "kultura", name: "Szukaj w Archiwach" },
+  { id: "ank", group: "kultura", name: "Archiwum Narodowe w Krakowie — Zbiory online" },
+  { id: "karta", group: "kultura", name: "Biblioteka Cyfrowa Ośrodka KARTA" },
   { id: "gwa", group: "kultura", name: "Genealogia w Archiwach" },
   { id: "plock_genea", group: "kultura", name: "AP Płock — Baza GENEA" },
   { id: "ekartoteka", group: "kultura", name: "e-kartoteka — Kartoteka ewidencji ludności Poznania" },

@@ -1,5 +1,6 @@
 import docsData from "@/generated/mcp-docs.json";
-import { Button } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/Button";
+import { CopyButton } from "@/components/CopyButton";
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -98,36 +99,11 @@ const EXAMPLE_PROMPTS = [
   "Pobierz z Banku Danych Lokalnych GUS dane o bezrobociu rejestrowanym w województwach za ostatnie 5 lat.",
   "Przeszukaj Szukaj w Archiwach, AGAD i Straty.pl pod kątem Warszawy z lat 1939–1945.",
   "Znajdź w Wolnych Lekturach utwory Bolesława Prusa i wskaż linki do pełnych tekstów EPUB i PDF.",
-  "Przeszukaj Jagiellońską Bibliotekę Cyfrową pod kątem XIX-wiecznych czasopism krakowskich; jeśli skan nie ma warstwy tekstowej, użyj OCR/HTR.",
+  "Przeszukaj Jagiellońską Bibliotekę Cyfrową pod kątem XIX-wiecznych czasopism krakowskich i podaj linki do skanów.",
 ];
 
-function CopyButton({ text, label = "Kopiuj" }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="secondary"
-      size="sm"
-      onPress={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          ta.remove();
-        }
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1800);
-      }}
-    >
-      {copied ? "Skopiowano ✓" : label}
-    </Button>
-  );
-}
-
 function CodeBlock({ code, title }: { code: string; title?: string }) {
+  const [copied, setCopied] = useState(false);
   return (
     <div className="overflow-hidden rounded-xl border border-border-primary bg-[#1a0f24] text-white">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2">
@@ -135,9 +111,14 @@ function CodeBlock({ code, title }: { code: string; title?: string }) {
         <button
           type="button"
           className="shrink-0 rounded-full bg-bg-secondary/10 px-3 py-1 text-xs font-semibold hover:bg-bg-secondary/20"
-          onClick={() => navigator.clipboard.writeText(code).catch(() => undefined)}
+          onClick={() =>
+            navigator.clipboard.writeText(code).then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1800);
+            }, () => undefined)
+          }
         >
-          Kopiuj
+          <span aria-live="polite">{copied ? "Skopiowano ✓" : "Kopiuj"}</span>
         </button>
       </div>
       <pre className="max-h-[520px] overflow-auto p-4 text-[13px] leading-relaxed"><code>{code}</code></pre>
@@ -156,7 +137,7 @@ function Section({ id, eyebrow, title, children }: { id: string; eyebrow: string
 }
 
 function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-border-primary bg-bg-secondary p-5 shadow-soft ${className}`}>{children}</div>;
+  return <div className={`min-w-0 rounded-2xl border border-border-primary bg-bg-secondary p-5 shadow-soft ${className}`}>{children}</div>;
 }
 
 function ParamTable({ params }: { params: Param[] }) {
@@ -287,15 +268,15 @@ export function DocsPage() {
         <div className="mt-5 flex flex-wrap gap-2">
           <CopyButton text={`${origin}/mcp`} label="Kopiuj URL MCP" />
           <CopyButton text="npx -y polish-academic-mcp setup" label="Kopiuj komendę instalacji" />
-          <Link to="/connectors"><Button variant="secondary">Przejdź do konektorów →</Button></Link>
-          <a href="https://github.com/asterixix/polish-academic-mcp" target="_blank" rel="noreferrer"><Button variant="ghost">GitHub ↗</Button></a>
+          <Link to="/connectors" className={buttonClass("secondary")}>Przejdź do konektorów →</Link>
+          <a href="https://github.com/asterixix/polish-academic-mcp" target="_blank" rel="noreferrer" className={buttonClass("ghost")}>GitHub ↗</a>
         </div>
         <dl className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
           {[
             [String(data.stats.sourcesCount), "baz danych"],
             [String(data.stats.granularToolsCount), "operacji natywnych"],
             [String(data.stats.routerToolsCount), "narzędzia Meta-Routera"],
-            [String(data.stats.clientsCount), "aplikacji AI (13 auto + 9 ręcznych)"],
+            [String(data.stats.clientsCount), `aplikacji AI (${data.stats.autoClientsCount} auto + ${data.stats.manualClientsCount} ręcznych)`],
           ].map(([value, label]) => (
             <div key={label} className="rounded-2xl border border-border-primary bg-bg-secondary p-4 shadow-soft">
               <dt className="order-2 mt-1 block text-xs text-fg-secondary">{label}</dt>
@@ -319,10 +300,10 @@ export function DocsPage() {
             <h3 className="font-semibold text-brand-700">Zdalny konektor chmurowy — {origin}/mcp</h3>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-fg-secondary">
               <li>Transport Streamable HTTP + SSE, autoryzacja OAuth 2.1 (Dynamic Client Registration, PKCE S256).</li>
-              <li>Domyślnie tryb <strong>Meta-Router</strong>: tylko 3 narzędzia — idealny dla Claude.ai, ChatGPT i Perplexity oraz małych okien kontekstu.</li>
+              <li>Domyślnie tryb <strong>Meta-Router</strong>: tylko 3 narzędzia. Pasuje do Claude.ai, ChatGPT, Perplexity i małych okien kontekstu.</li>
               <li>Limit konta: 100 wywołań narzędzi / miesiąc; logowanie przez ORCID, e-mail lub passkey.</li>
-              <li>Tryb pełny: <code>{origin}/mcp?mode=granular</code> — wszystkie {data.stats.granularToolsCount} operacje natywne (uwaga na limity narzędzi klienta).</li>
-              <li>Bez instalacji i bez Node.js — wystarczy URL i logowanie.</li>
+              <li>Tryb pełny: <code>{origin}/mcp?mode=granular</code> daje wszystkie {data.stats.granularToolsCount} operacje natywne (uwaga na limity narzędzi klienta).</li>
+              <li>Bez instalacji i bez Node.js: wystarczy adres i logowanie.</li>
             </ul>
           </Card>
           <Card>
@@ -366,7 +347,7 @@ export function DocsPage() {
               <li>Tryb deweloperski / Connectors → dodaj serwer MCP: <code>{origin}/mcp</code>.</li>
               <li>Deep Research: te same narzędzia są osiągalne przez aliasy <code>/api/search</code> i <code>/api/fetch</code>.</li>
               <li>Custom GPT Actions: zaimportuj <code>{origin}/openapi.json</code> (OpenAPI 3.1).</li>
-              <li>Autoryzacja OAuth 2.1 + PKCE — jak w Claude.</li>
+              <li>Autoryzacja OAuth 2.1 + PKCE, tak jak w Claude.</li>
             </ol>
           </Card>
           <Card>
@@ -397,7 +378,7 @@ export function DocsPage() {
         <Card>
           <h3 className="font-semibold text-brand-700">Wymagania i szybki start</h3>
           <p className="mt-2 text-sm leading-relaxed text-fg-secondary">
-            Node.js <strong>18.17+</strong> (zalecany LTS). Nie instaluj pakietu globalnie — klienci MCP uruchamiają go przez{" "}
+            Node.js <strong>18.17+</strong> (zalecany LTS). Nie instaluj pakietu globalnie. Aplikacje MCP uruchamiają go przez{" "}
             <code>npx -y polish-academic-mcp</code>, dzięki czemu zawsze startuje aktualna wersja.
           </p>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -412,7 +393,7 @@ export function DocsPage() {
               <tr><td>setup</td><td>Interaktywny kreator: wykrywa aplikacje AI i dopisuje wpis <code>polish-academic</code> do ich konfiguracji.</td></tr>
               <tr><td>setup --client cursor</td><td>Konfiguruje tylko wskazaną aplikację (id z sekcji „Aplikacje AI”).</td></tr>
               <tr><td>setup --sources=nauka,prawo</td><td>Ogranicza zestaw narzędzi do grup lub pojedynczych baz (mniejszy kontekst, limity klientów).</td></tr>
-              <tr><td>setup --yes</td><td>Tryb nieinteraktywny — dla skryptów i agentów AI konfigurujących środowisko.</td></tr>
+              <tr><td>setup --yes</td><td>Tryb nieinteraktywny dla skryptów i agentów AI, które konfigurują środowisko.</td></tr>
               <tr><td>setup --dry-run / --print &lt;klient&gt;</td><td>Podgląd zmian bez zapisu / wypisanie gotowego snippetu do wklejenia ręcznie.</td></tr>
               <tr><td>setup --pin</td><td>Przypina wersję pakietu (<code>polish-academic-mcp@x.y.z</code>) zamiast zawsze najnowszej.</td></tr>
               <tr><td>setup --list</td><td>Lista obsługiwanych aplikacji i status ich konfiguracji.</td></tr>
@@ -429,7 +410,7 @@ export function DocsPage() {
           <Card>
             <h3 className="font-semibold text-brand-700">Windows</h3>
             <p className="mt-2 text-sm leading-relaxed text-fg-secondary">
-              <code>npx</code> to skrypt <code>.cmd</code> — część aplikacji zgłasza <code>spawn npx ENOENT</code>. Pewny wariant to{" "}
+              <code>npx</code> to skrypt <code>.cmd</code>, więc część aplikacji zgłasza <code>spawn npx ENOENT</code>. Pewny wariant to{" "}
               <code>cmd /c npx -y polish-academic-mcp</code>. Kreator zapisuje go automatycznie; w katalogu klientów poniżej
               przełącz system na <strong>Windows</strong>, aby zobaczyć właściwe snippety.
             </p>
@@ -448,7 +429,7 @@ export function DocsPage() {
       {/* NARZĘDZIA ROUTERA */}
       <Section id="narzedzia" eyebrow="4 · Meta-Router" title="3 narzędzia routera i zasoby MCP">
         <p className="max-w-3xl text-sm leading-relaxed text-fg-secondary">
-          Tryb routera ukrywa {data.stats.granularToolsCount} operacji za trzema narzędziami — model najpierw przegląda katalog,
+          Tryb routera ukrywa {data.stats.granularToolsCount} operacji za trzema narzędziami. Model najpierw przegląda katalog,
           potem wyszukuje, a na końcu pobiera pełny rekord. Zapytania są automatycznie normalizowane pod konkretną bazę
           (diakrytyki, format dat, identyfikatory), a odpowiedzi HTML/XML są kompaktowane do czytelnego tekstu.
         </p>
@@ -459,17 +440,17 @@ export function DocsPage() {
           <h3 className="font-semibold text-brand-700">Ekstrakcja pełnego tekstu w <code>get_record</code></h3>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-fg-secondary">
             <li><strong>PDF</strong> z warstwą tekstową — ekstrakcja stronicowana (<code>offset</code>, <code>max_chars</code>).</li>
-            <li><strong>PDF skanowany / rękopis</strong> — hybrydowy OCR/HTR: rendering stron do PNG i rozpoznawanie druku oraz pisma odręcznego (m.in. JBC, dLibra).</li>
+            <li><strong>PDF skanowany / rękopis</strong> — router zwraca adres pliku w chmurze albo zapisuje plik lokalnie do dalszej analizy.</li>
             <li><strong>XLSX, CSV, TSV</strong> — tabele do tekstu z nazwami kolumn; <strong>XML/OAI-PMH</strong> — metadane i pełne rekordy.</li>
             <li><strong>HTML i JSON</strong> — treść główna bez nawigacji i skryptów.</li>
-            <li>Parametr <code>grep</code> filtruje długi tekst do fragmentów zawierających frazę — oszczędza kontekst.</li>
+            <li>Parametr <code>grep</code> zostawia z długiego tekstu tylko fragmenty z podaną frazą, co oszczędza kontekst.</li>
             <li>Identyfikatory mają formę <code>źródło:id</code>, np. <code>isap:DU/2023/123</code>, <code>ruj:207985</code>, <code>saos:12345</code>; alternatywnie podaj bezpośredni <code>url</code>.</li>
           </ul>
           {data.resourceTemplates.length > 0 && (
             <p className="mt-3 text-sm text-fg-secondary">
               Szablon zasobu MCP:{" "}
               {data.resourceTemplates.map((r) => <code key={r.uriTemplate ?? r.name} className="mr-2">{r.uriTemplate ?? r.name}</code>)}
-              — rekord można też czytać jako zasób, np. <code>polish-academic://record/isap/DU/2023/123</code>.
+              · rekord można też czytać jako zasób, np. <code>polish-academic://record/isap/DU/2023/123</code>.
             </p>
           )}
         </Card>
@@ -514,14 +495,14 @@ export function DocsPage() {
                 <p><strong className="text-fg-primary">Wyszukiwanie:</strong> <code>{s.primarySearch ?? "—"}</code> · <strong className="text-fg-primary">Pobieranie:</strong> <code>{s.primaryGet ?? "—"}</code></p>
                 <p className="flex flex-wrap gap-x-4 gap-y-1">
                   {s.portalUrl && <a className="font-medium text-brand-600 hover:underline" href={s.portalUrl} target="_blank" rel="noreferrer">Portal ↗</a>}
-                  {s.apiUrl && <a className="font-medium text-brand-600 hover:underline" href={s.apiUrl} target="_blank" rel="noreferrer">Target API ↗</a>}
+                  {s.apiUrl && <a className="font-medium text-brand-600 hover:underline" href={s.apiUrl} target="_blank" rel="noreferrer">Dokumentacja API ↗</a>}
                 </p>
                 <p className="font-mono text-xs leading-relaxed">{s.operations.join(" · ")}</p>
               </div>
             </details>
           ))}
         </div>
-        {filteredSources.length === 0 && <p className="text-sm text-fg-secondary">Brak baz dla podanych kryteriów — wyczyść wyszukiwanie lub wybierz inną kategorię.</p>}
+        {filteredSources.length === 0 && <p className="text-sm text-fg-secondary">Brak baz dla tych kryteriów. Wyczyść wyszukiwanie lub wybierz inną kategorię.</p>}
       </Section>
 
       {/* OPERACJE */}
@@ -570,7 +551,7 @@ export function DocsPage() {
             <Card key={c.id}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h3 className="font-semibold text-brand-700">{c.name}</h3>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${c.auto ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${c.auto ? "bg-brand-50 text-brand-800" : "border border-border-primary text-fg-secondary"}`}>
                   {c.auto ? "setup automatyczny" : "konfiguracja ręczna"}
                 </span>
               </div>
@@ -662,7 +643,7 @@ export function DocsPage() {
             <h3 className="font-semibold text-brand-700">Lokalny rozwój</h3>
             <div className="mt-3"><CodeBlock title="terminal" code={"npm run build        # tsc → dist/\nnpm test             # kontrakty MCP, źródeł i routera\nnpm run dev          # serwer stdio z src/\nnpx @modelcontextprotocol/inspector npx -y polish-academic-mcp"} /></div>
             <p className="mt-3 text-sm leading-relaxed text-fg-secondary">
-              Nigdy nie pisz na stdout poza transportem (stdout niesie protokół MCP) — logi tylko na stderr.
+              Nie pisz na stdout poza transportem, bo stdout niesie protokół MCP. Logi kieruj na stderr.
               Dokumentacja tej strony jest generowana przy buildzie z prawdziwego serwera (
               <code>cloud/web/scripts/generate-mcp-docs.mjs</code>), więc katalog i schematy nie rozjeżdżają się z kodem.
             </p>
