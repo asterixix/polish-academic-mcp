@@ -60,6 +60,7 @@
       "preview_id": "9ab7d644e4fd40bfaf18165023ccfe37"
     }
   ],
+  "triggers": { "crons": ["25 3 * * *"] },
   "vars": {
     "APP_NAME": "Polish Academic MCP",
     "PUBLIC_BASE_URL": "https://pamcp.pl",

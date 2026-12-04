@@ -7,6 +7,9 @@ export interface CloudEnv {
   CACHE_KV: KVNamespace;
   ASSETS?: Fetcher;
 
+  MCPSPAN_ENABLED?: string;
+  MCPSPAN_SERVER_VERSION?: string;
+
   APP_NAME?: string;
   PUBLIC_BASE_URL?: string;
   SESSION_SECRET?: string;
