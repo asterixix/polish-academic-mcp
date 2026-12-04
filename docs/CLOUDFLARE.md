@@ -212,3 +212,20 @@ npm test
 # Tylko testy platformy chmurowej i zgodności z katalogami:
 npm run test:cloud
 ```
+
+## Analityka MCP dla administratorów
+
+Karta **Analityka MCP** w `/admin` pokazuje ruch zdalnego Workera na podstawie zdarzeń
+o układzie pól mcpspan. Dane trafiają do Cloudflare D1. Wywołania `tools/call` są
+rejestrowane przez Streamable HTTP i starszy SSE, a także przez aliasy wyszukiwania
+i pobierania rekordów. Rozpoznawanie klienta opiera się na deklaracji MCP, metadanych
+klienta OAuth i rozpoznawanych sygnaturach User-Agent.
+
+Przed wdrożeniem zastosuj migracje D1. Ustaw `MCPSPAN_SERVER_VERSION`, jeśli wdrożenie ma
+być oznaczone inną wersją niż wersja protokołu aplikacji. Ustawienie
+`MCPSPAN_ENABLED=false` wstrzymuje zapisy. Zdarzenia mają 30-dniowe okno retencji.
+Cron Workera usuwa starsze rekordy raz dziennie.
+
+Zapisy obejmują nazwę znanego narzędzia, rodzinę i wersję klienta, czas, status,
+rozmiar odpowiedzi i pseudonim sesji. Zdarzenia pomijają treść zapytań i odpowiedzi.
+Ścieżka `/api/admin/mcp-analytics` korzysta z istniejącej autoryzacji administratora.
