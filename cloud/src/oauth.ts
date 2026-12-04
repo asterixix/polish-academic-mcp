@@ -138,102 +138,62 @@ export function protectedResourceMetadata(origin: string) {
   };
 }
 
-async function getClient(env: CloudEnv, clientId: string, redirectUriHint?: string): Promise<OAuthClientRow | null> {
+// Published client identities. Other connectors register their callbacks through DCR.
+const PUBLIC_CLIENT_DOCUMENTS = new Set([
+  "https://claude.ai/oauth/mcp-oauth-client-metadata",
+  "https://claude.ai/oauth/claude-code-client-metadata",
+  "https://opencode.ai/oauth/opencode/client.json",
+]);
+
+function validRedirectUri(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  try {
+    const url = new URL(value);
+    return !url.username && !url.password && !url.hash &&
+      (url.protocol === "https:" || (url.protocol === "http:" && isLoopbackHost(url.hostname)));
+  } catch {
+    return false;
+  }
+}
+
+async function getClient(env: CloudEnv, clientId: string): Promise<OAuthClientRow | null> {
   const existing = await env.DB.prepare(
-    `SELECT client_id, client_secret, client_name, redirect_uris, grant_types, token_endpoint_auth_method
-     FROM oauth_clients WHERE client_id = ?`,
-  )
-    .bind(clientId)
-    .first<OAuthClientRow>();
-  if (existing) {
-    if (
-      redirectUriHint &&
-      /^https:\/\//i.test(clientId) &&
-      !isRedirectUriAllowed(redirectUriHint, parseRedirectUris(existing.redirect_uris))
-    ) {
-      try {
-        const metaRes = await fetch(clientId, {
-          headers: { accept: "application/json" },
-        });
-        if (metaRes.ok) {
-          const meta = (await metaRes.json()) as {
-            client_name?: string;
-            redirect_uris?: string[];
-          };
-          const existingUris = parseRedirectUris(existing.redirect_uris);
-          const newUris = Array.isArray(meta.redirect_uris) ? meta.redirect_uris : [];
-          const merged = Array.from(new Set([...newUris, ...existingUris]));
-          const name = meta.client_name || existing.client_name;
-          await env.DB.prepare(
-            `UPDATE oauth_clients SET redirect_uris = ?, client_name = ? WHERE client_id = ?`,
-          )
-            .bind(JSON.stringify(merged), name, clientId)
-            .run();
-          existing.redirect_uris = JSON.stringify(merged);
-          existing.client_name = name;
-        }
-      } catch {
-        /* fallback to existing */
-      }
-    }
-    return existing;
+    "SELECT client_id, client_secret, client_name, redirect_uris, grant_types, token_endpoint_auth_method FROM oauth_clients WHERE client_id = ?",
+  ).bind(clientId).first<OAuthClientRow>();
+  if (!PUBLIC_CLIENT_DOCUMENTS.has(clientId)) {
+    // Older deployments also persisted unverified, caller-supplied client identities.
+    return clientId.startsWith("pamcp_") ? existing : null;
   }
 
-  // Support Client ID Metadata Documents (https:// URL as client_id) and well-known public connectors
-  if (
-    /^https:\/\//i.test(clientId) ||
-    /^(claude|chatgpt|openai|perplexity)/i.test(clientId)
-  ) {
-    const allowedDefaults = [
-      ...(redirectUriHint ? [redirectUriHint] : []),
-      "https://claude.ai/api/mcp/auth_callback",
-      "https://claude.com/api/mcp/auth_callback",
-      "https://chatgpt.com/connector_platform_oauth_redirect",
-      "https://chat.openai.com/aip/oauth/callback",
-      "https://www.perplexity.ai/api/mcp/oauth/callback",
-      "https://perplexity.ai/api/mcp/oauth/callback",
-    ];
-    let clientName = "MCP Connector Client";
-    let redirectUris = Array.from(new Set(allowedDefaults));
-
-    if (/^https:\/\//i.test(clientId)) {
-      try {
-        const metaRes = await fetch(clientId, {
-          headers: { accept: "application/json" },
-        });
-        if (metaRes.ok) {
-          const meta = (await metaRes.json()) as {
-            client_name?: string;
-            redirect_uris?: string[];
-          };
-          if (meta.client_name) clientName = meta.client_name;
-          if (Array.isArray(meta.redirect_uris) && meta.redirect_uris.length > 0) {
-            redirectUris = Array.from(new Set([...meta.redirect_uris, ...redirectUris]));
-          }
-        }
-      } catch {
-        /* fallback to default redirect URIs */
-      }
-    }
-
-    await env.DB.prepare(
-      `INSERT INTO oauth_clients (client_id, client_secret, client_name, redirect_uris, grant_types, token_endpoint_auth_method)
-       VALUES (?, NULL, ?, ?, 'authorization_code,refresh_token', 'none')`,
-    )
-      .bind(clientId, clientName, JSON.stringify(redirectUris))
-      .run();
+  try {
+    const response = await fetch(clientId, {
+      headers: { accept: "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return null;
+    const metadata = await response.json() as {
+      client_id?: unknown;
+      client_name?: unknown;
+      redirect_uris?: unknown;
+      token_endpoint_auth_method?: unknown;
+    };
+    if (metadata.client_id !== clientId ||
+        (metadata.token_endpoint_auth_method ?? "none") !== "none" ||
+        !Array.isArray(metadata.redirect_uris) || metadata.redirect_uris.length === 0 ||
+        !metadata.redirect_uris.every(validRedirectUri)) return null;
 
     return {
       client_id: clientId,
+      client_name: typeof metadata.client_name === "string" ? metadata.client_name.slice(0, 100) : "Claude",
       client_secret: null,
-      client_name: clientName,
-      redirect_uris: JSON.stringify(redirectUris),
+      redirect_uris: JSON.stringify(metadata.redirect_uris),
       grant_types: "authorization_code,refresh_token",
       token_endpoint_auth_method: "none",
     };
+  } catch {
+    return null;
   }
-
-  return null;
 }
 
 async function hashToken(token: string): Promise<string> {
@@ -336,15 +296,22 @@ export async function handleOAuthRoutes(
       grant_types?: string[];
       token_endpoint_auth_method?: string;
     } | null;
-    const redirect_uris = body?.redirect_uris?.filter(Boolean) ?? [];
-    if (redirect_uris.length === 0) {
-      return jsonResponse({ error: "invalid_client_metadata", error_description: "redirect_uris required" }, { status: 400 });
+    const redirect_uris = body?.redirect_uris;
+    if (!Array.isArray(redirect_uris) || redirect_uris.length === 0 || redirect_uris.length > 20 || !redirect_uris.every(validRedirectUri)) {
+      return jsonResponse({ error: "invalid_client_metadata", error_description: "Valid HTTPS or HTTP loopback redirect_uris required" }, { status: 400 });
     }
     const client_id = `pamcp_${randomId(18)}`;
     const authMethod = body?.token_endpoint_auth_method ?? "none";
+    if (!["none", "client_secret_post", "client_secret_basic"].includes(authMethod)) {
+      return jsonResponse({ error: "invalid_client_metadata" }, { status: 400 });
+    }
     const client_secret = authMethod === "none" ? null : randomToken(24);
-    const client_name = body?.client_name?.trim() || "MCP Client";
-    const grant_types = (body?.grant_types ?? ["authorization_code", "refresh_token"]).join(",");
+    const client_name = typeof body?.client_name === "string" ? body.client_name.trim().slice(0, 100) || "MCP Client" : "MCP Client";
+    const grants = body?.grant_types ?? ["authorization_code", "refresh_token"];
+    if (!Array.isArray(grants) || !grants.includes("authorization_code") || grants.some((grant) => grant !== "authorization_code" && grant !== "refresh_token")) {
+      return jsonResponse({ error: "invalid_client_metadata" }, { status: 400 });
+    }
+    const grant_types = grants.join(",");
     await env.DB.prepare(
       `INSERT INTO oauth_clients (client_id, client_secret, client_name, redirect_uris, grant_types, token_endpoint_auth_method)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -381,12 +348,12 @@ export async function handleOAuthRoutes(
     const scope = params.scope ?? "mcp";
     const state = params.state ?? "";
 
-    const client = await getClient(env, clientId, redirectUri);
+    const client = await getClient(env, clientId);
     if (!client) {
       return jsonResponse({ error: "invalid_client" }, { status: 400 });
     }
     const allowed = parseRedirectUris(client.redirect_uris);
-    if (!isRedirectUriAllowed(redirectUri, allowed)) {
+    if (!validRedirectUri(redirectUri) || !isRedirectUriAllowed(redirectUri, allowed)) {
       return jsonResponse({ error: "invalid_request", error_description: "redirect_uri mismatch" }, { status: 400 });
     }
     if (responseType !== "code") {
@@ -465,6 +432,10 @@ export async function handleOAuthRoutes(
     }
     if (client.client_secret && client.client_secret !== body.client_secret) {
       return jsonResponse({ error: "invalid_client" }, { status: 401 });
+    }
+
+    if (!client.grant_types.split(",").includes(grantType)) {
+      return jsonResponse({ error: "unsupported_grant_type" }, { status: 400 });
     }
 
     if (grantType === "authorization_code") {

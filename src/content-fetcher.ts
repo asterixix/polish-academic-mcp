@@ -1,3 +1,4 @@
+import { fetchSourceUrl, isDocumentHost, sourceUrl } from "./source-url.js";
 /**
  * Multi-format full-text & structured data extractor (`src/content-fetcher.ts`).
  *
@@ -904,13 +905,9 @@ export function grepExtractedText(
   maxMatches = 40,
 ): { matchedText: string; matchCount: number } {
   const lines = text.split(/\r?\n/);
-  let regex: RegExp;
-  try {
-    regex = new RegExp(pattern, "i");
-  } catch {
-    const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    regex = new RegExp(escaped, "i");
-  }
+  const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(escaped, "i");
+  const longLineRegex = new RegExp(escaped, "gi");
 
   const snippets: string[] = [];
   let matchCount = 0;
@@ -918,11 +915,10 @@ export function grepExtractedText(
 
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].length > 400) {
-      const flags = regex.flags.includes("g") ? regex.flags : `${regex.flags}g`;
-      const re = new RegExp(regex.source, flags);
+      longLineRegex.lastIndex = 0;
       let local = 0;
       let match: RegExpExecArray | null;
-      while ((match = re.exec(lines[i])) !== null) {
+      while ((match = longLineRegex.exec(lines[i])) !== null) {
         matchCount += 1;
         local += 1;
         if (snippets.length < maxMatches) {
@@ -931,7 +927,7 @@ export function grepExtractedText(
           const slice = lines[i].slice(start, end).replace(/\s+/g, " ");
           snippets.push(`>> [L${i + 1}] ${start > 0 ? "…" : ""}${slice}${end < lines[i].length ? "…" : ""}`);
         }
-        if (match[0].length === 0) re.lastIndex += 1;
+        if (match[0].length === 0) longLineRegex.lastIndex += 1;
         if (local >= 8) break;
       }
       continue;
@@ -984,27 +980,26 @@ export interface FetchAndParseOptions {
 }
 
 /**
- * Fetches any remote URL (PDF, XLSX, ZIP, CSV, TSV, XML, HTML, JSON) and parses
+ * Fetches a document from a supported source (PDF, XLSX, ZIP, CSV, TSV, XML, HTML, JSON) and parses
  * it into clean text or structured rows for LLM analysis.
  */
 export async function fetchAndParseUrl(
   url: string,
   options: FetchAndParseOptions = {},
 ): Promise<ParsedDocument> {
-  const resolvedUrl = rewriteRepositoryContentUrl(url);
+  const resolvedUrl = rewriteRepositoryContentUrl(sourceUrl(url, isDocumentHost).href);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
 
   try {
-    const res = await fetch(resolvedUrl, {
+    const { response: res, url: finalUrl } = await fetchSourceUrl(resolvedUrl, isDocumentHost, {
       headers: {
         "User-Agent": BROWSER_UA,
         Accept:
           "application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values,application/xml,text/xml,application/json,text/html,*/*;q=0.8",
-        ...(options.headers ?? {}),
+        ...options.headers,
       },
       signal: controller.signal,
-      redirect: "follow",
     });
 
     if (!res.ok) {
@@ -1013,12 +1008,12 @@ export async function fetchAndParseUrl(
 
     const contentType = res.headers.get("content-type") ?? "";
     const { buf, truncated, totalHint } = await readBodyCapped(res, MAX_INLINE_PDF_BYTES);
-    const parsed = parseDocumentBuffer(buf, res.url || resolvedUrl, contentType, options);
+    const parsed = parseDocumentBuffer(buf, finalUrl, contentType, options);
     if (truncated) {
       const sizeLabel = totalHint ? `${totalHint} bajtów` : `więcej niż ${MAX_INLINE_PDF_BYTES} bajtów`;
       parsed.text = [
         `Plik ma ${sizeLabel}. Odczytano początek (${buf.length} bajtów), żeby nie pobierać całego skanu do kontekstu modelu.`,
-        `Bezpośredni adres: ${res.url || resolvedUrl}`,
+        `Bezpośredni adres: ${finalUrl}`,
         parsed.text,
       ].join("\n");
       parsed.byteLength = totalHint ?? parsed.byteLength;

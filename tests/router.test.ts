@@ -247,7 +247,7 @@ test("router pobiera tylko dane organizacji KRS i pomija zapis surowego odpisu",
   await router.connect(serverTransport);
   await routerClient.connect(clientTransport);
 
-  const search = await routerClient.callTool({ name: "search", arguments: { query: "Fundacja Testowa", sources: ["krs"] } });
+  const search = await routerClient.callTool({ name: "search", arguments: { query: "Fundacja Testowa", sources: ["krs", "krs"] } });
   assert.equal(search.isError, true);
   assert.equal(upstream.mock.callCount(), 0);
 

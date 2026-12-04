@@ -20,6 +20,8 @@
  * tool responses or logs.
  */
 
+import { fetchSourceUrl, sourceUrl } from "./source-url.js";
+
 export interface CacheError extends Error {
   status: number;
   statusText: string;
@@ -150,7 +152,9 @@ export async function cachedFetch(
   url: string,
   options: RequestInit = {},
   ttlSeconds = 3600,
+  isAllowedHost?: (hostname: string) => boolean,
 ): Promise<string> {
+  if (isAllowedHost) url = sourceUrl(url, isAllowedHost).href;
   const cached = await kv.get(cacheKey);
   if (cached !== null) {
     debugLog(`cache ${redactUrl(url)}`);
@@ -166,7 +170,9 @@ export async function cachedFetch(
     const signal = buildTimeoutSignal(options.signal ?? null);
     const attemptOptions = { ...options, signal };
     try {
-      response = await fetch(url, attemptOptions);
+      response = isAllowedHost
+        ? (await fetchSourceUrl(url, isAllowedHost, attemptOptions)).response
+        : await fetch(url, attemptOptions);
       lastTransient = null;
       break;
     } catch (err) {
