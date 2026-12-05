@@ -1,4 +1,5 @@
-import { CallToolRequestSchema, JSONRPCRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolRequestSchema, JSONRPCNotificationSchema, JSONRPCRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { PACKAGE_VERSION_FALLBACK } from "../../src/server.js";
 import { SOURCES } from "../../src/sources.js";
 import type { CloudEnv } from "./env.js";
 import { publicOrigin } from "./env.js";
@@ -37,13 +38,14 @@ function corsHeaders(request: Request): Headers {
     "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
     "access-control-expose-headers": "mcp-session-id, mcp-protocol-version, www-authenticate",
   });
+  if (request.headers.has("origin")) headers.set("vary", "Origin");
   return headers;
 }
 
 function withCors(request: Request, response: Response): Response {
   const headers = new Headers(response.headers);
   const cors = corsHeaders(request);
-  cors.forEach((v, k) => headers.set(k, v));
+  cors.forEach((v, k) => k === "vary" && headers.has(k) ? headers.append(k, v) : headers.set(k, v));
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
@@ -95,6 +97,11 @@ export async function handleMcpRoutes(
   path: string,
   ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response | null> {
+  if (["/mcp", "/mcp/", "/sse", "/messages"].includes(path)) {
+    const origin = request.headers.get("origin");
+    const trusted = [publicOrigin(request, env), new URL(request.url).origin, "https://claude.ai", "https://claude.com", "https://chatgpt.com", "https://www.perplexity.ai", "https://perplexity.ai"];
+    if (origin && !trusted.includes(origin)) return new Response(null, { status: 403 });
+  }
   if (
     request.method === "OPTIONS" &&
     (path === "/mcp" ||
@@ -109,6 +116,14 @@ export async function handleMcpRoutes(
     return withCors(request, new Response(null, { status: 204 }));
   }
 
+  if (path === "/.well-known/openai-apps-challenge" && request.method === "GET") {
+    const token = env.OPENAI_APPS_CHALLENGE?.trim();
+    return new Response(token || null, {
+      status: token ? 200 : 404,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+
   if (path === "/openapi.json" && request.method === "GET") {
     const origin = publicOrigin(request, env);
     return withCors(
@@ -117,7 +132,7 @@ export async function handleMcpRoutes(
         openapi: "3.1.0",
         info: {
           title: appName(env),
-          version: "1.4.0",
+          version: PACKAGE_VERSION_FALLBACK,
           description:
             `Polish Academic — ujednolicony dostęp w trybie tylko do odczytu (read-only) do ${SOURCES.length} polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturowych (Biblioteka Nauki, Polska Platforma Medyczna, GUS BDL, ISAP, SAOS, Wolne Lektury, Szukaj w Archiwach i inne) przez 3 skonsolidowane narzędzia MCP (list_sources, search, get_record).`,
           contact: {
@@ -142,7 +157,7 @@ export async function handleMcpRoutes(
           "/api/search": {
             post: {
               operationId: "search",
-              summary: "ChatGPT Deep Research compatible search alias (read-only)",
+              summary: "Search alias (read-only)",
               security: [{ oauth2: ["mcp"] }],
               requestBody: {
                 required: true,
@@ -161,7 +176,7 @@ export async function handleMcpRoutes(
           "/api/fetch": {
             post: {
               operationId: "fetch",
-              summary: "ChatGPT Deep Research compatible fetch alias (read-only)",
+              summary: "Record retrieval alias (read-only)",
               security: [{ oauth2: ["mcp"] }],
               requestBody: {
                 required: true,
@@ -228,7 +243,7 @@ export async function handleMcpRoutes(
         title: "Polish Academic",
         description:
           `Read-only MCP connector for ${SOURCES.length} Polish scientific, medical, legal (ISAP, SAOS), statistical (GUS BDL), standards (PKN), and archival databases via 3 unified tools (list_sources, search, get_record).`,
-        version: "1.4.0",
+        version: PACKAGE_VERSION_FALLBACK,
         websiteUrl: origin,
         documentationUrl: `${origin}/connectors`,
         privacyPolicyUrl: `${origin}/privacy`,
@@ -259,7 +274,7 @@ export async function handleMcpRoutes(
     );
   }
 
-  // ChatGPT Deep Research aliases (require OAuth + count toward MCP quota)
+  // HTTP aliases share OAuth authentication and the MCP quota.
   if ((path === "/api/search" || path === "/api/fetch") && request.method === "POST") {
     const auth = await requireMcpAuth(request, env);
     if (auth instanceof Response) return withCors(request, auth);
@@ -331,31 +346,7 @@ export async function handleMcpRoutes(
     if (request.method === "GET") {
       const auth = await requireMcpAuth(request, env);
       if (auth instanceof Response) return withCors(request, auth);
-
-      // SSE stream keepalive for Streamable HTTP
-      const stream = new ReadableStream({
-        start(controller) {
-          const enc = new TextEncoder();
-          controller.enqueue(enc.encode(": connected\n\n"));
-          const t = setInterval(() => {
-            try {
-              controller.enqueue(enc.encode(": ping\n\n"));
-            } catch {
-              clearInterval(t);
-            }
-          }, 25_000);
-        },
-      });
-      return withCors(
-        request,
-        new Response(stream, {
-          headers: {
-            "content-type": "text/event-stream",
-            "cache-control": "no-cache",
-            connection: "keep-alive",
-          },
-        }),
-      );
+      return withCors(request, new Response(null, { status: 405, headers: { allow: "POST, OPTIONS" } }));
     }
 
     if (request.method === "POST") {
@@ -369,14 +360,14 @@ export async function handleMcpRoutes(
         return withCors(request, jsonResponse({ error: "Invalid JSON-RPC body" }, { status: 400 }));
       }
 
-      const sessionId = request.headers.get("mcp-session-id") ?? crypto.randomUUID();
+      const sessionId = request.headers.get("mcp-session-id") ?? undefined;
       const telemetry = mcpTelemetry(env, ctx, request, auth, sessionId);
       const messages = Array.isArray(raw) ? raw : [raw];
       const responses: Record<string, unknown>[] = [];
 
       try {
         for (const message of messages) {
-          if (!message || typeof message !== "object" || Array.isArray(message)) {
+          if (!JSONRPCRequestSchema.safeParse(message).success && !JSONRPCNotificationSchema.safeParse(message).success) {
             responses.push({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } });
             continue;
           }
@@ -399,20 +390,19 @@ export async function handleMcpRoutes(
           if (method === "tools/call" && response && !gateError) {
             const params = (msg.params ?? {}) as Record<string, unknown>;
             const toolName = String(params.name ?? "unknown");
-            const args = (params.arguments ?? {}) as Record<string, unknown>;
             const resultObj = response.result as
               | { isError?: boolean; content?: Array<{ text?: string }> }
               | undefined;
             const isErr = Boolean(resultObj?.isError);
             const preview =
               resultObj?.content?.map((c) => c.text || "").join("\n").slice(0, 200) || "";
-            void logActivity(env, {
+            const log = logActivity(env, {
               eventType: "mcp_tools_call",
               subjectKind: "user",
               userId: auth.userId,
               path,
-              summary: `${toolName}: ${JSON.stringify(args).slice(0, 180)}`,
-              status: isErr
+              summary: toolName,
+              status: isErr || response.error
                 ? "error"
                 : /"items"\s*:\s*\[\s*\]|items":\[\]/i.test(preview)
                   ? "empty"
@@ -424,27 +414,23 @@ export async function handleMcpRoutes(
                 response_preview_chars: preview.length,
               },
             });
+            if (env.waitUntil) env.waitUntil(log);
+            else await log;
           }
         }
       } finally {
         telemetry?.flush();
       }
 
-      void purgeExpiredActivityLogs(env);
+      const purge = purgeExpiredActivityLogs(env);
+      if (env.waitUntil) env.waitUntil(purge);
+      else await purge;
+
       if (responses.length === 0) {
-        return withCors(
-          request,
-          new Response(null, {
-            status: 202,
-            headers: { "mcp-session-id": sessionId },
-          }),
-        );
+        return withCors(request, new Response(null, { status: 202 }));
       }
       const body = Array.isArray(raw) ? responses : responses[0];
-      const headers = new Headers({
-        "content-type": "application/json",
-        "mcp-session-id": sessionId,
-      });
+      const headers = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
       return withCors(request, new Response(JSON.stringify(body), { status: 200, headers }));
     }
   }
@@ -528,7 +514,7 @@ export async function handleMcpRoutes(
         jsonResponse({
           name: "Polish Academic MCP",
           slug: "polish-academic-mcp",
-          version: "1.4.0",
+          version: PACKAGE_VERSION_FALLBACK,
           one_liner:
             `Przeszukuj ${SOURCES.length} polskich baz naukowych, medycznych (PPM), prawnych (ISAP, SAOS), statystycznych (GUS BDL) i archiwalnych.`,
           description:

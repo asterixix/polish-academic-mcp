@@ -299,10 +299,9 @@ export function DocsPage() {
           <Card>
             <h3 className="font-semibold text-brand-700">Zdalny konektor chmurowy — {origin}/mcp</h3>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-fg-secondary">
-              <li>Transport Streamable HTTP + SSE, autoryzacja OAuth 2.1 (Dynamic Client Registration, PKCE S256).</li>
+              <li>Streamable HTTP z autoryzacją OAuth 2.1, dynamiczną rejestracją klientów i PKCE S256.</li>
               <li>Domyślnie tryb <strong>Meta-Router</strong>: tylko 3 narzędzia. Pasuje do Claude.ai, ChatGPT, Perplexity i małych okien kontekstu.</li>
               <li>Limit konta: 100 wywołań narzędzi / miesiąc; logowanie przez ORCID, e-mail lub passkey.</li>
-              <li>Tryb pełny: <code>{origin}/mcp?mode=granular</code> daje wszystkie {data.stats.granularToolsCount} operacje natywne (uwaga na limity narzędzi klienta).</li>
               <li>Bez instalacji i bez Node.js: wystarczy adres i logowanie.</li>
             </ul>
           </Card>
@@ -345,7 +344,6 @@ export function DocsPage() {
             <h3 className="font-semibold text-brand-700">ChatGPT</h3>
             <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-fg-secondary">
               <li>Tryb deweloperski / Connectors → dodaj serwer MCP: <code>{origin}/mcp</code>.</li>
-              <li>Deep Research: te same narzędzia są osiągalne przez aliasy <code>/api/search</code> i <code>/api/fetch</code>.</li>
               <li>Custom GPT Actions: zaimportuj <code>{origin}/openapi.json</code> (OpenAPI 3.1).</li>
               <li>Autoryzacja OAuth 2.1 + PKCE, tak jak w Claude.</li>
             </ol>
@@ -599,7 +597,7 @@ export function DocsPage() {
           <table className="min-w-full text-left text-sm">
             <thead><tr className="border-b border-border-primary text-xs uppercase tracking-wide text-fg-tertiary"><th className="px-4 py-3">Endpoint</th><th className="px-4 py-3">Przeznaczenie</th></tr></thead>
             <tbody className="[&_td]:px-4 [&_td]:py-2.5 [&_tr]:border-b [&_tr]:border-border-primary/60 [&_td:first-child]:font-mono [&_td:first-child]:text-[13px]">
-              <tr><td>POST/GET {origin}/mcp</td><td>Główny transport MCP (Streamable HTTP); <code>?mode=granular</code> włącza pełny zestaw operacji.</td></tr>
+              <tr><td>POST {origin}/mcp</td><td>Zdalny router MCP (Streamable HTTP), który udostępnia trzy narzędzia.</td></tr>
               <tr><td>GET /sse · POST /messages</td><td>Starszy transport SSE dla klientów bez Streamable HTTP.</td></tr>
               <tr><td>/oauth/*</td><td>Authorization Server: authorize, token, rejestracja klienta (DCR), revocation; PKCE S256.</td></tr>
               <tr><td>/.well-known/oauth-authorization-server</td><td>Metadane AS (RFC 8414).</td></tr>
@@ -607,7 +605,7 @@ export function DocsPage() {
               <tr><td>/.well-known/mcp.json · /server.json</td><td>MCP Server Card / rejestr serwerów (nazwa, wersja, narzędzia, transporty).</td></tr>
               <tr><td>/.well-known/ai-plugin.json</td><td>Manifest wtyczki (nazwa, opis, logo, kontakt) dla katalogów AI.</td></tr>
               <tr><td>/openapi.json</td><td>OpenAPI 3.1 dla Custom GPT Actions (operacje search/fetch).</td></tr>
-              <tr><td>POST /api/search · POST /api/fetch</td><td>Aliasy Deep Research: wyszukiwanie i pobieranie pełnego tekstu poza protokołem MCP.</td></tr>
+              <tr><td>POST /api/search · POST /api/fetch</td><td>Aliasy HTTP do wyszukiwania i pobierania rekordów z autoryzacją OAuth.</td></tr>
               <tr><td>GET /api/tools · /api/directory-metadata</td><td>Lista narzędzi oraz metadane do katalogów konektorów (nazwa, slug, polityki, prompty).</td></tr>
               <tr><td>GET /api/health · /api/quota</td><td>Status usługi oraz wykorzystanie limitu zalogowanego konta (100 wywołań/mies.).</td></tr>
             </tbody>

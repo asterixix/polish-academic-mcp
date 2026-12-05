@@ -630,7 +630,7 @@ export function registerRouterTools(
       "Uniwersalne narzędzie do wyszukiwania informacji w polskich bazach akademickich, katalogach bibliotecznych, rejestrach publicznych, bazach aktów prawnych, orzeczeń, norm oraz archiwach kultury (operacja tylko do odczytu — read-only).",
       "Obsługuje trzy tryby pracy: (1) równoległe przeszukiwanie całej kategorii tematycznej (parametr category), (2) równoległe przeszukiwanie wskazanych baz (parametr sources) oraz (3) wywołanie konkretnej operacji natywnej (parametr operation) z własnymi parametrami w obiekcie filters.",
       "Automatycznie oczyszcza odpowiedzi HTML i XML z szumu znaczników oraz ogranicza rozmiar zwracanych danych.",
-      "Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json (API źródłowe m.in.: ISAP ELI API https://api.sejm.gov.pl/eli/openapi/ui, SAOS API https://www.saos.org.pl/help/index.php/dokumentacja-api, GUS BDL API https://bdl.stat.gov.pl/api/v1/, Dane.gov.pl API https://api.dane.gov.pl/doc, Wolne Lektury API https://wolnelektury.pl/api/, Biblioteka Nauki OAI-PMH https://bibliotekanauki.pl/api/oai, RAD-on OpenData https://radon.nauka.gov.pl/opendata/, Otwarte Dane Krakowa https://otwartedane.um.krakow.pl/zbiory-danych i https://api.um.krakow.pl/devportal, MSIP Kraków ArcGIS REST https://msip3.um.krakow.pl/server/rest/services, Strategia Krakowa https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html — pełną specyfikację parametrów każdej operacji zwraca narzędzie list_sources z include_operations=true).",
+      "Schemat operacji konkretnej bazy zwraca list_sources z include_operations=true. Dokumentacja źródeł: https://pamcp.pl/connectors.",
     ].join(" "),
     {
       query: z
@@ -776,7 +776,7 @@ export function registerRouterTools(
       }
 
       const targetTools: CapturedTool[] = [];
-      for (const sourceId of targetSourceIds) {
+      for (const sourceId of new Set(targetSourceIds)) {
         const toolName = PRIMARY_SEARCH_TOOL_BY_SOURCE[sourceId];
         if (toolName === null) continue;
         const tool = toolName ? capturedTools.get(toolName) : (toolsBySource.get(sourceId) ?? [])[0];
@@ -874,17 +874,17 @@ export function registerRouterTools(
   server.tool(
     "get_record",
     [
-      "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo bezpośrednio ze wskazanego adresu URL (operacja tylko do odczytu — read-only).",
+      "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo z adresu dokumentu w obsługiwanej bazie. Operacja tylko do odczytu.",
       'Przyjmuje identyfikator złożony w formacie "źródło:id" (np. "ruj:207985", "isap:DU/2023/123", "saos:12345", "wolnelektury:lalka", "ppm:1234"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https).',
       "Automatycznie wykrywa powiązane pliki (PDF, CSV/XLSX, manifesty IIIF), odczytuje warstwę tekstową PDF i dane z arkuszy XLSX, wspiera wyszukiwanie w dokumencie (grep) i stronicowanie (offset i max_chars). Dla skanu wymagającego OCR podaje ścieżkę do pobranego pliku lub jego adres URL.",
-      "Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json (API źródłowe m.in.: ISAP ELI API https://api.sejm.gov.pl/eli/openapi/ui, SAOS API https://www.saos.org.pl/help/index.php/dokumentacja-api, GUS BDL API https://bdl.stat.gov.pl/api/v1/, Dane.gov.pl API https://api.dane.gov.pl/doc, Wolne Lektury API https://wolnelektury.pl/api/, Biblioteka Nauki OAI-PMH https://bibliotekanauki.pl/api/oai, RAD-on OpenData https://radon.nauka.gov.pl/opendata/, Otwarte Dane Krakowa https://otwartedane.um.krakow.pl/zbiory-danych i https://api.um.krakow.pl/devportal, MSIP Kraków ArcGIS REST https://msip3.um.krakow.pl/server/rest/services, Strategia Krakowa https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html — szczegółowe schematy parametrów każdej operacji zwraca narzędzie list_sources z include_operations=true).",
+      "Schemat operacji konkretnej bazy zwraca list_sources z include_operations=true. Dokumentacja źródeł: https://pamcp.pl/connectors.",
     ].join(" "),
     {
       id: z
         .string()
         .optional()
         .describe(
-          'Identyfikator rekordu w formacie "źródło:id" (np. "ruj:207985", "isap:DU/2023/123"), sam identyfikator docelowego obiektu (UUID, numer ELI, slug, numer normy) lub bezpośredni adres URL dokumentu (http/https).',
+          'Identyfikator rekordu w formacie "źródło:id" (np. "ruj:207985", "isap:DU/2023/123"), sam identyfikator docelowego obiektu (UUID, numer ELI, slug, numer normy) lub adres URL dokumentu z obsługiwanej bazy (HTTP/HTTPS).',
         ),
       source: z
         .string()
@@ -896,7 +896,7 @@ export function registerRouterTools(
         .string()
         .optional()
         .describe(
-          "Bezpośredni adres URL pliku lub strony (PDF, XLSX, CSV, TSV, XML, HTML, JSON, ZIP) do pobrania i wyodrębnienia pełnego tekstu lub danych tabelarycznych.",
+          "Adres URL pliku lub strony z obsługiwanej domeny źródłowej. Narzędzie odczytuje m.in. PDF, XLSX, CSV, HTML i JSON.",
         ),
       operation: z
         .string()
@@ -916,12 +916,7 @@ export function registerRouterTools(
         .describe(
           "Czy automatycznie pobrać i wyodrębnić pełny tekst z pierwszego wykrytego pliku powiązanego z rekordem (np. pliku PDF aktu prawnego, publikacji lub arkusza danych CSV/XLSX).",
         ),
-      grep: z
-        .string()
-        .optional()
-        .describe(
-          "Fraza lub wyrażenie regularne do przeszukania wewnątrz pobranego pełnego tekstu dokumentu (PDF, XML, HTML) lub do odfiltrowania pasujących wierszy w arkuszach CSV/TSV/XLSX.",
-        ),
+      grep: z.string().trim().min(1).max(500).optional().describe("Dosłowna, niewrażliwa na wielkość liter fraza wyszukiwana w treści dokumentu."),
       max_rows: z
         .number()
         .int()
@@ -968,7 +963,7 @@ export function registerRouterTools(
       max_chars,
       format,
     }) => {
-      // Direct URL mode: when `url` is given OR `id` is an http(s):// link
+      // Direct URL mode accepts a document address in either field.
       const directUrl =
         url?.trim() ||
         (id && /^https?:\/\//i.test(id.trim()) ? id.trim() : undefined);

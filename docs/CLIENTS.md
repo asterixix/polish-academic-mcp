@@ -438,7 +438,7 @@ Następnie w Open WebUI: Settings → Tools → „+” → `http://localhost:80
 
 ChatGPT, Claude.ai oraz Perplexity w przeglądarce łączą się ze **zdalnymi** serwerami MCP przez HTTPS (OAuth 2.1 + PKCE). Oficjalna instancja chmurowa projektu działa pod adresem **[https://pamcp.pl](https://pamcp.pl)**:
 
-- **Remote MCP URL:** `https://pamcp.pl/mcp` (tryb Meta-Router: 3 narzędzia obejmujące 51 baz) lub `https://pamcp.pl/mcp?mode=granular` (pełne 113 narzędzi)
+- **Zdalny adres MCP** to `https://pamcp.pl/mcp`. Router udostępnia trzy narzędzia obejmujące 66 baz. Pełny zestaw 143 operacji jest dostępny lokalnie w trybie `granular`.
 - **Dokumentacja konektora i przykładowe prompty:** [https://pamcp.pl/connectors](https://pamcp.pl/connectors)
 - **Polityka prywatności:** [https://pamcp.pl/privacy](https://pamcp.pl/privacy)
 - **Kod źródłowy:** [https://github.com/asterixix/polish-academic-mcp](https://github.com/asterixix/polish-academic-mcp)

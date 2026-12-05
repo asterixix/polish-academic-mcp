@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { createServer, type ServerMode } from "../../src/server.js";
+import { createServer, PACKAGE_VERSION_FALLBACK, type ServerMode } from "../../src/server.js";
 import { parseSourceSelection, type SourceId } from "../../src/sources.js";
 import type { CloudEnv } from "./env.js";
 import { toCoreEnv } from "./env.js";
@@ -59,7 +59,7 @@ export async function withMcpClient<T>(
     saveDocuments: false,
   });
   await server.connect(serverTransport);
-  const client = new Client({ name: "polish-academic-bridge", version: "1.4.0" });
+  const client = new Client({ name: "polish-academic-bridge", version: PACKAGE_VERSION_FALLBACK });
   await client.connect(clientTransport);
   try {
     return await fn(client);
@@ -68,12 +68,16 @@ export async function withMcpClient<T>(
   }
 }
 
+let publicRouterTools: ToolInfo[] | undefined;
+
 export async function listMcpTools(
   env: CloudEnv,
   sources?: readonly SourceId[],
   mode: ServerMode = "router",
 ): Promise<ToolInfo[]> {
-  return withMcpClient(
+  const publicRouter = !sources && mode === "router";
+  if (publicRouter && publicRouterTools) return publicRouterTools;
+  const tools = await withMcpClient(
     env,
     sources,
     async (client) => {
@@ -97,6 +101,8 @@ export async function listMcpTools(
     },
     mode,
   );
+  if (publicRouter) publicRouterTools = tools;
+  return tools;
 }
 
 export async function callMcpTool(
@@ -158,7 +164,7 @@ export async function handleMcpJsonRpc(
         serverInfo: {
           name: "Polish Academic MCP",
           title: "Polish Academic MCP",
-          version: "1.4.0",
+          version: PACKAGE_VERSION_FALLBACK,
           websiteUrl: "https://pamcp.pl",
           icons: [
             {

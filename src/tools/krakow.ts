@@ -12,11 +12,13 @@ function norm(s: string): string { return s.toLowerCase().normalize("NFD").repla
 function clean(html: string): string { return decodeHtmlEntities(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim(); }
 // shortcut: max 20 stron x 100 wierszy na tabelę (wywołania sekwencyjne), upgrade: równoległe pobieranie lub filtr OData
 const MAX_PAGES = 20;
+const isKrakowDataHost = (hostname: string) => hostname === "api.um.krakow.pl" || hostname === "otwartedane.um.krakow.pl";
+const isKrakowStrategyHost = (hostname: string) => hostname === "strategia.krakow.pl";
 export async function fetchAllRows(url: string, env: Env): Promise<{ rows: unknown[]; complete: boolean }> {
   const rows: unknown[] = [];
   let next: string | null = url;
   for (let page = 0; next && page < MAX_PAGES; page++) {
-    const raw = await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_od_page", { u: next }), next, { headers: { Accept: "application/json" } }, TTL);
+    const raw = await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_od_page", { u: next }), next, { headers: { Accept: "application/json" } }, TTL, isKrakowDataHost);
     const j = JSON.parse(raw) as { value?: unknown[]; nextLink?: string };
     rows.push(...(Array.isArray(j.value) ? j.value : []));
     const after = j.nextLink ? new URL(j.nextLink).searchParams.get("$after") : null;
@@ -269,7 +271,7 @@ export function registerKrakowStrategiaTools(server: McpServer, env: Env): void 
         if (bankHit) url = `https://strategia.krakow.pl/bank-informacji-o-miescie-i-metropolii/${bankHit.id},artykul,${bankHit.slug}.html`;
         else if (/^\d+$/.test(url)) url = `https://strategia.krakow.pl/${url},artykul,.html`;
         else if (!/^https?:\/\//i.test(url)) url = `https://strategia.krakow.pl/${url.replace(/^\//, "")}`;
-        const html = await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_strategia_article", { url }), url, { headers: UA }, TTL);
+        const html = await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_strategia_article", { url }), url, { headers: UA }, TTL, isKrakowStrategyHost);
         const dokId = url.match(/\/(\d+),artykul/)?.[1] ?? url.match(/dok_id=(\d+)/)?.[1] ?? null;
         const attachments = [...new Set([...html.matchAll(/href="([^"]+)"/g)].map((x) => decodeHtmlEntities(x[1])).filter((u) => /plikimpi\.krakow\.pl\/zalacznik|bip\.krakow\.pl/i.test(u)))];
         const pdf_url = dokId ? `https://strategia.krakow.pl/getPdf/?dok_id=${dokId}` : null;

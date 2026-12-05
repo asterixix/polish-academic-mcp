@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "polish-academic": {
+      "type": "streamable-http",
+      "url": "https://pamcp.pl/mcp",
+      "auth": {
+        "type": "oauth",
+        "client": {
+          "mode": "dcr"
+        },
+        "scopes": [
+          "mcp"
+        ]
+      }
+    }
+  }
+}

@@ -57,7 +57,10 @@ export default {
       const oauthRes = await handleOAuthRoutes(request, env, path);
       if (oauthRes) return withSecurityHeaders(oauthRes);
 
-      const mcpRes = await handleMcpRoutes(request, env, path, ctx);
+      const mcpEnv = ctx?.waitUntil
+        ? { ...env, waitUntil: (task: Promise<unknown>) => ctx.waitUntil(task) }
+        : env;
+      const mcpRes = await handleMcpRoutes(request, mcpEnv, path, ctx);
       if (mcpRes) return withSecurityHeaders(mcpRes);
 
       const accountRes = await handleAccountApiRoutes(request, env, path);

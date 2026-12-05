@@ -169,3 +169,31 @@ test("log diagnostyczny: tylko POLISH_ACADEMIC_DEBUG, bez wartości parametrów 
     else process.env.POLISH_ACADEMIC_DEBUG = saved.own;
   }
 });
+
+test("pobieranie dokumentów sprawdza domenę także po przekierowaniu", async () => {
+  const { fetchAndParseUrl } = await import("../src/content-fetcher.js");
+  installFetchStub(stubSequence([
+    new Response(null, { status: 302, headers: { location: "/report.txt" } }),
+    makeOkResponse("Raport publiczny"),
+    new Response(null, { status: 302, headers: { location: "https://example.test/report.txt" } }),
+  ]));
+
+  const result = await fetchAndParseUrl("https://bibliotekanauki.pl/archive");
+  assert.equal(result.url, "https://bibliotekanauki.pl/report.txt");
+  assert.match(result.text, /Raport publiczny/);
+  await assert.rejects(() => fetchAndParseUrl("https://example.test/report.txt"), /obsługiwanego źródła/);
+  await assert.rejects(() => fetchAndParseUrl("https://reviewer@bibliotekanauki.pl/archive"), /obsługiwanego źródła/);
+  await assert.rejects(() => fetchAndParseUrl("https://bibliotekanauki.pl/archive"), /obsługiwanego źródła/);
+  assert.deepEqual(recordedCalls.map(({ url }) => url), [
+    "https://bibliotekanauki.pl/archive",
+    "https://bibliotekanauki.pl/report.txt",
+    "https://bibliotekanauki.pl/archive",
+  ]);
+});
+
+test("grep dopasowuje znaki składniowe dosłownie w krótkich i długich liniach", async () => {
+  const { grepExtractedText } = await import("../src/content-fetcher.js");
+  const document = "Studium (ABC) [2025]\n" + "tło ".repeat(120) + "Studium (abc) [2025]";
+  assert.equal(grepExtractedText(document, "(abc) [2025]").matchCount, 2);
+  assert.equal(grepExtractedText(document, "(abc) [2026]").matchCount, 0);
+});

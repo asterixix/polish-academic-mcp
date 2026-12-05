@@ -205,6 +205,7 @@ export function registerArchiwumPowstaniaTools(server: McpServer, env: Env): voi
           url,
           { headers: { "User-Agent": BROWSER_UA } },
           CACHE_TTL,
+          (hostname) => hostname === "archiwumpowstania.pl" || hostname === "www.archiwumpowstania.pl",
         );
         return { content: [{ type: "text", text: extractCompactHtml(rawHtml) }] };
       } catch (err) {

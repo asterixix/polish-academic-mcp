@@ -342,7 +342,7 @@ test("OAuth 2.1: discovery, DCR, PKCE authorize+token", async () => {
   assert.ok(tokens.refresh_token.length > 10);
 });
 
-test("OAuth 2.1: OpenCode i RFC 8252 loopback IP z dynamicznym portem (127.0.0.1 / localhost)", async () => {
+test("OAuth 2.1: OpenCode i RFC 8252 loopback IP z dynamicznym portem (127.0.0.1 / localhost)", async (t) => {
   const { MemoryD1, memoryKv } = await import("../cloud/src/db-memory.js");
   const { handleOAuthRoutes, isRedirectUriAllowed } = await import("../cloud/src/oauth.js");
   const { handleAuthRoutes, SESSION_COOKIE } = await import("../cloud/src/auth.js");
@@ -386,13 +386,9 @@ test("OAuth 2.1: OpenCode i RFC 8252 loopback IP z dynamicznym portem (127.0.0.1
 
   // Wstępna rejestracja klienta OpenCode (symulacja pobrania z https://opencode.ai/oauth/opencode/client.json)
   const openCodeClientId = "https://opencode.ai/oauth/opencode/client.json";
-  db.oauth_clients.push({
-    client_id: openCodeClientId,
-    client_secret: null,
-    client_name: "opencode",
-    redirect_uris: JSON.stringify(opencodeAllowed),
-    grant_types: "authorization_code,refresh_token",
-    token_endpoint_auth_method: "none",
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    assert.equal(input, openCodeClientId);
+    return Response.json({ client_id: openCodeClientId, client_name: "OpenCode", redirect_uris: opencodeAllowed });
   });
 
   const verifier = "m_X4k6HfFrZxVz-iuBoRrp7uozma9jt-dQs5S_vnXkE_verifier";
@@ -676,4 +672,62 @@ test("wrangler.jsonc: produkcyjny adres, limit MCP i budżet subrequestów bez b
   assert.match(wrangler, /MCP_MONTHLY_LIMIT": "100"/);
   assert.match(wrangler, /"subrequests":\s*10000/);
   assert.doesNotMatch(wrangler, /"ai":|AI_SEARCH|EDENAI/);
+});
+
+test("Cloudflare KV współdzieli publiczne katalogi, a cache respektuje termin wygaśnięcia", async () => {
+  const { wrapKv } = await import("../cloud/src/env.js");
+  const reads: string[] = [];
+  const writes: Array<{ key: string; value: string; options: { expirationTtl: number } }> = [];
+  const pending: Promise<unknown>[] = [];
+  const kv = {
+    async getWithMetadata(key: string) {
+      reads.push(key);
+      return key.includes("imgw_hydro")
+        ? { value: "Wpis z KV", metadata: Date.now() + 60_000 }
+        : { value: "Stary wpis", metadata: Date.now() - 1 };
+    },
+    async put(key: string, value: string, options: { expirationTtl: number }) {
+      writes.push({ key, value, options });
+    },
+    async delete() {},
+  } as unknown as KVNamespace;
+  const store = wrapKv(kv, (task) => pending.push(task));
+
+  assert.equal(await store.get("imgw_hydro:{}"), "Wpis z KV");
+  assert.equal(await store.get("imgw_hydro:{}"), "Wpis z KV");
+  assert.equal(await store.get("imgw_meteo:{}"), null);
+  const privateKey = 'pbn_search_publications:{"query":"przykład"}';
+  assert.equal(await store.get(privateKey), null);
+  await store.put(privateKey, "Lokalny wpis", { expirationTtl: 120 });
+  await store.put("imgw_meteo:{}", "Nowy wpis", { expirationTtl: 120 });
+  await Promise.all(pending);
+  assert.deepEqual(reads, ["catalogue:v1:imgw_hydro:{}", "catalogue:v1:imgw_meteo:{}"]);
+  assert.deepEqual(writes.map(({ key, value, options }) => [key, value, options.expirationTtl]), [
+    ["catalogue:v1:imgw_meteo:{}", "Nowy wpis", 120],
+  ]);
+  assert.equal(await store.get(privateKey), "Lokalny wpis");
+});
+
+test("weryfikacja domeny OpenAI zwraca dokładny ciąg znaków lub 404", async () => {
+  const { handleMcpRoutes } = await import("../cloud/src/mcp-transport.js");
+  const { MemoryD1, memoryKv } = await import("../cloud/src/db-memory.js");
+  const env = { DB: new MemoryD1() as unknown as D1Database, CACHE_KV: memoryKv() };
+  const path = "/.well-known/openai-apps-challenge";
+  const request = new Request("https://pamcp.example" + path);
+  assert.equal((await handleMcpRoutes(request, env, path))?.status, 404);
+  const response = await handleMcpRoutes(request, { ...env, OPENAI_APPS_CHALLENGE: "review-token" }, path);
+  assert.equal(response?.status, 200);
+  assert.match(response?.headers.get("content-type") ?? "", /^text\/plain/);
+  assert.equal(await response?.text(), "review-token");
+});
+
+test("OAuth odrzuca nieznany dokument klienta bez wysyłania żądania sieciowego", async (t) => {
+  const { handleOAuthRoutes } = await import("../cloud/src/oauth.js");
+  const { MemoryD1, memoryKv } = await import("../cloud/src/db-memory.js");
+  const env = { DB: new MemoryD1() as unknown as D1Database, CACHE_KV: memoryKv() };
+  const outbound = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  const request = new Request("https://pamcp.example/oauth/authorize?client_id=https%3A%2F%2Fexample.test%2Fclient.json");
+  const response = await handleOAuthRoutes(request, env, "/oauth/authorize");
+  assert.equal(response?.status, 400);
+  assert.equal(outbound.mock.callCount(), 0);
 });

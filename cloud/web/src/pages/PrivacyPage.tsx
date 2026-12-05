@@ -75,8 +75,7 @@ export function PrivacyPage() {
         </p>
         <p>
           <strong>Logi aktywności (diagnostyka).</strong> Aby poprawiać jakość wyszukiwania, zapisujemy
-          skrócone zdarzenia wywołań MCP: treść zapytania (przycięta), status, Trace ID, nazwy
-          narzędzi i metadane techniczne. Zdarzenia mogą być powiązane z ID użytkownika. Nie
+          skrócone zdarzenia wywołań MCP obejmujące status, identyfikator śladu, nazwy narzędzi i metadane techniczne. Logi aktywności MCP zapisują nazwy narzędzi bez parametrów zapytania. Zdarzenia mogą być powiązane z ID użytkownika. Nie
           zapisujemy adresu IP.
         </p>
         <p>

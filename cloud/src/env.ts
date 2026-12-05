@@ -6,6 +6,8 @@ export interface CloudEnv {
   DB: D1Database;
   CACHE_KV: KVNamespace;
   ASSETS?: Fetcher;
+  waitUntil?: (task: Promise<unknown>) => void;
+  OPENAI_APPS_CHALLENGE?: string;
 
   MCPSPAN_ENABLED?: string;
   MCPSPAN_SERVER_VERSION?: string;
@@ -39,49 +41,70 @@ export interface CloudEnv {
   CORE_API_KEY?: string;
 }
 
-const L1_CACHE_MAX_ENTRIES = 500;
-const l1MemoryCache = new Map<string, { value: string; expiresAtMs: number }>();
+const L1_CACHE_MAX_ENTRIES = 200;
+const L1_CACHE_MAX_CHARS = 32_768;
+const KV_CACHE_MAX_CHARS = 524_288;
+const PUBLIC_CATALOGUES = new Set([
+  "ank_catalogue:{}", "imgw_hydro:{}", "imgw_meteo:{}", "imgw_warnings_hydro:{}",
+  "imgw_warnings_meteo:{}", "krakow_msip_catalog:{}", "krakow_msip_elud:{}",
+  "krakow_strategia_bank:{}", "nac_news_rss:{}", "saos_dump_services:{}",
+]);
 
-/**
- * In-isolate L1 memory cache store for tool responses.
- * Using in-memory caching inside the Worker isolate avoids burning 2 Cloudflare
- * subrequests (`KV.get` + `KV.put`) on every tool `cachedFetch` call, keeping
- * multi-source fan-out well below the 50-subrequest-per-invocation Worker limit.
- */
-export function wrapKv(_ns: KVNamespace): CacheStore {
+type CacheEntry = { value: string; expiresAtMs: number };
+const l1MemoryCache = new Map<string, CacheEntry>();
+
+function cacheLocally(key: string, entry: CacheEntry): void {
+  if (entry.value.length > L1_CACHE_MAX_CHARS || entry.expiresAtMs <= Date.now()) return;
+  l1MemoryCache.delete(key);
+  if (l1MemoryCache.size >= L1_CACHE_MAX_ENTRIES) {
+    const oldestKey = l1MemoryCache.keys().next().value;
+    if (oldestKey !== undefined) l1MemoryCache.delete(oldestKey);
+  }
+  l1MemoryCache.set(key, entry);
+}
+
+/** Share only public, parameter-free data across isolates. KV failure falls back to the source. */
+export function wrapKv(ns: KVNamespace, waitUntil?: CloudEnv["waitUntil"]): CacheStore {
   return {
-    async get(key: string): Promise<string | null> {
+    async get(key) {
       const hit = l1MemoryCache.get(key);
-      if (!hit) return null;
-      if (hit.expiresAtMs <= Date.now()) {
-        l1MemoryCache.delete(key);
-        return null;
+      if (hit && hit.expiresAtMs > Date.now()) {
+        cacheLocally(key, hit);
+        return hit.value;
       }
-      return hit.value;
-    },
-    async put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void> {
-      if (l1MemoryCache.size >= L1_CACHE_MAX_ENTRIES) {
-        const oldestKey = l1MemoryCache.keys().next().value;
-        if (oldestKey !== undefined) l1MemoryCache.delete(oldestKey);
-      }
-      const ttlSec =
-        typeof options?.expirationTtl === "number" && options.expirationTtl > 0
-          ? options.expirationTtl
-          : 3600;
-      l1MemoryCache.set(key, {
-        value,
-        expiresAtMs: Date.now() + Math.floor(ttlSec * 1000),
-      });
-    },
-    async delete(key: string): Promise<void> {
       l1MemoryCache.delete(key);
+      if (!PUBLIC_CATALOGUES.has(key)) return null;
+      try {
+        const { value, metadata } = await ns.getWithMetadata<number>("catalogue:v1:" + key, "text");
+        if (value !== null && metadata !== null && metadata > Date.now()) {
+          cacheLocally(key, { value, expiresAtMs: metadata });
+          return value;
+        }
+      } catch {
+        // Source fetch remains available if KV is unavailable.
+      }
+      return null;
+    },
+    async put(key, value, options) {
+      const ttl = Math.max(1, Math.floor(options?.expirationTtl ?? 3600));
+      const expiresAtMs = Date.now() + ttl * 1000;
+      cacheLocally(key, { value, expiresAtMs });
+      if (!PUBLIC_CATALOGUES.has(key) || value.length > KV_CACHE_MAX_CHARS || ttl < 60) return;
+      const task = ns.put("catalogue:v1:" + key, value, { expirationTtl: ttl, metadata: expiresAtMs })
+        .catch(() => {});
+      if (waitUntil) waitUntil(task);
+      else await task;
+    },
+    async delete(key) {
+      l1MemoryCache.delete(key);
+      if (PUBLIC_CATALOGUES.has(key)) await ns.delete("catalogue:v1:" + key);
     },
   };
 }
 
 export function toCoreEnv(env: CloudEnv): CoreEnv {
   return {
-    CACHE_KV: wrapKv(env.CACHE_KV),
+    CACHE_KV: wrapKv(env.CACHE_KV, env.waitUntil),
     BDL_CLIENT_ID: env.BDL_CLIENT_ID,
     PBN_APP_ID: env.PBN_APP_ID,
     PBN_APP_TOKEN: env.PBN_APP_TOKEN,

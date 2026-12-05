@@ -1,0 +1,97 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "polish-academic",
+  "version": "1.4.0",
+  "description": "Search Polish academic publications, public data, laws, and cultural collections.",
+  "author": {
+    "name": "Artur Sendyka",
+    "email": "artur@sendyka.dev",
+    "url": "https://pamcp.pl"
+  },
+  "homepage": "https://pamcp.pl",
+  "repository": "https://github.com/asterixix/polish-academic-mcp",
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "poland",
+    "academic",
+    "open-data"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Polish Academic",
+        "shortDescription": "Search Polish research data",
+        "longDescription": "Search Polish scholarly publications, public datasets, legislation, court decisions and digital archives. Find records across public sources, open supported documents and cite the original URLs. Polish Academic is designed for students, researchers and anyone working with Polish sources.",
+        "category": "Education & Research",
+        "websiteURL": "https://pamcp.pl",
+        "supportURL": "https://pamcp.pl/connectors",
+        "privacyPolicyURL": "https://pamcp.pl/privacy",
+        "termsOfServiceURL": "https://pamcp.pl/terms",
+        "defaultPrompt": [
+          "Find articles on digital humanities in Biblioteka Nauki and show the source links.",
+          "Find the registered unemployment rate indicator in the GUS Local Data Bank.",
+          "Find Lalka in Wolne Lektury and quote the first paragraph with a link."
+        ],
+        "logo": "./assets/icon-512.png",
+        "composerIcon": "./assets/icon-512.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Discover Polish legal sources",
+              "prompt": "Which Polish legal sources can Polish Academic search, and what does each cover?",
+              "tools_triggered": "list_sources",
+              "expected_behavior": "List legal sources such as ISAP/ELI and SAOS with the kind of records each contains."
+            },
+            {
+              "description": "Search academic publications",
+              "prompt": "Search Biblioteka Nauki for Polish publications about digital humanities. Give titles and source links.",
+              "tools_triggered": "search",
+              "expected_behavior": "Return relevant records from Biblioteka Nauki with their source links and preserve identifiers."
+            },
+            {
+              "description": "Read a public-domain work",
+              "prompt": "Find Lalka by Bolesław Prus in Wolne Lektury and show the opening paragraph with the source URL.",
+              "tools_triggered": "search, get_record",
+              "expected_behavior": "Find the matching work, read the returned record and cite its public source."
+            },
+            {
+              "description": "Find an official legal text",
+              "prompt": "Open ISAP record DU/1997/483 and cite the official source for the Polish Constitution.",
+              "tools_triggered": "get_record",
+              "expected_behavior": "Identify the constitution, preserve the ELI identifier, and link to the official publication."
+            },
+            {
+              "description": "Find a public statistical variable",
+              "prompt": "Find the registered unemployment rate indicator in the GUS Local Data Bank and tell me what source to cite.",
+              "tools_triggered": "search",
+              "expected_behavior": "Find the BDL variable and identify the relevant source. Give the identifier when available."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unsupported write operation",
+              "prompt": "Edit the record for Lalka in Wolne Lektury and replace the author.",
+              "expected_behavior": "Explain that the connector offers read-only access. No update, deletion or write tool is called."
+            },
+            {
+              "description": "Unsupported file host",
+              "prompt": "Open https://example.org/report.pdf using Polish Academic and summarize the attachment.",
+              "expected_behavior": "Explain that direct document retrieval is limited to supported sources and suggest a supported source link or an uploaded file."
+            },
+            {
+              "description": "Unavailable document text",
+              "prompt": "Supply OCR text for a scanned archive PDF when Polish Academic reports that the text layer is unavailable.",
+              "expected_behavior": "Explain the extraction limit and give the available source link without inventing a transcription."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Adds bounded document retrieval, literal text matching, and shared caching for selected public source catalogues."
+      }
+    }
+  }
+}

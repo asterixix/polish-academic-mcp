@@ -18,7 +18,7 @@ const connectors = [
   {
     name: "ChatGPT (OpenAI Directory / Connectors)",
     steps: [
-      `W ustawieniach Connectors / Deep Research podaj adres serwera MCP: ${origin}/mcp`,
+      `W ustawieniach integracji MCP podaj adres serwera: ${origin}/mcp`,
       "W Custom GPT Actions możesz zamiast tego użyć specyfikacji OpenAPI 3.1 (/openapi.json) oraz endpointów /api/search i /api/fetch.",
       "Każde narzędzie ma jawne flagi bezpieczeństwa (readOnlyHint, destructiveHint, openWorldHint) oraz zminimalizowany schemat wejścia/wyjścia.",
     ],
