@@ -457,6 +457,76 @@ test("OAuth 2.1: OpenCode i RFC 8252 loopback IP z dynamicznym portem (127.0.0.1
   assert.ok(tokens.refresh_token.length > 10);
 });
 
+test("OAuth replaces stale metadata for an existing verified client", async (t) => {
+  const { handleOAuthRoutes } = await import("../cloud/src/oauth.js");
+  const { db, env, origin } = await quotaTestEnv();
+  const clientId = "https://opencode.ai/oauth/opencode/client.json";
+  const currentRedirect = "http://127.0.0.1/callback";
+
+  db.oauth_clients.push({
+    client_id: clientId,
+    client_name: "Old OpenCode",
+    client_secret: crypto.randomUUID(),
+    redirect_uris: JSON.stringify(["http://127.0.0.1/old-callback"]),
+    grant_types: "authorization_code",
+    token_endpoint_auth_method: "client_secret_post",
+  });
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    assert.equal(input, clientId);
+    return Response.json({
+      client_id: clientId,
+      client_name: "OpenCode",
+      redirect_uris: [currentRedirect],
+    });
+  });
+
+  const authorize = new URL("/oauth/authorize", origin);
+  authorize.search = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: currentRedirect,
+    response_type: "code",
+    code_challenge: "a".repeat(43),
+    code_challenge_method: "S256",
+  }).toString();
+
+  const response = await handleOAuthRoutes(new Request(authorize), env, authorize.pathname);
+  assert.equal(response?.status, 302);
+  assert.equal(new URL(response!.headers.get("location")!).pathname, "/login");
+  assert.deepEqual(db.oauth_clients, [{
+    client_id: clientId,
+    client_name: "OpenCode",
+    client_secret: null,
+    redirect_uris: JSON.stringify([currentRedirect]),
+    grant_types: "authorization_code,refresh_token",
+    token_endpoint_auth_method: "none",
+  }]);
+});
+
+test("Worker serves JavaScript assets and returns a non-cacheable 404 for an old chunk", async () => {
+  const { default: worker } = await import("../cloud/src/index.js");
+  const { env, origin } = await quotaTestEnv();
+  const currentPath = "/assets/DocsPage-current.js";
+  env.ASSETS = {
+    fetch: async (request: Request) =>
+      new URL(request.url).pathname === currentPath
+        ? new Response("export {};", { headers: { "content-type": "application/javascript" } })
+        : new Response("<!doctype html>", { headers: { "content-type": "text/html; charset=utf-8" } }),
+  } as unknown as Fetcher;
+
+  const asset = await worker.fetch(new Request(origin + currentPath), env, {} as ExecutionContext);
+  assert.equal(asset.status, 200);
+  assert.equal(asset.headers.get("content-type"), "application/javascript");
+
+  const stale = await worker.fetch(
+    new Request(origin + "/assets/DocsPage-previous.js"),
+    env,
+    {} as ExecutionContext,
+  );
+  assert.equal(stale.status, 404);
+  assert.equal(stale.headers.get("cache-control"), "no-store");
+  assert.equal(await stale.text(), "");
+});
+
 test("MCP JSON-RPC initialize i tools/list zwracają kontrakt", async () => {
   const { handleMcpJsonRpc } = await import("../cloud/src/tool-bridge.js");
   const { createMemoryCacheStore } = await import("../src/cache.js");
