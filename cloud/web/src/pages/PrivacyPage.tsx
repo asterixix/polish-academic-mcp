@@ -78,6 +78,12 @@ export function PrivacyPage() {
           skrócone zdarzenia wywołań MCP obejmujące status, identyfikator śladu, nazwy narzędzi i metadane techniczne. Logi aktywności MCP zapisują nazwy narzędzi bez parametrów zapytania. Zdarzenia mogą być powiązane z ID użytkownika. Nie
           zapisujemy adresu IP.
         </p>
+        <p>
+          W systemie mcpspan zapisujemy statystyki wywołań narzędzi: rodzinę i wersję aplikacji
+          klienckiej, pseudonim sesji, nazwę znanego narzędzia, status, czas oraz rozmiar odpowiedzi.
+          Zdarzenia zapisujemy w Cloudflare D1 i usuwamy po 30 dniach podczas codziennego czyszczenia.
+          Statystyki są dostępne dla administratorów.
+        </p>
 
         <h2 className="text-lg font-semibold text-fg-primary">
           4. Udostępnianie podmiotom trzecim (Third-Party Sharing)

@@ -19,6 +19,7 @@ import {
   modeFromRequest,
   sourcesFromRequest,
 } from "./tool-bridge.js";
+import { mcpTelemetry } from "./mcpspan.js";
 import { appName } from "./env.js";
 import { withDeveloperContact } from "./error-contact.js";
 import { logActivity, purgeExpiredActivityLogs } from "./activity-log.js";
@@ -51,10 +52,10 @@ function withCors(request: Request, response: Response): Response {
 async function requireMcpAuth(
   request: Request,
   env: CloudEnv,
-): Promise<{ userId: string } | Response> {
+): Promise<{ userId: string; clientId: string } | Response> {
   const auth = await resolveBearerUser(env, request);
   if (!auth) return mcpUnauthorized(publicOrigin(request, env));
-  return { userId: auth.user.id };
+  return { userId: auth.user.id, clientId: auth.clientId };
 }
 
 async function consumeMcpQuota(env: CloudEnv, userId: string) {
@@ -94,6 +95,7 @@ export async function handleMcpRoutes(
   request: Request,
   env: CloudEnv,
   path: string,
+  ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response | null> {
   if (["/mcp", "/mcp/", "/sse", "/messages"].includes(path)) {
     const origin = request.headers.get("origin");
@@ -299,11 +301,20 @@ export async function handleMcpRoutes(
       );
     }
     const mode = modeFromRequest(request);
+    const telemetry = mcpTelemetry(env, ctx, request, auth);
+    async function invoke(name: string, args: Record<string, unknown>) {
+      const run = () => callMcpTool(env, name, args, undefined, mode);
+      try {
+        return await (telemetry ? telemetry.observe(name, run) : run());
+      } finally {
+        telemetry?.flush();
+      }
+    }
     if (param === "query") {
       const result =
         mode === "router"
-          ? await callMcpTool(env, "search", { query: value, category: "nauka" }, undefined, mode)
-          : await callMcpTool(env, "bn_search_publications", { query: value, page: 1 }, undefined, mode);
+          ? await invoke("search", { query: value, category: "nauka" })
+          : await invoke("bn_search_publications", { query: value, page: 1 });
       return withCors(request, jsonResponse({ results: result.content }));
     }
 
@@ -311,7 +322,7 @@ export async function handleMcpRoutes(
     // id format: tool:argJson, source:id (router), or bare article id for bn_get_article
     let result;
     if (mode === "router") {
-      result = await callMcpTool(env, "get_record", { id }, undefined, mode);
+      result = await invoke("get_record", { id });
     } else if (id.includes(":")) {
       const [tool, ...rest] = id.split(":");
       let args: Record<string, unknown> = {};
@@ -320,9 +331,9 @@ export async function handleMcpRoutes(
       } catch {
         args = { id: rest.join(":") };
       }
-      result = await callMcpTool(env, tool, args, undefined, mode);
+      result = await invoke(tool, args);
     } else {
-      result = await callMcpTool(env, "bn_get_article", { id }, undefined, mode);
+      result = await invoke("bn_get_article", { id });
     }
     return withCors(request, jsonResponse({ content: result.content }));
   }
@@ -349,55 +360,66 @@ export async function handleMcpRoutes(
         return withCors(request, jsonResponse({ error: "Invalid JSON-RPC body" }, { status: 400 }));
       }
 
+      const sessionId = request.headers.get("mcp-session-id") ?? undefined;
+      const telemetry = mcpTelemetry(env, ctx, request, auth, sessionId);
       const messages = Array.isArray(raw) ? raw : [raw];
       const responses: Record<string, unknown>[] = [];
 
-      for (const message of messages) {
-        if (!JSONRPCRequestSchema.safeParse(message).success && !JSONRPCNotificationSchema.safeParse(message).success) {
-          responses.push({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } });
-          continue;
-        }
-        const msg = message as Record<string, unknown>;
-        const method = String(msg.method ?? "");
-        const gateError = await admitMcpToolCall(request, env, auth.userId, msg);
-        if (gateError) {
-          responses.push(gateError);
-          continue;
-        }
+      try {
+        for (const message of messages) {
+          if (!JSONRPCRequestSchema.safeParse(message).success && !JSONRPCNotificationSchema.safeParse(message).success) {
+            responses.push({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } });
+            continue;
+          }
+          const msg = message as Record<string, unknown>;
+          const method = String(msg.method ?? "");
+          if (method === "initialize" && msg.id != null) {
+            telemetry?.initialize((msg.params as { clientInfo?: unknown } | undefined)?.clientInfo);
+          }
+          let gateError: Record<string, unknown> | null = null;
+          const run = async () => {
+            gateError = await admitMcpToolCall(request, env, auth.userId, msg);
+            return gateError ?? await handleMcpJsonRpc(env, msg, sources, mode);
+          };
+          const toolName = (msg.params as { name?: unknown } | undefined)?.name;
+          const response = method === "tools/call" && msg.id != null && telemetry
+            ? await telemetry.observe(toolName, run)
+            : await run();
+          if (response) responses.push(response);
 
-        const response = await handleMcpJsonRpc(env, msg, sources, mode);
-        if (response) responses.push(response);
-
-        if (method === "tools/call" && response) {
-          const params = (msg.params ?? {}) as Record<string, unknown>;
-          const toolName = String(params.name ?? "unknown");
-          const resultObj = response.result as
-            | { isError?: boolean; content?: Array<{ text?: string }> }
-            | undefined;
-          const isErr = Boolean(resultObj?.isError);
-          const preview =
-            resultObj?.content?.map((c) => c.text || "").join("\n").slice(0, 200) || "";
-          const log = logActivity(env, {
-            eventType: "mcp_tools_call",
-            subjectKind: "user",
-            userId: auth.userId,
-            path,
-            summary: toolName,
-            status: isErr || response.error
-              ? "error"
-              : /"items"\s*:\s*\[\s*\]|items":\[\]/i.test(preview)
-                ? "empty"
-                : "ok",
-            meta: {
-              tool: toolName,
-              mode,
-              is_error: isErr,
-              response_preview_chars: preview.length,
-            },
-          });
-          if (env.waitUntil) env.waitUntil(log);
-          else await log;
+          if (method === "tools/call" && response && !gateError) {
+            const params = (msg.params ?? {}) as Record<string, unknown>;
+            const toolName = String(params.name ?? "unknown");
+            const resultObj = response.result as
+              | { isError?: boolean; content?: Array<{ text?: string }> }
+              | undefined;
+            const isErr = Boolean(resultObj?.isError);
+            const preview =
+              resultObj?.content?.map((c) => c.text || "").join("\n").slice(0, 200) || "";
+            const log = logActivity(env, {
+              eventType: "mcp_tools_call",
+              subjectKind: "user",
+              userId: auth.userId,
+              path,
+              summary: toolName,
+              status: isErr || response.error
+                ? "error"
+                : /"items"\s*:\s*\[\s*\]|items":\[\]/i.test(preview)
+                  ? "empty"
+                  : "ok",
+              meta: {
+                tool: toolName,
+                mode,
+                is_error: isErr,
+                response_preview_chars: preview.length,
+              },
+            });
+            if (env.waitUntil) env.waitUntil(log);
+            else await log;
+          }
         }
+      } finally {
+        telemetry?.flush();
       }
 
       const purge = purgeExpiredActivityLogs(env);
@@ -454,8 +476,20 @@ export async function handleMcpRoutes(
       return withCors(request, jsonResponse({ error: "Invalid JSON" }, { status: 400 }));
     }
 
-    const response = await admitMcpToolCall(request, env, auth.userId, raw, true)
+    const telemetry = mcpTelemetry(env, ctx, request, auth, sessionId);
+    const params = raw.params as { name?: unknown; clientInfo?: unknown } | undefined;
+    if (raw.method === "initialize" && raw.id != null) telemetry?.initialize(params?.clientInfo);
+    const run = async () => await admitMcpToolCall(request, env, auth.userId, raw, true)
       ?? await handleMcpJsonRpc(env, raw, sources, mode);
+    const response = await (async () => {
+      try {
+        return await (raw.method === "tools/call" && raw.id != null && telemetry
+          ? telemetry.observe(params?.name, run)
+          : run());
+      } finally {
+        telemetry?.flush();
+      }
+    })();
     if (!response) return withCors(request, new Response(null, { status: 202 }));
     const sseSession = SSE_SESSIONS.get(sessionId);
     if (sseSession?.controller) {

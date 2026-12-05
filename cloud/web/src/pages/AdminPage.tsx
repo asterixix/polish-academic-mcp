@@ -1,6 +1,8 @@
 import { Button, buttonClass } from "@/components/ui/Button";
 import {
   adminHealth,
+  adminMcpAnalytics,
+  type McpAnalyticsRange,
   adminListActivity,
   adminListEvents,
   adminListUsers,
@@ -12,7 +14,7 @@ import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-type Tab = "health" | "users" | "events" | "activity";
+type Tab = "health" | "users" | "events" | "activity" | "mcpAnalytics";
 
 export function AdminPage() {
   const [user, setUser] = useState<PublicUser | null>(null);
@@ -24,6 +26,8 @@ export function AdminPage() {
   const [activity, setActivity] = useState<Awaited<ReturnType<typeof adminListActivity>> | null>(
     null,
   );
+  const [analyticsRange, setAnalyticsRange] = useState<McpAnalyticsRange>("7d");
+  const [analytics, setAnalytics] = useState<Awaited<ReturnType<typeof adminMcpAnalytics>> | null>(null);
   const [activityQ, setActivityQ] = useState("");
   const [msg, setMsg] = useState("");
 
@@ -33,6 +37,10 @@ export function AdminPage() {
     setUser(me);
     if (!me?.is_admin) return;
     try {
+      if (tab === "mcpAnalytics") {
+        setAnalytics(null);
+        setAnalytics(await adminMcpAnalytics(analyticsRange));
+      }
       if (tab === "health") setHealth(await adminHealth());
       if (tab === "users") setUsers(await adminListUsers());
       if (tab === "events") setEvents(await adminListEvents());
@@ -40,7 +48,7 @@ export function AdminPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, [tab, activityQ]);
+  }, [tab, activityQ, analyticsRange]);
 
   useEffect(() => {
     void load();
@@ -77,6 +85,7 @@ export function AdminPage() {
     { id: "health", label: "Stan systemu" },
     { id: "users", label: "Użytkownicy" },
     { id: "activity", label: "Aktywność" },
+    { id: "mcpAnalytics", label: "Analityka MCP" },
     { id: "events", label: "Zdarzenia" },
   ];
 
@@ -114,6 +123,25 @@ export function AdminPage() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
       {msg && <p role="status" className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{msg}</p>}
+
+      {tab === "mcpAnalytics" && (
+        <section className="space-y-4 rounded-2xl border border-border-primary bg-bg-secondary p-5 shadow-soft">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold text-fg-primary">Analityka MCP</h2>
+            <label className="flex items-center gap-2 text-sm text-fg-secondary">
+              Okres
+              <select value={analyticsRange} onChange={(event) => setAnalyticsRange(event.target.value as McpAnalyticsRange)}
+                className="rounded-md border border-border-primary bg-bg-secondary px-2 py-1">
+                <option value="24h">24 godziny</option>
+                <option value="7d">7 dni</option>
+                <option value="30d">30 dni</option>
+              </select>
+            </label>
+          </div>
+          {!analytics && !error && <p role="status">Wczytywanie statystyk…</p>}
+          {analytics && <McpAnalyticsSummary summary={analytics.summary} />}
+        </section>
+      )}
 
       {tab === "health" && health && (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -411,5 +439,72 @@ function UserRowCard({
         </Button>
       </div>
     </div>
+  );
+}
+
+function McpAnalyticsSummary({ summary }: {
+  summary: Awaited<ReturnType<typeof adminMcpAnalytics>>["summary"];
+}) {
+  const number = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 1 });
+  const latency = (ms: number | null) => ms == null ? "—" : number.format(ms) + " ms";
+  const metrics = [
+    ["Wywołania", number.format(summary.totalCalls)],
+    ["Błędy", number.format(summary.failedCalls) + " (" + number.format(summary.errorRate * 100) + "%)"],
+    ["Użyte narzędzia", number.format(summary.uniqueTools)],
+    ["Mediana czasu", latency(summary.durationMs.p50)],
+    ["95. percentyl czasu", latency(summary.durationMs.p95)],
+  ];
+  return (
+    <>
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {metrics.map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-border-primary px-3 py-2">
+            <dt className="text-sm text-fg-secondary">{label}</dt>
+            <dd className="mt-1 font-semibold text-fg-primary">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {summary.tools.length > 0 && (
+        <div className="overflow-x-auto">
+          <h3 className="mb-2 font-medium text-fg-primary">Narzędzia</h3>
+          <table className="w-full text-sm">
+            <thead><tr className="text-left"><th scope="col">Narzędzie</th><th scope="col">Wywołania</th>
+              <th scope="col">Błędy</th><th scope="col">Średni czas</th></tr></thead>
+            <tbody>{summary.tools.map(tool => (
+              <tr key={tool.name} className="border-t border-border-primary">
+                <td className="py-2"><code>{tool.name}</code></td>
+                <td>{number.format(tool.calls)}</td><td>{number.format(tool.errors)}</td>
+                <td>{latency(tool.meanMs)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      <h3 className="font-medium text-fg-primary">Aplikacje klienckie</h3>
+      {summary.clients.length > 0 ? (
+        <table className="w-full text-sm">
+          <thead><tr className="text-left"><th scope="col">Klient</th><th scope="col" className="text-right">Wywołania</th></tr></thead>
+          <tbody>{summary.clients.map(({ clientType, calls }) => (
+            <tr key={clientType} className="border-t border-border-primary">
+              <td className="py-2">{clientType === "unknown" ? "Nierozpoznany" : clientType}</td>
+              <td className="text-right">{number.format(calls)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      ) : <p className="text-sm text-fg-secondary">Brak wywołań w wybranym okresie.</p>}
+      {summary.activity.length > 0 && <details>
+        <summary className="cursor-pointer font-medium text-fg-primary">Wywołania w czasie (UTC)</summary>
+        <table className="mt-2 w-full text-sm">
+          <thead><tr className="text-left"><th scope="col">Okres</th><th scope="col">Wywołania</th>
+            <th scope="col">Błędy</th></tr></thead>
+          <tbody>{summary.activity.map(({ period, calls, errors }) => (
+            <tr key={period} className="border-t border-border-primary">
+              <td className="py-2">{period.replace("T", " ")}{period.length === 13 ? ":00" : ""}</td>
+              <td>{number.format(calls)}</td><td>{number.format(errors)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </details>}
+    </>
   );
 }

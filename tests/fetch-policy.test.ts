@@ -182,6 +182,7 @@ test("pobieranie dokumentów sprawdza domenę także po przekierowaniu", async (
   assert.equal(result.url, "https://bibliotekanauki.pl/report.txt");
   assert.match(result.text, /Raport publiczny/);
   await assert.rejects(() => fetchAndParseUrl("https://example.test/report.txt"), /obsługiwanego źródła/);
+  await assert.rejects(() => fetchAndParseUrl("https://reviewer@bibliotekanauki.pl/archive"), /obsługiwanego źródła/);
   await assert.rejects(() => fetchAndParseUrl("https://bibliotekanauki.pl/archive"), /obsługiwanego źródła/);
   assert.deepEqual(recordedCalls.map(({ url }) => url), [
     "https://bibliotekanauki.pl/archive",

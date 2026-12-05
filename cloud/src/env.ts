@@ -9,6 +9,9 @@ export interface CloudEnv {
   waitUntil?: (task: Promise<unknown>) => void;
   OPENAI_APPS_CHALLENGE?: string;
 
+  MCPSPAN_ENABLED?: string;
+  MCPSPAN_SERVER_VERSION?: string;
+
   APP_NAME?: string;
   PUBLIC_BASE_URL?: string;
   SESSION_SECRET?: string;

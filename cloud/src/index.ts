@@ -1,3 +1,4 @@
+import { purgeMcpspanEvents } from "./mcpspan.js";
 import type { CloudEnv } from "./env.js";
 import { appName, publicOrigin } from "./env.js";
 import { handleAuthRoutes, readSessionUser } from "./auth.js";
@@ -27,6 +28,10 @@ function withSecurityHeaders(response: Response): Response {
 }
 
 export default {
+  scheduled(_controller: ScheduledController, env: CloudEnv, ctx: ExecutionContext) {
+    ctx.waitUntil(purgeMcpspanEvents(env));
+  },
+
   async fetch(request: Request, env: CloudEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -55,7 +60,7 @@ export default {
       const mcpEnv = ctx?.waitUntil
         ? { ...env, waitUntil: (task: Promise<unknown>) => ctx.waitUntil(task) }
         : env;
-      const mcpRes = await handleMcpRoutes(request, mcpEnv, path);
+      const mcpRes = await handleMcpRoutes(request, mcpEnv, path, ctx);
       if (mcpRes) return withSecurityHeaders(mcpRes);
 
       const accountRes = await handleAccountApiRoutes(request, env, path);

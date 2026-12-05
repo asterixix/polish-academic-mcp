@@ -36,6 +36,12 @@ Na koncie Cloudflare powiązanym z pamcp.pl sprawdź nazwę Workera i przypięte
 
 Ustaw **SESSION_SECRET** i skonfiguruj wymagane integracje logowania. Jeżeli potrzebne jest konto recenzenckie, użyj sekretów **REVIEWER_DEMO_EMAIL** i **REVIEWER_DEMO_PASSWORD**. Po wydaniu uruchom test po zalogowaniu w każdym kliencie. Sprawdź discovery OAuth, rejestrację DCR, ekran zgody, autoryzowane **tools/list** i wywołania wszystkich trzech narzędzi. Sprawdź też wygasły token, odmowę zgody oraz sytuację, w której baza źródłowa jest niedostępna. Zmierz czasy identycznych zapytań przed i po rozgrzaniu pamięci podręcznej Workera.
 
+### Podgląd zmian na Cloudflare
+
+Osobna konfiguracja Previews korzysta z bazy D1 **polish-academic-mcp-preview** i przestrzeni KV **CACHE_KV_preview**. Adres OAuth wynika z hosta podglądu. Polecenie podglądu generuje klucz sesji dla bieżącego wydania i pomija ustawienia bazowe Previews. Kolejne wydanie podglądu wymaga ponownego zalogowania.
+
+W Cloudflare Workers Builds ustaw polecenie budowy `npm ci --prefix cloud && npm run build:web --prefix cloud`. Dla gałęzi podglądu użyj `npm run db:migrate:preview --prefix cloud && npm run preview --prefix cloud`. Migracje wskazują bazę podglądową przez `--preview`.
+
 ## Zgłoszenie łącznika
 
 ### Claude
@@ -68,3 +74,20 @@ Do testu w Perplexity dodaj https://pamcp.pl/mcp jako niestandardowy zdalny łą
 | Use case | Researchers can locate records across Polish sources in one search, open supported documents and cite the original links. |
 | Developer documentation | https://pamcp.pl/connectors |
 | Data handling | https://pamcp.pl/privacy |
+
+## Analityka MCP dla administratorów
+
+Karta **Analityka MCP** w `/admin` pokazuje ruch zdalnego Workera na podstawie zdarzeń
+o układzie pól mcpspan. Dane trafiają do Cloudflare D1. Wywołania `tools/call` są
+rejestrowane przez Streamable HTTP i starszy SSE, a także przez aliasy wyszukiwania
+i pobierania rekordów. Rozpoznawanie klienta opiera się na deklaracji MCP, metadanych
+klienta OAuth i rozpoznawanych sygnaturach User-Agent.
+
+Przed wdrożeniem zastosuj migracje D1. Ustaw `MCPSPAN_SERVER_VERSION`, jeśli wdrożenie ma
+być oznaczone inną wersją niż wersja protokołu aplikacji. Ustawienie
+`MCPSPAN_ENABLED=false` wstrzymuje zapisy. Zdarzenia mają 30-dniowe okno retencji.
+Cron Workera usuwa starsze rekordy raz dziennie.
+
+Zapisy obejmują nazwę znanego narzędzia, rodzinę i wersję klienta, czas, status,
+rozmiar odpowiedzi i pseudonim sesji. Zdarzenia pomijają treść zapytań i odpowiedzi.
+Ścieżka `/api/admin/mcp-analytics` korzysta z istniejącej autoryzacji administratora.

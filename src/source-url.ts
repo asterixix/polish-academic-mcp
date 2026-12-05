@@ -32,9 +32,10 @@ export function isDocumentHost(hostname: string): boolean {
 
 export function sourceUrl(value: string, isAllowedHost: (hostname: string) => boolean): URL {
   const url = new URL(value);
+  const hasUserInfo = [url.username, url.password].some(Boolean);
   if (
     (url.protocol !== "https:" && url.protocol !== "http:") ||
-    url.username || url.password || url.port || !isAllowedHost(url.hostname)
+    hasUserInfo || url.port || !isAllowedHost(url.hostname)
   ) {
     throw new Error("Adres musi należeć do obsługiwanego źródła publicznego. Użyj identyfikatora rekordu lub adresu z katalogu źródeł.");
   }

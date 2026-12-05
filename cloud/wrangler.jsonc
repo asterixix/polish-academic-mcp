@@ -51,6 +51,7 @@
       "binding": "DB",
       "database_name": "polish-academic-mcp",
       "database_id": "128b0b4b-7a42-4a66-a3b6-f0e0dd6cf70c",
+      "preview_database_id": "fa6ac812-a71b-40c5-90ca-97bb6835b1af",
       "migrations_dir": "migrations"
     }
   ],
@@ -61,11 +62,32 @@
       "preview_id": "9ab7d644e4fd40bfaf18165023ccfe37"
     }
   ],
+  "triggers": { "crons": ["25 3 * * *"] },
   "vars": {
     "APP_NAME": "Polish Academic MCP",
     "PUBLIC_BASE_URL": "https://pamcp.pl",
     "CF_WORKER_SCRIPT_NAME": "polish-academic-mcp",
     "MCP_MONTHLY_LIMIT": "100"
+  },
+  "previews": {
+    "vars": {
+      "APP_NAME": "Polish Academic MCP Preview",
+      "MCP_MONTHLY_LIMIT": "100",
+      "MCPSPAN_ENABLED": "false"
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "polish-academic-mcp-preview",
+        "database_id": "fa6ac812-a71b-40c5-90ca-97bb6835b1af"
+      }
+    ],
+    "kv_namespaces": [
+      {
+        "binding": "CACHE_KV",
+        "id": "9ab7d644e4fd40bfaf18165023ccfe37"
+      }
+    ]
   }
   // Sensitive / environment-specific — set in Cloudflare dashboard or:
   //   npx wrangler secret put SESSION_SECRET

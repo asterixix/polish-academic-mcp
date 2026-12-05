@@ -182,3 +182,18 @@ export function bufToB64url(buf: ArrayBuffer | ArrayBufferView): string {
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
+
+export type McpAnalyticsRange = "24h" | "7d" | "30d";
+
+export function adminMcpAnalytics(range: McpAnalyticsRange) {
+  return adminFetch<{ summary: {
+    totalCalls: number;
+    failedCalls: number;
+    errorRate: number;
+    durationMs: { p50: number | null; p95: number | null };
+    uniqueTools: number;
+    clients: Array<{ clientType: string; calls: number }>;
+    tools: Array<{ name: string; calls: number; errors: number; meanMs: number }>;
+    activity: Array<{ period: string; calls: number; errors: number }>;
+  } }>(`/api/admin/mcp-analytics?range=${range}`);
+}

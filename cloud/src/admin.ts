@@ -1,3 +1,4 @@
+import { readMcpspanSummary } from "./mcpspan.js";
 import type { CloudEnv } from "./env.js";
 import { readSessionUser, type UserRow } from "./auth.js";
 import { jsonResponse } from "./crypto-util.js";
@@ -189,6 +190,21 @@ export async function handleAdminRoutes(
       admin: true,
       user: { id: user.id, email: user.email, display_name: user.display_name },
     });
+  }
+
+  if (path === "/api/admin/mcp-analytics" && request.method === "GET") {
+    const range = new URL(request.url).searchParams.get("range") ?? "7d";
+    const headers = { "cache-control": "no-store" };
+    if (range !== "24h" && range !== "7d" && range !== "30d") {
+      return jsonResponse({ error: "Wybierz zakres 24h, 7d lub 30d." }, { status: 400, headers });
+    }
+    try {
+      const summary = await readMcpspanSummary(env, range);
+      return jsonResponse({ summary }, { headers });
+    } catch (error) {
+      console.warn("mcpspan analytics unavailable", error instanceof Error ? error.name : "Error");
+      return jsonResponse({ error: "Nie udało się odczytać statystyk mcpspan." }, { status: 502, headers });
+    }
   }
 
   if (path === "/api/admin/health" && request.method === "GET") {
