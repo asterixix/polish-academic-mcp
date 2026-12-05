@@ -37,6 +37,17 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
     try {
+      if (path.startsWith("/assets/") && env.ASSETS) {
+        const asset = await env.ASSETS.fetch(request);
+        if (asset.status === 404 || asset.headers.get("content-type")?.startsWith("text/html")) {
+          return withSecurityHeaders(new Response(null, {
+            status: 404,
+            headers: { "cache-control": "no-store" },
+          }));
+        }
+        return withSecurityHeaders(asset);
+      }
+
       if (path === "/api/health") {
         return withSecurityHeaders(
           jsonResponse({
