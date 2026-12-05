@@ -238,6 +238,8 @@ test("OAuth 2.1: discovery, DCR, PKCE authorize+token", async () => {
 
   const meta = authorizationServerMetadata("https://pamcp.example");
   assert.equal(meta.authorization_endpoint, "https://pamcp.example/oauth/authorize");
+  assert.equal(meta.registration_endpoint, "https://pamcp.example/oauth/register");
+  assert.equal("client_id_metadata_document_supported" in meta, false);
   assert.deepEqual(meta.code_challenge_methods_supported, ["S256"]);
   assert.equal(protectedResourceMetadata("https://pamcp.example").resource, "https://pamcp.example/mcp");
 
@@ -386,6 +388,7 @@ test("OAuth 2.1: OpenCode i RFC 8252 loopback IP z dynamicznym portem (127.0.0.1
 
   // Wstępna rejestracja klienta OpenCode (symulacja pobrania z https://opencode.ai/oauth/opencode/client.json)
   const openCodeClientId = "https://opencode.ai/oauth/opencode/client.json";
+  assert.equal(db.oauth_clients.length, 0);
   t.mock.method(globalThis, "fetch", async (input: string) => {
     assert.equal(input, openCodeClientId);
     return Response.json({ client_id: openCodeClientId, client_name: "OpenCode", redirect_uris: opencodeAllowed });
@@ -419,6 +422,8 @@ test("OAuth 2.1: OpenCode i RFC 8252 loopback IP z dynamicznym portem (127.0.0.1
   assert.equal(authz!.status, 302);
   const location = authz!.headers.get("location") ?? "";
   assert.ok(location.startsWith("http://127.0.0.1:55197/callback?"));
+  assert.equal(db.oauth_clients[0]?.client_id, openCodeClientId);
+  assert.deepEqual(JSON.parse(String(db.oauth_clients[0]?.redirect_uris)), opencodeAllowed);
   assert.match(location, /code=/);
   assert.match(location, /state=mQmMQEeLV3y0RU6O_NYy_fjWgMOaMNy8YMQqHOkmYIk/);
   const code = new URL(location).searchParams.get("code")!;

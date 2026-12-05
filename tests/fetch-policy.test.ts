@@ -197,3 +197,12 @@ test("grep dopasowuje znaki składniowe dosłownie w krótkich i długich liniac
   assert.equal(grepExtractedText(document, "(abc) [2025]").matchCount, 2);
   assert.equal(grepExtractedText(document, "(abc) [2026]").matchCount, 0);
 });
+
+test("pobieranie dokumentów obsługuje oficjalny host skanów Szukaj w Archiwach", async () => {
+  const { fetchAndParseUrl } = await import("../src/content-fetcher.js");
+  const url = "https://photos.szukajwarchiwach.gov.pl/archive-entry";
+  installFetchStub(stubSequence([makeOkResponse("Publiczny opis skanu")]));
+  const record = await fetchAndParseUrl(url);
+  assert.equal(record.url, url);
+  assert.equal(recordedCalls.length, 1);
+});

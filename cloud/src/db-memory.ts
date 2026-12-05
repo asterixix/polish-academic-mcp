@@ -134,17 +134,23 @@ export class MemoryD1 {
       return;
     }
     if (/INSERT INTO oauth_clients/i.test(s)) {
-      this.oauth_clients.push({
+      const client = {
         client_id: bound[0],
         client_secret: bound[1],
         client_name: bound[2],
         redirect_uris: bound[3],
         grant_types: bound[4],
         token_endpoint_auth_method: bound[5],
-      });
+      };
+      const existing = this.oauth_clients.find((row) => row.client_id === client.client_id);
+      if (existing && /ON CONFLICT\(client_id\) DO UPDATE/i.test(s)) Object.assign(existing, client);
+      else this.oauth_clients.push(client);
       return;
     }
     if (/INSERT INTO oauth_codes/i.test(s)) {
+      if (!this.oauth_clients.some((client) => client.client_id === bound[1])) {
+        throw new Error("FOREIGN KEY constraint failed: oauth_codes.client_id");
+      }
       this.oauth_codes.push({
         code: bound[0],
         client_id: bound[1],
@@ -159,6 +165,9 @@ export class MemoryD1 {
       return;
     }
     if (/INSERT INTO oauth_tokens/i.test(s)) {
+      if (!this.oauth_clients.some((client) => client.client_id === bound[2])) {
+        throw new Error("FOREIGN KEY constraint failed: oauth_tokens.client_id");
+      }
       this.oauth_tokens.push({
         token_hash: bound[0],
         refresh_token_hash: bound[1],

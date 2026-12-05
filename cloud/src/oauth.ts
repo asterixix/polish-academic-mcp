@@ -121,7 +121,6 @@ export function authorizationServerMetadata(origin: string) {
     grant_types_supported: ["authorization_code", "refresh_token"],
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none", "client_secret_post", "client_secret_basic"],
-    client_id_metadata_document_supported: true,
     service_documentation: `${origin}/connectors`,
     op_policy_uri: `${origin}/privacy`,
     op_tos_uri: `${origin}/terms`,
@@ -138,7 +137,7 @@ export function protectedResourceMetadata(origin: string) {
   };
 }
 
-// Published client identities. Other connectors register their callbacks through DCR.
+// Accept these published identities explicitly. Discovery advertises DCR to other clients.
 const PUBLIC_CLIENT_DOCUMENTS = new Set([
   "https://claude.ai/oauth/mcp-oauth-client-metadata",
   "https://claude.ai/oauth/claude-code-client-metadata",
@@ -183,7 +182,7 @@ async function getClient(env: CloudEnv, clientId: string): Promise<OAuthClientRo
         !Array.isArray(metadata.redirect_uris) || metadata.redirect_uris.length === 0 ||
         !metadata.redirect_uris.every(validRedirectUri)) return null;
 
-    return {
+    const client: OAuthClientRow = {
       client_id: clientId,
       client_name: typeof metadata.client_name === "string" ? metadata.client_name.slice(0, 100) : "Claude",
       client_secret: null,
@@ -191,6 +190,14 @@ async function getClient(env: CloudEnv, clientId: string): Promise<OAuthClientRo
       grant_types: "authorization_code,refresh_token",
       token_endpoint_auth_method: "none",
     };
+    await env.DB.prepare(
+      "INSERT INTO oauth_clients (client_id, client_secret, client_name, redirect_uris, grant_types, token_endpoint_auth_method) " +
+      "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(client_id) DO UPDATE SET " +
+      "client_secret = excluded.client_secret, client_name = excluded.client_name, " +
+      "redirect_uris = excluded.redirect_uris, grant_types = excluded.grant_types, " +
+      "token_endpoint_auth_method = excluded.token_endpoint_auth_method",
+    ).bind(client.client_id, client.client_secret, client.client_name, client.redirect_uris, client.grant_types, client.token_endpoint_auth_method).run();
+    return client;
   } catch {
     return null;
   }
