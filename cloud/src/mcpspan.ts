@@ -1,3 +1,4 @@
+import { PACKAGE_VERSION_FALLBACK } from "../../src/server.js";
 import type { CloudEnv } from "./env.js";
 
 const knownTools = new Set(["search", "get_record", "list_sources"]);
@@ -79,20 +80,17 @@ export function mcpTelemetry(
       }
       return response;
     } finally {
-      if (events.length < 100) {
-        const durationMs = Math.max(0, performance.now() - clock);
-        events.push({
-          id: crypto.randomUUID(),
-          toolName: knownTool ? operation : "unknown_tool",
-          durationMs,
-          success: !errorSource,
-          errorSource,
-          responseBytes: response == null ? undefined : new TextEncoder().encode(JSON.stringify(response)).length,
-          timestamp: new Date(start).toISOString(),
-          sdkVersion: "pamcp-worker/1.0.0",
-          serverVersion: env.MCPSPAN_SERVER_VERSION ?? "1.4.0",
-        });
-      }
+      events.push({
+        id: crypto.randomUUID(),
+        toolName: knownTool ? operation : "unknown_tool",
+        durationMs: Math.max(0, performance.now() - clock),
+        success: !errorSource,
+        errorSource,
+        responseBytes: response == null ? undefined : new TextEncoder().encode(JSON.stringify(response)).length,
+        timestamp: new Date(start).toISOString(),
+        sdkVersion: "pamcp-worker/1.0.0",
+        serverVersion: env.MCPSPAN_SERVER_VERSION ?? PACKAGE_VERSION_FALLBACK,
+      });
     }
   }
 

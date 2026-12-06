@@ -360,9 +360,13 @@ export async function handleMcpRoutes(
         return withCors(request, jsonResponse({ error: "Invalid JSON-RPC body" }, { status: 400 }));
       }
 
+      const messages = Array.isArray(raw) ? raw : [raw];
+      // Bounds sequential work and the analytics rows written by one request.
+      if (messages.length > 100) {
+        return withCors(request, jsonResponse({ error: "JSON-RPC batch is limited to 100 messages" }, { status: 400 }));
+      }
       const sessionId = request.headers.get("mcp-session-id") ?? undefined;
       const telemetry = mcpTelemetry(env, ctx, request, auth, sessionId);
-      const messages = Array.isArray(raw) ? raw : [raw];
       const responses: Record<string, unknown>[] = [];
 
       try {

@@ -1,6 +1,6 @@
 {
   "name": "polish-academic-mcp-cloud",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "description": "Cloudflare Workers + Pages deployment of Polish Academic MCP with OAuth 2.1, ORCID/email/passkey auth and quotas.",
@@ -17,8 +17,8 @@
     "test": "node --import tsx --test ../tests/cloud-platform.test.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.26.0",
-    "zod": "^3.24.0"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261006.1",

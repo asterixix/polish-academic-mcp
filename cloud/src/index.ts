@@ -1,3 +1,4 @@
+import { PACKAGE_VERSION_FALLBACK } from "../../src/server.js";
 import { purgeMcpspanEvents } from "./mcpspan.js";
 import type { CloudEnv } from "./env.js";
 import { appName, publicOrigin } from "./env.js";
@@ -20,6 +21,7 @@ function withSecurityHeaders(response: Response): Response {
   if (!headers.has("permissions-policy")) {
     headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
   }
+  if (!headers.has("strict-transport-security")) headers.set("strict-transport-security", "max-age=31536000");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -53,7 +55,7 @@ export default {
           jsonResponse({
             ok: true,
             name: appName(env),
-            version: "1.4.0",
+            version: PACKAGE_VERSION_FALLBACK,
             mcp: `${publicOrigin(request, env)}/mcp`,
           }),
         );

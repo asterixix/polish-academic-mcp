@@ -29,6 +29,8 @@ jobs:
       # Daily cron uses --max-tools to keep runtime bounded; workflow_dispatch
       # accepts a single tool name via --include.
       - name: Run live smoke
+        # "bash" enables pipefail, so a failed smoke run is not masked by tee.
+        shell: bash
         run: |
           if [ -n "${{ inputs.tool_name }}" ]; then
             node --import tsx scripts/smoke-tools.ts --include "${{ inputs.tool_name }}" 2>&1 | tee smoke.log
