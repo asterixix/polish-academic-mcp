@@ -8,7 +8,7 @@
   "assets": {
     "directory": "./web/dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "404-page",
     "run_worker_first": [
       "/assets/*",
       "/api/*",
@@ -19,7 +19,9 @@
       "/oauth/*",
       "/.well-known/*",
       "/openapi.json",
-      "/server.json"
+      "/server.json",
+      "/login",
+      "/favicon.ico"
     ]
   },
   // MCP router search fans out to many upstream APIs; free plan caps at 50 subrequests, paid default 10k.

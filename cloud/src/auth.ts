@@ -14,6 +14,7 @@ import {
   verifyPassword,
   verifyPayload,
 } from "./crypto-util.js";
+import { safeNext } from "./safe-next.js";
 
 export const SESSION_COOKIE = "pamcp_session";
 export const ANON_COOKIE = "pamcp_anon";
@@ -264,7 +265,7 @@ export async function handleAuthRoutes(
       return jsonResponse({ error: "Nie udało się utworzyć konta ORCID." }, { status: 500 });
     }
     const setCookie = await createSessionCookie(env, user.id);
-    const next = cookies.pamcp_orcid_next || "/account";
+    const next = safeNext(cookies.pamcp_orcid_next, new URL(request.url).origin);
     const headers = new Headers({ location: next });
     headers.append("set-cookie", setCookie);
     headers.append("set-cookie", clearCookie("pamcp_orcid_state"));

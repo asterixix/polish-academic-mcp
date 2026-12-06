@@ -1,28 +1,20 @@
-import { Button } from "@/components/ui/Button";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Copy } from "lucide-react";
 
-export function CopyButton({ text, label = "Kopiuj" }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
+/** Plain markup, no client React needed: `scripts/site.ts` handles every `[data-copy]` click. */
+export function CopyButton({
+  text,
+  label = "Kopiuj",
+  className,
+}: {
+  text: string;
+  label?: string;
+  className?: string;
+}) {
   return (
-    <Button
-      variant="secondary"
-      size="sm"
-      onPress={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          ta.remove();
-        }
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1800);
-      }}
-    >
-      <span aria-live="polite">{copied ? "Skopiowano ✓" : label}</span>
+    <Button type="button" variant="outline" size="sm" className={className} data-copy={text}>
+      <Copy aria-hidden="true" />
+      <span aria-live="polite">{label}</span>
     </Button>
   );
 }

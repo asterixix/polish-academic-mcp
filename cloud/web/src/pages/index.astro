@@ -1,0 +1,169 @@
+---
+import { CopyButton } from "@/components/CopyButton";
+import { buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import docs from "@/generated/mcp-docs.json";
+import Base from "@/layouts/Base.astro";
+import { GROUP_TITLES, MCP_URL, operations, ORIGIN, REPO_URL, SETUP_COMMAND } from "@/lib/site";
+
+const { sourcesCount, groupsCount, granularToolsCount } = docs.stats;
+const sources = [...docs.sources].sort((a, b) => a.name.localeCompare(b.name, "pl"));
+const countIn = (group: string) => sources.filter((s) => s.group === group).length;
+const prompt = "Znajdź w ISAP obowiązujące ustawy o odnawialnych źródłach energii, a następnie powiązane orzeczenia w SAOS.";
+
+const tools = [
+  { name: "list_sources", text: "Zwraca katalog baz w pięciu kategoriach, a na życzenie także schematy parametrów każdej operacji." },
+  { name: "search", text: "Przeszukuje równolegle całą kategorię albo wskazane bazy i normalizuje zapytanie pod każdą z nich." },
+  { name: "get_record", text: "Pobiera rekord po identyfikatorze źródło:id i odczytuje treść: PDF z warstwą tekstową, XLSX, CSV, XML, HTML, JSON." },
+];
+
+const comparison = [
+  ["Instalacja", "Adres serwera i logowanie", "Node.js 18.17+ i jedna komenda"],
+  ["Konto", "ORCID, e-mail albo passkey", "Niepotrzebne"],
+  ["Narzędzia", "3 narzędzia routera", `${operations(granularToolsCount)} albo 3 narzędzia routera`],
+  ["Limit", "100 wywołań w miesiącu", "Bez limitu chmury"],
+  ["Zapytania do baz", "Przez serwer w chmurze", "Prosto z Twojego komputera"],
+];
+
+const chip =
+  "relative inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border bg-card px-4 text-sm font-medium transition-colors hover:border-primary has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Polish Academic MCP",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Windows, macOS, Linux",
+  softwareVersion: docs.version,
+  url: ORIGIN,
+  codeRepository: REPO_URL,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "PLN" },
+};
+---
+
+<Base description={`Otwarty serwer MCP z ${sourcesCount} polskimi bazami naukowymi, prawnymi, statystycznymi i archiwalnymi dla Claude, ChatGPT, Perplexity i innych asystentów AI.`}>
+  <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <section class="grid items-center gap-10 py-4 md:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+    <div>
+      <h1 class="text-4xl leading-[1.05] font-semibold tracking-tighter md:text-6xl">
+        Polskie bazy naukowe w Twoim asystencie AI
+      </h1>
+      <p class="lead mt-5">
+        Otwarty serwer Model Context Protocol. Asystent przeszukuje nim bazy naukowe, prawne, statystyczne i archiwalne.
+        Tylko odczyt.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/connectors" class={buttonVariants({ size: "lg" })}>Podłącz konektor</a>
+        <a href="/docs" class={buttonVariants({ variant: "outline", size: "lg" })}>Dokumentacja</a>
+      </div>
+    </div>
+
+    <div class="panel divide-y">
+      <div class="pb-5">
+        <h2 class="text-sm font-semibold">Zdalnie, przez OAuth</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Dla Claude, ChatGPT i Perplexity.</p>
+        <p class="mt-3 overflow-x-auto rounded-lg bg-secondary px-3 py-2.5 font-mono text-sm whitespace-nowrap">{MCP_URL}</p>
+        <CopyButton text={MCP_URL} label="Kopiuj adres" className="mt-3" />
+      </div>
+      <div class="pt-5">
+        <h2 class="text-sm font-semibold">Lokalnie, przez stdio</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Bez konta. Kreator sam skonfiguruje aplikację AI.</p>
+        <p class="mt-3 overflow-x-auto rounded-lg bg-secondary px-3 py-2.5 font-mono text-sm whitespace-nowrap">{SETUP_COMMAND}</p>
+        <CopyButton text={SETUP_COMMAND} label="Kopiuj komendę" className="mt-3" />
+      </div>
+    </div>
+  </section>
+
+  <section id="katalog" class="mt-16 border-t pt-12" data-filter aria-labelledby="katalog-tytul">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 id="katalog-tytul" class="section-title">Czy Twoja baza tu jest?</h2>
+        <p class="mt-2 text-muted-foreground">{sourcesCount} baz w {groupsCount} kategoriach. Wpisz nazwę, skrót albo temat.</p>
+      </div>
+      <p class="font-mono text-sm text-muted-foreground" role="status">
+        <span data-filter-count>{sourcesCount}</span> z {sourcesCount}
+      </p>
+    </div>
+
+    <Input type="search" data-filter-query aria-label="Szukaj w katalogu baz" placeholder="np. orzeczenia, RUJ, Łódź, statystyka" className="mt-6 h-14 bg-card px-4 text-base md:text-lg" />
+
+    <fieldset class="-mx-4 mt-4 flex min-w-0 gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <legend class="sr-only">Kategoria</legend>
+      <label class={chip}><input type="radio" name="grupa" value="" data-filter-group checked class="sr-only" />Wszystkie</label>
+      {docs.groups.map((g) => (
+        <label class={chip}>
+          <input type="radio" name="grupa" value={g.id} data-filter-group class="sr-only" />
+          {GROUP_TITLES[g.id]}
+          <span class="font-mono text-xs opacity-75">{countIn(g.id)}</span>
+        </label>
+      ))}
+    </fieldset>
+
+    <ul class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-3 lg:grid-cols-4">
+      {sources.map((s) => (
+        <li data-item data-group={s.group} data-search={`${s.name} ${s.id} ${s.notes} ${s.protocol} ${GROUP_TITLES[s.group]}`} class="bg-card">
+          <a href={`/docs#baza-${s.id}`} class="group relative flex h-full min-h-20 flex-col justify-between gap-2 p-3 transition-colors before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:origin-top before:scale-y-0 before:bg-primary before:transition-transform hover:bg-accent hover:before:scale-y-100 focus-visible:-outline-offset-2 focus-visible:before:scale-y-100">
+            <span class="text-sm leading-snug font-medium">{s.name}</span>
+            <span class="font-mono text-xs text-muted-foreground group-hover:text-accent-foreground">{s.id}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p data-filter-empty hidden class="mt-6 text-muted-foreground">
+      Nie ma takiej bazy w katalogu. <a class="link" href={`${REPO_URL}/issues/new`} target="_blank" rel="noreferrer">Zaproponuj ją na GitHubie</a>.
+    </p>
+  </section>
+
+  <section class="mt-24 grid gap-10 lg:grid-cols-[0.8fr_1.2fr]" aria-labelledby="narzedzia-tytul">
+    <div>
+      <h2 id="narzedzia-tytul" class="section-title">Trzy narzędzia otwierają cały katalog</h2>
+      <p class="mt-3 text-muted-foreground">Model najpierw przegląda katalog, potem szuka, na końcu pobiera pełny rekord.</p>
+      <div class="mt-6 rounded-xl border bg-secondary p-4">
+        <p class="text-sm leading-relaxed">„{prompt}”</p>
+        <CopyButton text={prompt} label="Kopiuj prompt" className="mt-3" />
+      </div>
+    </div>
+    <ol class="divide-y border-y">
+      {tools.map((tool) => (
+        <li class="grid gap-2 py-5 sm:grid-cols-[11rem_1fr] sm:gap-6">
+          <span class="font-mono text-base font-medium text-primary">{tool.name}</span>
+          <span class="leading-relaxed text-muted-foreground">{tool.text}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="mt-24" aria-labelledby="porownanie-tytul">
+    <h2 id="porownanie-tytul" class="section-title">Zdalnie czy lokalnie?</h2>
+    <div class="mt-6 overflow-x-auto rounded-xl border bg-card" tabindex="0" role="region" aria-label="Tabela porównawcza">
+      <table class="w-full min-w-[34rem] text-left text-sm">
+        <thead>
+          <tr class="border-b">
+            <td class="px-4 py-3"></td>
+            <th scope="col" class="px-4 py-3 font-semibold">Zdalnie</th>
+            <th scope="col" class="px-4 py-3 font-semibold">Lokalnie</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">
+          {comparison.map(([label, remote, local]) => (
+            <tr>
+              <th scope="row" class="px-4 py-3.5 font-medium text-muted-foreground">{label}</th>
+              <td class="px-4 py-3.5">{remote}</td>
+              <td class="px-4 py-3.5">{local}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <a href="/docs#lokalny" class={buttonVariants({ variant: "outline" })}>Instalacja lokalna</a>
+      <a href="/docs#klienci" class={buttonVariants({ variant: "ghost" })}>Konfiguracja aplikacji AI</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { initFilters } from "@/scripts/filters";
+  initFilters();
+</script>

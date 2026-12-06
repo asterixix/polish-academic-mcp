@@ -1,0 +1,28 @@
+---
+import { buttonVariants } from "@/components/ui/button";
+import changelog from "@/generated/changelog.json";
+import Base from "@/layouts/Base.astro";
+import { REPO_URL } from "@/lib/site";
+import * as readme from "../../../../README.md";
+
+// Repo-relative links point at GitHub; badge images become text so visitors make no third-party requests.
+const html = (await readme.compiledContent())
+  .replace(/<img\b[^>]*?\balt="([^"]*)"[^>]*>/g, "$1")
+  .replace(/href="(?!https?:|mailto:|#)([^"]+)"/g, `href="${REPO_URL}/blob/main/$1"`)
+  .replace(/<pre\b/g, '<pre tabindex="0"') // wide blocks must scroll by keyboard
+  .replace(/<(\/?)h([1-5])\b/g, (_, close, level) => `<${close}h${Number(level) + 1}`);
+---
+
+<Base title="O projekcie" description="README projektu Polish Academic MCP: obsługiwane bazy, instalacja, wybór źródeł, zmienne środowiskowe i rozwiązywanie problemów.">
+  <div class="mx-auto max-w-3xl">
+    <h1 class="page-title">O projekcie</h1>
+    <p class="lead mt-4">
+      Treść poniżej to plik README.md z repozytorium, w wersji {changelog.package_version} zbudowanej razem z tą stroną.
+    </p>
+    <p class="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+      <a href={REPO_URL} class={buttonVariants({ variant: "outline", size: "sm" })} target="_blank" rel="noreferrer">Repozytorium na GitHubie</a>
+      <span>Licencja MIT</span>
+    </p>
+    <div class="markdown mt-10 border-t pt-8" set:html={html} />
+  </div>
+</Base>

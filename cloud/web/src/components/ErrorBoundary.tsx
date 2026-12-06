@@ -1,4 +1,4 @@
-import { Button, buttonClass } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FEEDBACK_EMAIL, FEEDBACK_GITHUB_ISSUES, errorMailto } from "@/lib/feedback";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
@@ -29,23 +29,23 @@ export class ErrorBoundary extends Component<Props, State> {
         role="alert"
         className="mx-auto max-w-lg px-4 py-16 text-center"
       >
-        <h1 className="font-display text-2xl font-semibold text-brand-700">
+        <h1 className="text-2xl font-semibold text-primary">
           Coś poszło nie tak
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-fg-secondary">
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           Strona napotkała nieoczekiwany błąd. Odśwież ją albo zgłoś problem autorowi.
         </p>
-        <p className="mt-2 break-words rounded-xl bg-brand-50 px-3 py-2 font-mono text-xs text-brand-900">
+        <p className="mt-2 break-words rounded-xl bg-secondary px-3 py-2 font-mono text-xs text-primary">
           {err.message}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button onPress={() => location.reload()}>Odśwież stronę</Button>
-          <a href={mail} className={buttonClass("secondary")}>Zgłoś e-mailem</a>
-          <a href={FEEDBACK_GITHUB_ISSUES} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>GitHub Issues</a>
+          <Button onClick={() => location.reload()}>Odśwież stronę</Button>
+          <a href={mail} className={buttonVariants({ variant: "outline" })}>Zgłoś e-mailem</a>
+          <a href={FEEDBACK_GITHUB_ISSUES} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>GitHub Issues</a>
         </div>
-        <p className="mt-4 text-xs text-fg-secondary">
+        <p className="mt-4 text-xs text-muted-foreground">
           Kontakt:{" "}
-          <a href={`mailto:${FEEDBACK_EMAIL}`} className="text-brand-700 underline">
+          <a href={`mailto:${FEEDBACK_EMAIL}`} className="text-primary underline">
             {FEEDBACK_EMAIL}
           </a>
         </p>
