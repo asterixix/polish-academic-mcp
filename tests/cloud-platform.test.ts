@@ -17,7 +17,7 @@ test("cloud/ zawiera konfigurację Workers, migrację D1 i logo", () => {
     "cloud/migrations/0001_init.sql",
     "cloud/web/public/logo.jpg",
     "cloud/web/package.json",
-    "cloud/web/src/App.tsx",
+    "cloud/web/astro.config.mjs",
     "cloud/src/index.ts",
     "cloud/src/auth.ts",
     "cloud/src/webauthn.ts",
@@ -735,14 +735,39 @@ test("UI zawiera strony privacy/terms/connectors i logo w markupie", async () =>
   );
 });
 
+test("safeNext: po logowaniu zostajemy w serwisie (bez open redirect)", async () => {
+  const { safeNext } = await import("../cloud/src/safe-next.js");
+  const origin = "https://pamcp.pl";
+  assert.equal(safeNext("/account?x=1#y", origin), "/account?x=1#y");
+  assert.equal(safeNext(`${origin}/oauth/authorize?client_id=a`, origin), "/oauth/authorize?client_id=a");
+  assert.equal(safeNext(`${origin}//evil.example`, origin), "/evil.example");
+  for (const hostile of [
+    "https://evil.example/",
+    "//evil.example",
+    "/\\evil.example",
+    "https://pamcp.pl.evil.example/",
+    "javascript:alert(1)",
+    "http://pamcp.pl/",
+    "",
+    null,
+  ]) {
+    assert.equal(safeNext(hostile, origin), "/account", String(hostile));
+  }
+});
+
 test("dokumentacja webowa /docs jest generowana z katalogu serwera MCP", async () => {
-  const app = readFileSync(resolve(root, "cloud/web/src/App.tsx"), "utf8");
-  assert.match(app, /path="docs"/);
-  assert.match(app, /path="connectors\/docs"/);
-  const shell = readFileSync(resolve(root, "cloud/web/src/components/layout/AppShell.tsx"), "utf8");
-  assert.match(shell, /to: "\/docs", label: "Dokumentacja"/);
-  const docsPagePath = resolve(root, "cloud/web/src/pages/DocsPage.tsx");
-  assert.ok(existsSync(docsPagePath), "brak strony DocsPage.tsx");
+  assert.ok(existsSync(resolve(root, "cloud/web/src/pages/docs.astro")), "brak strony /docs");
+  const redirects = readFileSync(resolve(root, "cloud/web/public/_redirects"), "utf8");
+  assert.match(redirects, /^\/connectors\/docs \/docs 301$/m);
+  // Static pages bypass the Worker, so its security headers must be repeated for assets.
+  const headers = readFileSync(resolve(root, "cloud/web/public/_headers"), "utf8");
+  for (const header of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security"]) {
+    assert.match(headers, new RegExp(`^  ${header}: `, "m"), `brak nagłówka ${header} w _headers`);
+  }
+  const nav = readFileSync(resolve(root, "cloud/web/src/lib/site.ts"), "utf8");
+  assert.match(nav, /to: "\/docs", label: "Dokumentacja"/);
+  const docsPagePath = resolve(root, "cloud/web/src/views/DocsPage.tsx");
+  assert.ok(existsSync(docsPagePath), "brak widoku DocsPage.tsx");
   const docsPage = readFileSync(docsPagePath, "utf8");
   for (const anchor of ["architektura", "zdalny", "lokalny", "narzedzia", "katalog", "operacje", "klienci", "srodowisko", "endpointy", "diagnostyka"]) {
     assert.match(docsPage, new RegExp(`id="${anchor}"`), `brak sekcji dokumentacji: ${anchor}`);

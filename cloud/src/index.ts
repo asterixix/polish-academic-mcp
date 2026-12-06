@@ -10,6 +10,7 @@ import { handleAccountApiRoutes } from "./account-api.js";
 import { handleAdminRoutes, logAdminEvent } from "./admin.js";
 import { jsonResponse } from "./crypto-util.js";
 import { withDeveloperContact } from "./error-contact.js";
+import { safeNext } from "./safe-next.js";
 
 export type { CloudEnv };
 
@@ -82,10 +83,10 @@ export default {
       const adminRes = await handleAdminRoutes(request, env, path);
       if (adminRes) return withSecurityHeaders(adminRes);
 
-      // SPA handles /login /account /privacy /terms /connectors — only short-circuit logged-in /login
+      // Pages are static assets; only a logged-in /login is short-circuited (see run_worker_first).
       if (path === "/login") {
         const user = await readSessionUser(env, request);
-        const next = url.searchParams.get("next") || "/account";
+        const next = safeNext(url.searchParams.get("next"), url.origin);
         if (user) return Response.redirect(new URL(next, url.origin).toString(), 302);
       }
 

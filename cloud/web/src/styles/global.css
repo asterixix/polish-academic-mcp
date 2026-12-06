@@ -1,0 +1,267 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Code", monospace;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/* Brand purple #36054f is the only accent. Neutrals are tinted towards it. */
+:root {
+  --background: #faf7fc;
+  --foreground: #1a0f22;
+  --card: #ffffff;
+  --card-foreground: #1a0f22;
+  --popover: #ffffff;
+  --popover-foreground: #1a0f22;
+  --primary: #36054f;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eaf6;
+  --secondary-foreground: #2a0f3a;
+  --muted: #f1eaf6;
+  --muted-foreground: #5b4d66;
+  --accent: #ebe0f3;
+  --accent-foreground: #36054f;
+  --destructive: #a61b10;
+  --warning: #7a4900;
+  --warning-surface: #fdf0d5;
+  --success: #12663f;
+  --border: #e3d8eb;
+  --input: #8f7f9d;
+  --ring: #7a2aa8;
+  --radius: 0.625rem;
+}
+
+[data-theme="dark"] {
+  --background: #100814;
+  --foreground: #f4eef8;
+  --card: #190f20;
+  --card-foreground: #f4eef8;
+  --popover: #1f1328;
+  --popover-foreground: #f4eef8;
+  --primary: #dcbcf0;
+  --primary-foreground: #1d0629;
+  --secondary: #251732;
+  --secondary-foreground: #f0e4f8;
+  --muted: #251732;
+  --muted-foreground: #bcadc8;
+  --accent: #2f1d3e;
+  --accent-foreground: #f0e4f8;
+  --destructive: #ff9d92;
+  --warning: #f4c66c;
+  --warning-surface: #2e2109;
+  --success: #7ddcae;
+  --border: #35243f;
+  --input: #75627f;
+  --ring: #c99be6;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    text-size-adjust: 100%;
+  }
+
+  /* smooth for clicks only: a /docs#anchor load must land at once on the long page */
+  html:focus-within {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  main {
+    overflow-wrap: anywhere;
+  }
+
+  table {
+    overflow-wrap: normal;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* header plus the docs strip; from lg the strip becomes a sidebar */
+  [id] {
+    scroll-margin-top: 8.5rem;
+
+    @variant lg {
+      scroll-margin-top: 5.5rem;
+    }
+  }
+
+  :not(pre) > code {
+    @apply rounded-sm bg-secondary px-1 py-0.5 font-mono text-[0.9em] text-secondary-foreground;
+  }
+}
+
+@layer components {
+  /* py-1 grows the inline hit area to 24px+ without moving the line */
+  .link {
+    @apply py-1 font-medium text-primary underline decoration-primary/35 underline-offset-4 transition-colors hover:decoration-primary;
+  }
+
+  .skip-link {
+    @apply fixed top-3 left-3 z-100 -translate-y-24 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:translate-y-0;
+  }
+
+  .page-title {
+    @apply text-3xl leading-[1.1] font-semibold tracking-tight md:text-5xl;
+  }
+
+  .section-title {
+    @apply text-2xl leading-tight font-semibold tracking-tight md:text-3xl;
+  }
+
+  .lead {
+    @apply max-w-[65ch] text-base leading-relaxed text-muted-foreground md:text-lg;
+  }
+
+  .panel {
+    @apply min-w-0 rounded-xl border bg-card p-5 md:p-6;
+  }
+
+  /* parameter schemas on /docs */
+  .params {
+    @apply min-w-full text-left text-sm;
+
+    & th {
+      @apply border-b px-3 py-2 text-xs font-medium text-muted-foreground;
+    }
+    & td {
+      @apply border-b px-3 py-2 align-top;
+    }
+    & td:first-child {
+      @apply font-mono text-[13px] font-semibold text-primary;
+    }
+    & td:nth-child(2),
+    & td:nth-child(4) {
+      @apply font-mono text-xs;
+    }
+    & td:nth-child(4) span {
+      @apply block break-all;
+    }
+    & td:last-child {
+      @apply max-w-xl min-w-60 leading-relaxed text-muted-foreground;
+    }
+  }
+
+  /* README rendered at build time on /projekt */
+  .markdown {
+    @apply text-[0.95rem] leading-relaxed;
+
+    /* headings arrive demoted by one level, the page owns h1 */
+    & h2 {
+      @apply mt-10 mb-3 text-2xl font-semibold tracking-tight first:mt-0;
+    }
+    & h3 {
+      @apply mt-10 mb-3 border-t pt-8 text-xl font-semibold tracking-tight;
+    }
+    & h4 {
+      @apply mt-6 mb-2 text-base font-semibold;
+    }
+    & p,
+    & ul,
+    & ol,
+    & blockquote,
+    & pre,
+    & table {
+      @apply mb-4;
+    }
+    & ul {
+      @apply list-disc pl-5;
+    }
+    & ol {
+      @apply list-decimal pl-5;
+    }
+    & a {
+      @apply py-1 font-medium text-primary underline decoration-primary/35 underline-offset-4 hover:decoration-primary;
+    }
+    & blockquote {
+      @apply border-l-2 pl-4 text-muted-foreground;
+    }
+    & pre {
+      @apply overflow-x-auto rounded-xl border bg-card p-4 font-mono text-[0.8rem];
+    }
+    & table {
+      @apply block max-w-full overflow-x-auto text-left text-sm;
+    }
+    & th,
+    & td {
+      @apply border px-3 py-2 align-top;
+    }
+    & img {
+      @apply inline-block h-auto max-w-full;
+    }
+  }
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

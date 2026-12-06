@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# pamcp.pl website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Static [Astro](https://astro.build) site with [shadcn/ui](https://ui.shadcn.com) components and Tailwind 4. The Cloudflare Worker in `../` serves `dist/` as assets. Design decisions are in [DESIGN.md](DESIGN.md).
 
-Currently, two official plugins are available:
+Needs Node 22.23.4 or newer (the repository pins 24 in `.node-version`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Layout
 
-## React Compiler
+- `src/pages/` routes. One `.astro` file per URL, plus `sitemap.xml` and `robots.txt`.
+- `src/views/` React views rendered to HTML at build time.
+- `src/islands/` the only code hydrated in the browser: login, account, admin.
+- `src/scripts/` small scripts for theme, copy buttons, session state and filters.
+- `src/components/ui/` shadcn components. Add more with `npx shadcn@latest add <name>`.
+- `src/generated/` data written by `scripts/`. Do not edit by hand.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Commands
 
-## Expanding the Oxlint configuration
+Build the repository root first, because the docs catalogue is read from the compiled server.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
+npm run build --prefix ../..
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npm run dev` serves the site on port 5173 and proxies `/api`, `/oauth`, `/mcp` and `/.well-known` to a Worker on port 8787 (`npm run dev --prefix ..`).
+
+```sh
+npm run build
+npm run lint
+```
+
+Set `PUBLIC_SITE_URL` at build time for a self-hosted instance, so shown addresses, canonical links and the sitemap match its domain.

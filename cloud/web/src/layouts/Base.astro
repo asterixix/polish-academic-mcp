@@ -1,0 +1,70 @@
+---
+import "@/styles/global.css";
+import geistLatinExt from "@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2?url";
+import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import SiteFooter from "@/components/SiteFooter.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
+import { ORIGIN } from "@/lib/site";
+
+interface Props {
+  title?: string;
+  description: string;
+  /** Canonical path when it differs from the requested one. */
+  canonical?: string;
+  noindex?: boolean;
+}
+
+const { title, description, canonical, noindex } = Astro.props;
+const path = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/+$/, "") || "/";
+const fullTitle = title ? `${title} · Polish Academic MCP` : "Polish Academic MCP";
+const url = ORIGIN + (canonical ?? path);
+---
+
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#36054F" />
+    <script is:inline>
+      (function () {
+        try {
+          var choice = localStorage.getItem("pamcp-theme") || "system";
+          var dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#100814" : "#36054F");
+        } catch (_) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
+    </script>
+    <link rel="preload" as="font" type="font/woff2" href={geistLatin} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={geistLatinExt} crossorigin />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pl_PL" />
+    <meta property="og:site_name" content="Polish Academic MCP" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={`${ORIGIN}/icon-512.png`} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Przejdź do treści</a>
+    <SiteHeader path={path} />
+    <main id="main-content" tabindex="-1" class="mx-auto min-h-[60dvh] max-w-6xl px-4 py-8 outline-none md:px-6 md:py-12">
+      <slot />
+    </main>
+    <SiteFooter />
+    <script>
+      import "@/scripts/site";
+    </script>
+  </body>
+</html>

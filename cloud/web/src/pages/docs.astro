@@ -1,0 +1,16 @@
+---
+import Base from "@/layouts/Base.astro";
+import { DocsPage } from "@/views/DocsPage";
+---
+
+<Base
+  title="Dokumentacja"
+  description="Dokumentacja serwera Polish Academic MCP: konektor zdalny, instalacja lokalna, narzędzia routera, katalog baz, operacje, konfiguracja aplikacji AI i diagnostyka."
+>
+  <DocsPage />
+</Base>
+<script>
+  import { initFilters, openHashTarget } from "@/scripts/filters";
+  initFilters();
+  openHashTarget();
+</script>

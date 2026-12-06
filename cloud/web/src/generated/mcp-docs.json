@@ -274,7 +274,7 @@
       "portalUrl": "https://data.bn.org.pl/docs/bibs",
       "apiUrl": "https://data.bn.org.pl/api/institutions/bibs.json",
       "protocol": "REST JSON (MARC 21)",
-      "notes": "Katalog Biblioteki Narodowej — wyszukiwanie opisów bibliograficznych i pobieranie rekordów po identyfikatorze.",
+      "notes": "Katalog Biblioteki Narodowej: wyszukiwanie opisów bibliograficznych i pobieranie rekordów po identyfikatorze.",
       "primarySearch": "katalog_bn_search",
       "primaryGet": "katalog_bn_get_record",
       "operations": [
@@ -285,7 +285,7 @@
     {
       "id": "rcin",
       "group": "nauka",
-      "name": "RCIN — Repozytorium Cyfrowe Instytutów Naukowych",
+      "name": "RCIN: Repozytorium Cyfrowe Instytutów Naukowych",
       "requiresAuth": false,
       "portalUrl": "https://rcin.org.pl",
       "apiUrl": "https://rcin.org.pl/oai-pmh-repository.xml",
@@ -412,7 +412,7 @@
     {
       "id": "arxiv",
       "group": "nauka",
-      "name": "arXiv — preprinty",
+      "name": "arXiv: preprinty",
       "requiresAuth": false,
       "portalUrl": "https://arxiv.org",
       "apiUrl": "https://export.arxiv.org/api/query",
@@ -428,7 +428,7 @@
     {
       "id": "core",
       "group": "nauka",
-      "name": "CORE — agregator publikacji open access",
+      "name": "CORE: agregator publikacji open access",
       "requiresAuth": false,
       "portalUrl": "https://core.ac.uk",
       "apiUrl": "https://api.core.ac.uk/v3",
@@ -496,7 +496,7 @@
       "portalUrl": "https://pbn.nauka.gov.pl",
       "apiUrl": "https://pbn.nauka.gov.pl/api/v1",
       "protocol": "REST JSON (X-App-Id / X-App-Token)",
-      "notes": "Polska Bibliografia Naukowa — wymaga kluczy PBN_APP_ID oraz PBN_APP_TOKEN.",
+      "notes": "Polska Bibliografia Naukowa: wymaga kluczy PBN_APP_ID oraz PBN_APP_TOKEN.",
       "primarySearch": "pbn_search_publications",
       "primaryGet": "pbn_get_publication",
       "operations": [
@@ -513,7 +513,7 @@
       "portalUrl": "https://ludzie.nauka.gov.pl",
       "apiUrl": "https://ludzie.nauka.gov.pl/api/profiles-api",
       "protocol": "REST JSON",
-      "notes": "Baza Ludzie Nauki (OPI PIB) — wyszukiwanie klasyczne, semantyczne AI oraz pełne profile naukowców.",
+      "notes": "Baza Ludzie Nauki (OPI PIB): wyszukiwanie klasyczne, semantyczne AI oraz pełne profile naukowców.",
       "primarySearch": "ludzie_search",
       "primaryGet": "ludzie_get_scientist",
       "operations": [
@@ -563,7 +563,7 @@
       "portalUrl": "https://ppm.edu.pl",
       "apiUrl": "https://ppm.edu.pl/index.seam",
       "protocol": "Omega-PSIR / JSF Seam + REST",
-      "notes": "Polska Platforma Medyczna — publikacje, doktoraty, dane badawcze, patenty i profile 8 uczelni medycznych.",
+      "notes": "Polska Platforma Medyczna: publikacje, doktoraty, dane badawcze, patenty i profile 8 uczelni medycznych.",
       "primarySearch": "ppm_search",
       "primaryGet": "ppm_get_record",
       "operations": [
@@ -590,7 +590,7 @@
     {
       "id": "niw_opp",
       "group": "dane",
-      "name": "NIW — Wykaz OPP uprawnionych do 1,5%",
+      "name": "NIW: Wykaz OPP uprawnionych do 1,5%",
       "requiresAuth": false,
       "portalUrl": "https://niw.gov.pl/opp/wykaz-opp/",
       "apiUrl": "https://niw.gov.pl/opp/wykaz-opp/",
@@ -648,7 +648,7 @@
       "portalUrl": "https://otwartedane.um.krakow.pl/zbiory-danych",
       "apiUrl": "https://api.um.krakow.pl/devportal",
       "protocol": "REST JSON (WSO2 API Manager, OData)",
-      "notes": "Otwarte Dane Miasta Krakowa — 45 zbiorów UMK (demografia, transport KMK, żłobki, szkoły, parki, pojazdy, turystyka) z tabelami REST API i dokumentacją Swagger.",
+      "notes": "Otwarte Dane Miasta Krakowa: 45 zbiorów UMK (demografia, transport KMK, żłobki, szkoły, parki, pojazdy, turystyka) z tabelami REST API i dokumentacją Swagger.",
       "primarySearch": "krakow_od_search",
       "primaryGet": "krakow_od_get_dataset",
       "operations": [
@@ -660,12 +660,12 @@
     {
       "id": "krakow_msip",
       "group": "dane",
-      "name": "MSIP Kraków — Miejski System Informacji Przestrzennej",
+      "name": "MSIP Kraków: Miejski System Informacji Przestrzennej",
       "requiresAuth": false,
       "portalUrl": "https://msip.krakow.pl",
       "apiUrl": "https://msip3.um.krakow.pl/server/rest/services",
       "protocol": "ArcGIS REST (MapServer/FeatureServer, Geoportal)",
-      "notes": "Miejski System Informacji Przestrzennej Krakowa — 179 zbiorów przestrzennych, usługi WMS/WFS i zapytania do warstw ArcGIS (EPSG:2178).",
+      "notes": "Miejski System Informacji Przestrzennej Krakowa: 179 zbiorów przestrzennych, usługi WMS/WFS i zapytania do warstw ArcGIS (EPSG:2178).",
       "primarySearch": "krakow_msip_search",
       "primaryGet": "krakow_msip_get_dataset",
       "operations": [
@@ -678,12 +678,12 @@
     {
       "id": "krakow_strategia",
       "group": "dane",
-      "name": "Strategia Krakowa — Bank Informacji o Mieście i Metropolii",
+      "name": "Strategia Krakowa: Bank Informacji o Mieście i Metropolii",
       "requiresAuth": false,
       "portalUrl": "https://strategia.krakow.pl",
       "apiUrl": "https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html",
       "protocol": "HTML / Bank Informacji o Mieście",
-      "notes": "Strategia Rozwoju Krakowa — raporty o stanie miasta, Kraków w liczbach, Barometr Krakowski, prognozy demograficzne do 2050 r.",
+      "notes": "Strategia Rozwoju Krakowa: raporty o stanie miasta, Kraków w liczbach, Barometr Krakowski, prognozy demograficzne do 2050 r.",
       "primarySearch": "krakow_strategia_search",
       "primaryGet": "krakow_strategia_get_article",
       "operations": [
@@ -711,12 +711,12 @@
     {
       "id": "saos",
       "group": "prawo",
-      "name": "SAOS — orzeczenia sądów",
+      "name": "SAOS: orzeczenia sądów",
       "requiresAuth": false,
       "portalUrl": "https://www.saos.org.pl",
       "apiUrl": "https://www.saos.org.pl/api",
       "protocol": "REST JSON",
-      "notes": "System Analizy Orzeczeń Sądowych (sądy powszechne, SN, TK, KIO — wyszukiwanie, pełne uzasadnienia, hurtowe zrzuty).",
+      "notes": "System Analizy Orzeczeń Sądowych (sądy powszechne, SN, TK, KIO: wyszukiwanie, pełne uzasadnienia, hurtowe zrzuty).",
       "primarySearch": "saos_search_judgments",
       "primaryGet": "saos_get_judgment",
       "operations": [
@@ -748,7 +748,7 @@
     {
       "id": "krs",
       "group": "prawo",
-      "name": "KRS — rejestr stowarzyszeń i fundacji",
+      "name": "KRS: rejestr stowarzyszeń i fundacji",
       "requiresAuth": false,
       "portalUrl": "https://prs.ms.gov.pl/krs/openApi",
       "apiUrl": "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny",
@@ -763,12 +763,12 @@
     {
       "id": "pkn",
       "group": "normy",
-      "name": "PKN — www.pkn.pl",
+      "name": "PKN: www.pkn.pl",
       "requiresAuth": false,
       "portalUrl": "https://www.pkn.pl",
       "apiUrl": "https://www.pkn.pl/szukaj",
       "protocol": "HTML / Drupal Search",
-      "notes": "Serwis Polskiego Komitetu Normalizacyjnego — artykuły, komunikaty i materiały informacyjne.",
+      "notes": "Serwis Polskiego Komitetu Normalizacyjnego: artykuły, komunikaty i materiały informacyjne.",
       "primarySearch": "pkn_search",
       "primaryGet": "pkn_search",
       "operations": [
@@ -778,12 +778,12 @@
     {
       "id": "wiedza",
       "group": "normy",
-      "name": "WIEDZA — katalog norm PKN",
+      "name": "WIEDZA: katalog norm PKN",
       "requiresAuth": false,
       "portalUrl": "https://wiedza.pkn.pl",
       "apiUrl": "https://wiedza.pkn.pl/wyszukiwarka-norm",
       "protocol": "Liferay XML (;a=1.xml)",
-      "notes": "Katalog Polskich Norm (PN-EN, PN-ISO) — numery norm, daty publikacji, statusy aktualności, ICS i komitety techniczne.",
+      "notes": "Katalog Polskich Norm (PN-EN, PN-ISO): numery norm, daty publikacji, statusy aktualności, ICS i komitety techniczne.",
       "primarySearch": "wiedza_search_norms",
       "primaryGet": "wiedza_get_standard",
       "operations": [
@@ -799,7 +799,7 @@
       "portalUrl": "https://wolnelektury.pl",
       "apiUrl": "https://wolnelektury.pl/api",
       "protocol": "REST JSON",
-      "notes": "Biblioteka cyfrowa Wolne Lektury — utwory, autorzy, epoki, gatunki, kolekcje oraz linki do pełnych tekstów TXT/EPUB/PDF.",
+      "notes": "Biblioteka cyfrowa Wolne Lektury: utwory, autorzy, epoki, gatunki, kolekcje oraz linki do pełnych tekstów TXT/EPUB/PDF.",
       "primarySearch": "wolnelektury_filter_books",
       "primaryGet": "wolnelektury_get_book",
       "operations": [
@@ -828,7 +828,7 @@
     {
       "id": "gapla",
       "group": "kultura",
-      "name": "Gapla — plakat filmowy",
+      "name": "Gapla: plakat filmowy",
       "requiresAuth": false,
       "portalUrl": "https://gapla.fn.org.pl",
       "apiUrl": "https://gapla.fn.org.pl",
@@ -849,7 +849,7 @@
       "portalUrl": "https://fototeka.fn.org.pl",
       "apiUrl": "https://fototeka.fn.org.pl",
       "protocol": "HTML / Katalog FN",
-      "notes": "Fototeka Filmoteki Narodowej — fotosy, zdjęcia z planów filmowych i portrety ludzi polskiego kina.",
+      "notes": "Fototeka Filmoteki Narodowej: fotosy, zdjęcia z planów filmowych i portrety ludzi polskiego kina.",
       "primarySearch": "fototeka_search",
       "primaryGet": "fototeka_get_photo",
       "operations": [
@@ -881,7 +881,7 @@
       "portalUrl": "https://fototekaslaska.pl",
       "apiUrl": "https://fototekaslaska.pl/wp-json/wp/v2",
       "protocol": "WordPress REST JSON + HTML",
-      "notes": "Fototeka Śląska Muzeum Wsi Opolskiej — archiwalne fotografie etnograficzne i historyczne Śląska.",
+      "notes": "Fototeka Śląska Muzeum Wsi Opolskiej: archiwalne fotografie etnograficzne i historyczne Śląska.",
       "primarySearch": "fototekaslaska_search",
       "primaryGet": "fototekaslaska_get_photo",
       "operations": [
@@ -915,7 +915,7 @@
       "portalUrl": "https://www.nac.gov.pl",
       "apiUrl": "https://www.nac.gov.pl/?rest_route=/wp/v2",
       "protocol": "WordPress REST JSON + RSS 2.0",
-      "notes": "Narodowe Archiwum Cyfrowe — aktualności, artykuły edukacyjne, wystawy i strony informacyjne.",
+      "notes": "Narodowe Archiwum Cyfrowe: aktualności, artykuły edukacyjne, wystawy i strony informacyjne.",
       "primarySearch": "nac_site_search",
       "primaryGet": "nac_get_post",
       "operations": [
@@ -966,7 +966,7 @@
       "portalUrl": "https://www.dokumentyslaska.pl",
       "apiUrl": "https://www.dokumentyslaska.pl",
       "protocol": "HTML / Katalog regestów",
-      "notes": "Dokumenty Śląska — regesty dokumentów średniowiecznych, herbarze, nagrobki i inskrypcje śląskie.",
+      "notes": "Dokumenty Śląska: regesty dokumentów średniowiecznych, herbarze, nagrobki i inskrypcje śląskie.",
       "primarySearch": "dokumenty_slaska_medieval_catalog",
       "primaryGet": "dokumenty_slaska_get_page",
       "operations": [
@@ -982,7 +982,7 @@
       "portalUrl": "https://jbc.bj.uj.edu.pl",
       "apiUrl": "https://jbc.bj.uj.edu.pl/graphql",
       "protocol": "dLibra GraphQL + Anubis PoW",
-      "notes": "Jagiellońska Biblioteka Cyfrowa UJ — starodruki, rękopisy, czasopisma i monografie.",
+      "notes": "Jagiellońska Biblioteka Cyfrowa UJ: starodruki, rękopisy, czasopisma i monografie.",
       "primarySearch": "jbc_search",
       "primaryGet": "jbc_get_publication",
       "operations": [
@@ -998,7 +998,7 @@
       "portalUrl": "https://www.sbc.org.pl",
       "apiUrl": "https://www.sbc.org.pl/graphql",
       "protocol": "dLibra GraphQL + Anubis PoW",
-      "notes": "Śląska Biblioteka Cyfrowa — dziedzictwo kulturowe i naukowe regionu śląskiego.",
+      "notes": "Śląska Biblioteka Cyfrowa: dziedzictwo kulturowe i naukowe regionu śląskiego.",
       "primarySearch": "sbc_search",
       "primaryGet": "sbc_get_publication",
       "operations": [
@@ -1014,7 +1014,7 @@
       "portalUrl": "https://bibliotekacyfrowa.pl/dlibra",
       "apiUrl": "https://bibliotekacyfrowa.pl/graphql",
       "protocol": "dLibra GraphQL i OAI-PMH 2.0 XML",
-      "notes": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego — starodruki, rękopisy, mapy i regionalia.",
+      "notes": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego: starodruki, rękopisy, mapy i regionalia.",
       "primarySearch": "bcuwr_search",
       "primaryGet": "bcuwr_get_record",
       "operations": [
@@ -1046,7 +1046,7 @@
       "portalUrl": "https://polskabibliotekamuzyczna.pl",
       "apiUrl": "https://polskabibliotekamuzyczna.pl/wp-json/wp/v2",
       "protocol": "WordPress REST JSON",
-      "notes": "Polska Biblioteka Muzyczna PWM — partytury, biogramy kompozytorów, hasła i multimedia.",
+      "notes": "Polska Biblioteka Muzyczna PWM: partytury, biogramy kompozytorów, hasła i multimedia.",
       "primarySearch": "pbm_search",
       "primaryGet": "pbm_get_item",
       "operations": [
@@ -1073,12 +1073,12 @@
     {
       "id": "ank",
       "group": "kultura",
-      "name": "Archiwum Narodowe w Krakowie — Zbiory online",
+      "name": "Archiwum Narodowe w Krakowie: Zbiory online",
       "requiresAuth": false,
       "portalUrl": "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/",
       "apiUrl": "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/",
       "protocol": "HTML / Wykaz zdigitalizowanych zespołów",
-      "notes": "Zbiory online Archiwum Narodowego w Krakowie — numery i nazwy zespołów oraz odsyłacze do kopii cyfrowych.",
+      "notes": "Zbiory online Archiwum Narodowego w Krakowie: numery i nazwy zespołów oraz odsyłacze do kopii cyfrowych.",
       "primarySearch": "ank_search",
       "primaryGet": "ank_get_fonds",
       "operations": [
@@ -1094,7 +1094,7 @@
       "portalUrl": "https://karta.org.pl/archiwum",
       "apiUrl": "https://dlibra.karta.org.pl/oai-pmh-repository.xml?verb=ListSets",
       "protocol": "OAI-PMH 2.0 XML",
-      "notes": "Biblioteka Cyfrowa Ośrodka KARTA — przegląd kolekcji, m.in. archiwów społecznych, Archiwum Opozycji i Archiwum Wschodniego.",
+      "notes": "Biblioteka Cyfrowa Ośrodka KARTA: przegląd kolekcji, m.in. archiwów społecznych, Archiwum Opozycji i Archiwum Wschodniego.",
       "primarySearch": null,
       "primaryGet": "karta_get_record",
       "operations": [
@@ -1120,7 +1120,7 @@
     {
       "id": "plock_genea",
       "group": "kultura",
-      "name": "AP Płock — Baza GENEA",
+      "name": "AP Płock: Baza GENEA",
       "requiresAuth": false,
       "portalUrl": "https://archiwum.plock.ap.gov.pl",
       "apiUrl": "https://archiwum.plock.ap.gov.pl/wp-content/uploads/2021/03/GENEA.xlsx",
@@ -1135,12 +1135,12 @@
     {
       "id": "ekartoteka",
       "group": "kultura",
-      "name": "e-kartoteka — Kartoteka ewidencji ludności Poznania",
+      "name": "e-kartoteka: Kartoteka ewidencji ludności Poznania",
       "requiresAuth": false,
       "portalUrl": "https://e-kartoteka.net",
       "apiUrl": "https://e-kartoteka.net/pl/search",
       "protocol": "HTML / Wyszukiwarka kartoteki",
-      "notes": "Poznańska Kartoteka Ewidencji Ludności (1870–1931) — skany i indeksy kart meldunkowych mieszkańców Poznania.",
+      "notes": "Poznańska Kartoteka Ewidencji Ludności (1870–1931): skany i indeksy kart meldunkowych mieszkańców Poznania.",
       "primarySearch": "ekartoteka_search",
       "primaryGet": "ekartoteka_search",
       "operations": [
@@ -1155,7 +1155,7 @@
       "portalUrl": "https://archiwumpowstania.pl",
       "apiUrl": "https://archiwumpowstania.pl/pl/search",
       "protocol": "HTML / Katalog Powstania Wielkopolskiego",
-      "notes": "Cyfrowe Archiwum Powstania Wielkopolskiego 1918–1919 — biogramy powstańców, dokumenty i fotografie.",
+      "notes": "Cyfrowe Archiwum Powstania Wielkopolskiego 1918–1919: biogramy powstańców, dokumenty i fotografie.",
       "primarySearch": "archiwum_powstania_search",
       "primaryGet": "archiwum_powstania_get_record",
       "operations": [
@@ -1166,7 +1166,7 @@
     {
       "id": "warszawa_ap",
       "group": "kultura",
-      "name": "AP Warszawa — Ekshumacje, RHA, Grodzisk, Łowicz, Pułtusk",
+      "name": "AP Warszawa: Ekshumacje, RHA, Grodzisk, Łowicz, Pułtusk",
       "requiresAuth": false,
       "portalUrl": "https://www.warszawa.ap.gov.pl",
       "apiUrl": "https://www.warszawa.ap.gov.pl/wyszukiwarki/",
@@ -1181,12 +1181,12 @@
     {
       "id": "zamosc_ap",
       "group": "kultura",
-      "name": "AP Zamość — Ludność Zamościa",
+      "name": "AP Zamość: Ludność Zamościa",
       "requiresAuth": false,
       "portalUrl": "https://zamosc.ap.gov.pl/ludnosc-zamoscia/",
       "apiUrl": "https://zamosc.ap.gov.pl/wp-admin/admin-ajax.php",
       "protocol": "WordPress AJAX / DataTables",
-      "notes": "Baza 'Ludność Zamościa' Archiwum Państwowego w Zamościu — spisy mieszkańców i księgi ludności.",
+      "notes": "Baza 'Ludność Zamościa' Archiwum Państwowego w Zamościu: spisy mieszkańców i księgi ludności.",
       "primarySearch": "zamosc_ap_search",
       "primaryGet": "zamosc_ap_search",
       "operations": [
@@ -1196,7 +1196,7 @@
     {
       "id": "archiwa_jency",
       "group": "kultura",
-      "name": "Archiwa Państwowe — Baza Jeńców Wojennych",
+      "name": "Archiwa Państwowe: Baza Jeńców Wojennych",
       "requiresAuth": false,
       "portalUrl": "https://archiwa.gov.pl/jency-baza-danych/",
       "apiUrl": "https://archiwa.gov.pl/wp-admin/admin-ajax.php",
@@ -1212,7 +1212,7 @@
     {
       "id": "archiwa_dziedzictwo",
       "group": "kultura",
-      "name": "Archiwa Państwowe — Baza Dziedzictwo",
+      "name": "Archiwa Państwowe: Baza Dziedzictwo",
       "requiresAuth": false,
       "portalUrl": "https://archiwa.gov.pl",
       "apiUrl": "https://archiwa.gov.pl/wp-admin/admin-ajax.php",
@@ -1228,7 +1228,7 @@
     {
       "id": "straty",
       "group": "kultura",
-      "name": "Straty.pl — Ofiary represji pod okupacją niemiecką (IPN)",
+      "name": "Straty.pl: Ofiary represji pod okupacją niemiecką (IPN)",
       "requiresAuth": false,
       "portalUrl": "https://straty.pl",
       "apiUrl": "https://straty.pl/szukaj-osoby.php",
@@ -1244,12 +1244,12 @@
     {
       "id": "agad",
       "group": "kultura",
-      "name": "AGAD — Metrykalia, Inwentarze, Dorpat, Michalewicz, Luceoria, Cmentarze",
+      "name": "AGAD: Metrykalia, Inwentarze, Dorpat, Michalewicz, Luceoria, Cmentarze",
       "requiresAuth": false,
       "portalUrl": "https://agad.gov.pl",
       "apiUrl": "https://agad.gov.pl",
       "protocol": "XML / HTML Inwentarze AGAD",
-      "notes": "Archiwum Główne Akt Dawnych — 9 wyspecjalizowanych inwentarzy XML/HTML (metrykalia kresowe, Metryka Koronna, AKW Turcja, cmentarze) i wyszukiwarka.",
+      "notes": "Archiwum Główne Akt Dawnych: 9 wyspecjalizowanych inwentarzy XML/HTML (metrykalia kresowe, Metryka Koronna, AKW Turcja, cmentarze) i wyszukiwarka.",
       "primarySearch": "agad_search",
       "primaryGet": "agad_search",
       "operations": [
@@ -1259,7 +1259,7 @@
     {
       "id": "postdiploma",
       "group": "kultura",
-      "name": "Postdiploma.pl — Politechnika Ryska i Extranea",
+      "name": "Postdiploma.pl: Politechnika Ryska i Extranea",
       "requiresAuth": false,
       "portalUrl": "http://www.postdiploma.pl",
       "apiUrl": "http://www.postdiploma.pl",
@@ -1274,7 +1274,7 @@
     {
       "id": "lublin_ap",
       "group": "kultura",
-      "name": "AP Lublin — Księgi Meldunkowe (Lublin, Kock, Radzyń)",
+      "name": "AP Lublin: Księgi Meldunkowe (Lublin, Kock, Radzyń)",
       "requiresAuth": false,
       "portalUrl": "https://lublin.ap.gov.pl",
       "apiUrl": "https://lublin.ap.gov.pl/ksiazkimeldunkowe/",
@@ -1289,7 +1289,7 @@
     {
       "id": "opole_ap",
       "group": "kultura",
-      "name": "AP Opole — Baza Danych Archiwalnych",
+      "name": "AP Opole: Baza Danych Archiwalnych",
       "requiresAuth": false,
       "portalUrl": "https://baza.opole.ap.gov.pl",
       "apiUrl": "https://baza.opole.ap.gov.pl",
@@ -1304,7 +1304,7 @@
     {
       "id": "piotrkow_ap",
       "group": "kultura",
-      "name": "AP Piotrków Trybunalski — Indeksy Archiwalne",
+      "name": "AP Piotrków Trybunalski: Indeksy Archiwalne",
       "requiresAuth": false,
       "portalUrl": "https://www.piotrkow-tryb.ap.gov.pl/p,77,indeksy",
       "apiUrl": "https://www.piotrkow-tryb.ap.gov.pl/p,77,indeksy",

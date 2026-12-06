@@ -1,0 +1,16 @@
+---
+import { buttonVariants } from "@/components/ui/button";
+import Base from "@/layouts/Base.astro";
+---
+
+<Base title="Nie ma takiej strony" description="Strona o tym adresie nie istnieje." noindex>
+  <div class="max-w-2xl py-10">
+    <p class="font-mono text-sm text-muted-foreground">sygnatura: 404</p>
+    <h1 class="page-title mt-3">Nie ma takiej strony w katalogu</h1>
+    <p class="lead mt-4">Adres mógł się zmienić albo został przepisany z błędem.</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="/" class={buttonVariants({ size: "lg" })}>Strona główna</a>
+      <a href="/docs#katalog" class={buttonVariants({ variant: "outline", size: "lg" })}>Katalog baz</a>
+    </div>
+  </div>
+</Base>

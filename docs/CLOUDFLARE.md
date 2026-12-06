@@ -19,7 +19,7 @@ D1 przechowuje konta, autoryzację i limity. KV współdzieli między instancjam
 
 ### Weryfikacja przed wydaniem
 
-Uruchom w katalogu głównym repozytorium:
+Strona w [cloud/web](../cloud/web/README.md) buduje się w Astro i wymaga Node 22.23.4 lub nowszego; pliki **.node-version** wskazują wersję 24. Uruchom w katalogu głównym repozytorium:
 
 ```sh
 npm ci

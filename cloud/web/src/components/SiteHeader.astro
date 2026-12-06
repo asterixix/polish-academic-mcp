@@ -1,0 +1,58 @@
+---
+import { Menu, Monitor, Moon, Sun } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { nav } from "@/lib/site";
+
+interface Props {
+  path: string;
+}
+const { path } = Astro.props;
+const current = (to: string) =>
+  path === to || (to !== "/" && path.startsWith(`${to}/`)) || (to === "/docs" && path === "/connectors/docs")
+    ? ("page" as const)
+    : undefined;
+const link =
+  "rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground";
+---
+
+<header class="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-6">
+    <a href="/" class="flex min-w-0 items-center gap-2.5 rounded-lg transition-colors hover:text-primary">
+      <img src="/favicon-32.png" srcset="/apple-touch-icon.png 2x" alt="" width="32" height="32" class="size-8 rounded-lg" />
+      <span class="truncate text-sm font-semibold tracking-tight sm:text-base">Polish Academic MCP</span>
+    </a>
+
+    <nav aria-label="Główna nawigacja" class="hidden items-center gap-1 lg:flex">
+      {nav.map((item) => <a href={item.to} class={link} aria-current={current(item.to)}>{item.label}</a>)}
+      <a href="/admin" class={link} aria-current={current("/admin")} data-admin hidden>Admin</a>
+    </nav>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <span data-quota hidden class="rounded-full bg-secondary px-3 py-1.5 font-mono text-xs text-secondary-foreground"></span>
+      <button type="button" data-theme-toggle data-choice="system" class={`${buttonVariants({ variant: "outline", size: "icon" })} group/theme`} aria-label="Zmień motyw">
+        <span class="hidden group-data-[choice=system]/theme:block"><Monitor size={16} aria-hidden="true" /></span>
+        <span class="hidden group-data-[choice=dark]/theme:block"><Moon size={16} aria-hidden="true" /></span>
+        <span class="hidden group-data-[choice=light]/theme:block"><Sun size={16} aria-hidden="true" /></span>
+      </button>
+      <span class="hidden lg:contents">
+        <a href="/login" data-signed-out class={buttonVariants({ size: "default" })}>Zaloguj</a>
+        <button type="button" data-signed-in data-logout hidden class={buttonVariants({ variant: "outline" })}>Wyloguj</button>
+      </span>
+      <button type="button" popovertarget="site-menu" class={`${buttonVariants({ variant: "outline", size: "icon" })} lg:hidden`} aria-label="Menu">
+        <Menu size={16} aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+
+  <div id="site-menu" popover class="inset-auto top-17 right-4 m-0 w-64 rounded-xl border bg-popover p-2 text-popover-foreground shadow-lg">
+    <nav aria-label="Menu" class="flex flex-col gap-1">
+      {nav.map((item) => <a href={item.to} class={link} aria-current={current(item.to)}>{item.label}</a>)}
+      <a href="/admin" class={link} aria-current={current("/admin")} data-admin hidden>Admin</a>
+    </nav>
+    <div class="mt-2 border-t pt-2">
+      <a href="/login" data-signed-out class={`${buttonVariants()} w-full`}>Zaloguj</a>
+      <button type="button" data-signed-in data-logout hidden class={`${buttonVariants({ variant: "outline" })} w-full`}>Wyloguj</button>
+    </div>
+  </div>
+</header>
+

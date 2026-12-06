@@ -559,6 +559,8 @@ async function main() {
   });
 
   // 5. Sources list with metadata
+  // The website writes "Name: detail" where the catalogue uses a spaced em dash.
+  const noDash = (text) => text.replaceAll(" — ", ": ");
   const sources = SOURCES.map((src) => {
     const ops = sourceOperations.get(src.id) || [];
     const meta = SOURCE_META[src.id] || {
@@ -576,12 +578,12 @@ async function main() {
     return {
       id: src.id,
       group: src.group,
-      name: src.name,
+      name: noDash(src.name),
       requiresAuth: Boolean(src.requiresAuth),
       portalUrl: meta.portalUrl,
       apiUrl: meta.apiUrl,
       protocol: meta.protocol,
-      notes: meta.notes,
+      notes: noDash(meta.notes),
       primarySearch,
       primaryGet,
       operations: ops,

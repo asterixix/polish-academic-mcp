@@ -1,7 +1,12 @@
+# Pages are served straight from assets, without the Worker, so security headers live here too.
 /*
   ! Cache-Control
   Cache-Control: no-cache
   Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 /assets/*
   ! Cache-Control
