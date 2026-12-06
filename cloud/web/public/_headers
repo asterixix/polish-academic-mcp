@@ -1,6 +1,7 @@
 /*
   ! Cache-Control
   Cache-Control: no-cache
+  Strict-Transport-Security: max-age=31536000
 
 /assets/*
   ! Cache-Control

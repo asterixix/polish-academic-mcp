@@ -502,6 +502,35 @@ test("OAuth replaces stale metadata for an existing verified client", async (t) 
   }]);
 });
 
+test("/mcp odrzuca zbyt dużą paczkę JSON-RPC, a odpowiedzi Workera mają HSTS", async () => {
+  const { sha256Base64Url } = await import("../cloud/src/crypto-util.js");
+  const { default: worker } = await import("../cloud/src/index.js");
+  const { db, env, origin } = await quotaTestEnv();
+  const token = "batch-test-token";
+  db.users.push({ id: "batch-user" });
+  db.oauth_tokens.push({
+    token_hash: await sha256Base64Url(token),
+    user_id: "batch-user",
+    expires_at: new Date(Date.now() + 60_000).toISOString(),
+  });
+  const post = (size: number) =>
+    worker.fetch(
+      new Request(`${origin}/mcp`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify(Array.from({ length: size }, (_, id) => ({ jsonrpc: "2.0", id, method: "ping" }))),
+      }),
+      env,
+      {} as ExecutionContext,
+    );
+  const accepted = await post(100);
+  assert.equal(accepted.status, 200);
+  assert.equal((await accepted.json()).length, 100);
+  const rejected = await post(101);
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.headers.get("strict-transport-security"), "max-age=31536000");
+});
+
 test("Worker serves JavaScript assets and returns a non-cacheable 404 for an old chunk", async () => {
   const { default: worker } = await import("../cloud/src/index.js");
   const { env, origin } = await quotaTestEnv();

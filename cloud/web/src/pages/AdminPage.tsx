@@ -11,7 +11,7 @@ import {
   type PublicUser,
 } from "@/lib/api";
 import { motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 type Tab = "health" | "users" | "events" | "activity" | "mcpAnalytics";
@@ -31,7 +31,10 @@ export function AdminPage() {
   const [activityQ, setActivityQ] = useState("");
   const [msg, setMsg] = useState("");
 
+  const latestLoad = useRef(0);
+
   const load = useCallback(async () => {
+    const loadId = ++latestLoad.current;
     setError("");
     const me = await fetchMe();
     setUser(me);
@@ -39,14 +42,17 @@ export function AdminPage() {
     try {
       if (tab === "mcpAnalytics") {
         setAnalytics(null);
-        setAnalytics(await adminMcpAnalytics(analyticsRange));
+        const summary = await adminMcpAnalytics(analyticsRange);
+        // A slower response for a previously selected range must not overwrite the current one.
+        if (loadId !== latestLoad.current) return;
+        setAnalytics(summary);
       }
       if (tab === "health") setHealth(await adminHealth());
       if (tab === "users") setUsers(await adminListUsers());
       if (tab === "events") setEvents(await adminListEvents());
       if (tab === "activity") setActivity(await adminListActivity({ q: activityQ || undefined }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (loadId === latestLoad.current) setError(err instanceof Error ? err.message : String(err));
     }
   }, [tab, activityQ, analyticsRange]);
 

@@ -658,7 +658,7 @@ export function registerRouterTools(
           'Nazwa konkretnej operacji natywnej z katalogu (np. "ludzie_semantic_search", "bdl_get_data_by_variable", "imgw_warnings", "wolnelektury_list_taxonomy").',
         ),
       filters: z
-        .record(z.unknown())
+        .record(z.string(), z.unknown())
         .optional()
         .describe(
           "Dodatkowe parametry i kryteria przekazywane bezpośrednio do operacji lub baz docelowych (np. rok, strona, autor, typ dokumentu).",
@@ -905,7 +905,7 @@ export function registerRouterTools(
           'Nazwa konkretnej operacji pobrania rekordu (np. "wolnelektury_get_collection", "nac_get_page", "bdl_get_data_by_unit"). Jeśli pominięta, wybierana jest domyślna operacja szczegółów dla danego źródła.',
         ),
       params: z
-        .record(z.unknown())
+        .record(z.string(), z.unknown())
         .optional()
         .describe(
           "Dodatkowe parametry przekazywane do operacji szczegółów (np. format prezentacji, numer zestawu, język).",

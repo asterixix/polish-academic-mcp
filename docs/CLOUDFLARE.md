@@ -34,6 +34,8 @@ npm exec --prefix cloud -- wrangler deploy --config cloud/wrangler.jsonc --dry-r
 
 Na koncie Cloudflare powiązanym z pamcp.pl sprawdź nazwę Workera i przypięte zasoby D1 oraz KV w [konfiguracji](../cloud/wrangler.jsonc). Przy aktualizacji istniejącej instalacji wykorzystaj te zasoby. Sprawdź listę oczekujących migracji za pomocą **wrangler d1 migrations list polish-academic-mcp --remote** uruchomionego z katalogu **cloud**. Zastosuj wyłącznie oczekujące migracje przed wdrożeniem.
 
+W strefie domeny włącz **SSL/TLS → Edge Certificates → Always Use HTTPS**. Worker i pliki statyczne wysyłają nagłówek HSTS, a przekierowanie z HTTP wykonuje Cloudflare.
+
 Ustaw **SESSION_SECRET** i skonfiguruj wymagane integracje logowania. Jeżeli potrzebne jest konto recenzenckie, użyj sekretów **REVIEWER_DEMO_EMAIL** i **REVIEWER_DEMO_PASSWORD**. Po wydaniu uruchom test po zalogowaniu w każdym kliencie. Sprawdź discovery OAuth, rejestrację DCR, ekran zgody, autoryzowane **tools/list** i wywołania wszystkich trzech narzędzi. Sprawdź też wygasły token, odmowę zgody oraz sytuację, w której baza źródłowa jest niedostępna. Zmierz czasy identycznych zapytań przed i po rozgrzaniu pamięci podręcznej Workera.
 
 ### Podgląd zmian na Cloudflare
