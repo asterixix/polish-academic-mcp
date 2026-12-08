@@ -203,14 +203,14 @@ test("search nie czeka na spóźnione źródło i podaje wywołanie do ponowieni
   await router.connect(serverTransport);
   await routerClient.connect(clientTransport);
 
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const pending = routerClient.callTool({
+  // Skraca termin 8 s. t.mock.timers ma inny podpis w Node 18 niż w 20+.
+  const realSetTimeout = globalThis.setTimeout;
+  t.mock.method(globalThis, "setTimeout", (fn: () => void, ms?: number) =>
+    realSetTimeout(fn, ms === 8_000 ? 200 : ms));
+  const result = await routerClient.callTool({
     name: "search",
     arguments: { query: "Kopernik", sources: ["katalog_bn", "isap"] },
   });
-  for (let turn = 0; turn < 5; turn++) await new Promise((done) => setImmediate(done));
-  t.mock.timers.tick(8_000);
-  const result = await pending;
   const text = (result.content as Array<{ text: string }>)[0].text;
 
   assert.match(text, /Bez odpowiedzi w 8 s: katalog_bn\./);
