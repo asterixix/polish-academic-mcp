@@ -438,7 +438,7 @@ Następnie w Open WebUI: Settings → Tools → „+” → `http://localhost:80
 
 Te aplikacje w przeglądarce łączą się tylko ze zdalnymi serwerami MCP przez HTTPS (OAuth 2.1 + PKCE). Zdalny serwer projektu działa pod adresem [https://pamcp.pl](https://pamcp.pl):
 
-- **Zdalny adres MCP** to `https://pamcp.pl/mcp`. Router udostępnia trzy narzędzia obejmujące 89 baz. Pełny zestaw 197 operacji jest dostępny lokalnie w trybie `granular`.
+- **Zdalny adres MCP** to `https://pamcp.pl/mcp`. Router udostępnia trzy narzędzia obejmujące 88 baz. Pełny zestaw 197 operacji jest dostępny lokalnie w trybie `granular`.
 - **Dokumentacja konektora i przykładowe prompty:** [https://pamcp.pl/connectors](https://pamcp.pl/connectors)
 - **Polityka prywatności:** [https://pamcp.pl/privacy](https://pamcp.pl/privacy)
 - **Kod źródłowy:** [https://github.com/asterixix/polish-academic-mcp](https://github.com/asterixix/polish-academic-mcp)

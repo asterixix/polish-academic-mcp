@@ -107,7 +107,8 @@ export const SOURCES = [
   { id: "ank", group: "kultura", name: "Archiwum Narodowe w Krakowie — Zbiory online" },
   { id: "karta", group: "kultura", name: "Biblioteka Cyfrowa Ośrodka KARTA" },
   { id: "gwa", group: "kultura", name: "Genealogia w Archiwach" },
-  { id: "plock_genea", group: "kultura", name: "AP Płock — Baza GENEA" },
+  // Arkusz GENEA ma po rozpakowaniu 75 MB; w Workerze (128 MB) przekracza limit pamięci.
+  { id: "plock_genea", group: "kultura", name: "AP Płock — Baza GENEA", localOnly: true },
   { id: "ekartoteka", group: "kultura", name: "e-kartoteka — Kartoteka ewidencji ludności Poznania" },
   { id: "archiwum_powstania", group: "kultura", name: "Archiwum Powstania Wielkopolskiego" },
   { id: "warszawa_ap", group: "kultura", name: "AP Warszawa — Ekshumacje, RHA, Grodzisk, Łowicz, Pułtusk" },

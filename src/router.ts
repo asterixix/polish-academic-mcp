@@ -638,6 +638,8 @@ function fairShares(lengths: number[], total: number): number[] {
 
 // Pojedyncze źródło ma pełne 30 s z cachedFetch; przy wielu najwolniejsze nie wstrzymuje reszty.
 const FANOUT_DEADLINE_MS = 8_000;
+// Worker czeka na nagłówki najwyżej 6 zapytań naraz, więc przy większej liczbie źródeł część stoi w kolejce.
+const LARGE_FANOUT_DEADLINE_MS = 15_000;
 
 /** Wynik pracy albo null po terminie. Praca biegnie dalej, więc jej odpowiedź trafia do cache. */
 function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | null> {
@@ -1041,11 +1043,12 @@ export function registerRouterTools(
           candidates: result.isError ? [] : extractDeepenCandidates(tool.sourceId, rawText),
         };
       };
+      const deadlineMs = targetTools.length > 6 ? LARGE_FANOUT_DEADLINE_MS : FANOUT_DEADLINE_MS;
       const settled = await Promise.allSettled(
         targetTools.map(async (tool) => {
           const work = run(tool);
           if (targetTools.length === 1) return work;
-          const result = await withDeadline(work, FANOUT_DEADLINE_MS);
+          const result = await withDeadline(work, deadlineMs);
           // Bez tego Worker przerywa spóźnione zapytanie po wysłaniu odpowiedzi i ponowienie pyta od nowa.
           if (result === null) defer?.(work);
           return result;
@@ -1082,7 +1085,7 @@ export function registerRouterTools(
       });
       // Ponowienie po jednym źródle, bo dwa naraz znów dostałyby krótki termin.
       const lateNote = late.length
-        ? `Bez odpowiedzi w ${FANOUT_DEADLINE_MS / 1000} s: ${late.join(", ")}. Ponów po jednym źródle na wywołanie (wtedy limit to 30 s), np. search ${JSON.stringify({ query, sources: [late[0]], filters })}.`
+        ? `Bez odpowiedzi w ${deadlineMs / 1000} s: ${late.join(", ")}. Ponów po jednym źródle na wywołanie (wtedy limit to 30 s), np. search ${JSON.stringify({ query, sources: [late[0]], filters })}.`
         : "";
       const notes = [skipped, lateNote].filter(Boolean).join("\n");
       // 160 znaków na źródło to nagłówek i wskazówka o przycięciu.
