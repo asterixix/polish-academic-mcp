@@ -7,8 +7,8 @@ import { extractCompactHtml } from "../extract.js";
 const API_BASE = "https://polskabibliotekamuzyczna.pl";
 const CACHE_TTL = 86_400;
 const HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  // Serwis odrzuca (HTTP 455) udawaną przeglądarkę, więc przedstawiamy się wprost.
+  "User-Agent": "Mozilla/5.0 (compatible; PolishAcademicMCP/1.0)",
   Accept: "application/json, text/html, */*;q=0.8",
 };
 

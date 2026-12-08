@@ -1,24 +1,80 @@
 {
   "schema": "polish_academic_mcp_changelog_v1",
-  "generated_at": "2026-10-18T13:38:48.102Z",
+  "generated_at": "2026-12-08T17:54:23.547Z",
   "repository": "https://github.com/asterixix/polish-academic-mcp",
-  "package_version": "1.3.3",
-  "cloud_version": "1.3.3",
+  "package_version": "1.5.0",
+  "cloud_version": "1.5.0",
   "latest_commit": {
-    "sha": "c5bb319",
-    "sha_full": "c5bb319e8240a57c7c9078ccb25fc0afb8ecb3bd",
-    "date": "2026-10-18T13:34:31Z",
-    "message": "feat(cloud): reset limitów (AI niedziela 17:00, MCP koniec miesiąca 17:00 Warszawa), domyślne kategorie i limit wyników, ostrzeżenia o zużyciu",
-    "url": "https://github.com/asterixix/polish-academic-mcp/commit/c5bb319e8240a57c7c9078ccb25fc0afb8ecb3bd"
+    "sha": "3b05357",
+    "sha_full": "3b05357a861e90393f6fd23c0081c617f1503ba8",
+    "date": "2026-12-06T23:18:47Z",
+    "message": "Przebuduj stronę pamcp.pl na Astro i shadcn/ui oraz zamknij otwarte przekierowanie (#15)",
+    "url": "https://github.com/asterixix/polish-academic-mcp/commit/3b05357a861e90393f6fd23c0081c617f1503ba8"
   },
   "github": {
-    "pushed_at": "2026-10-18T13:34:37Z",
-    "updated_at": "2026-10-18T13:34:40Z",
-    "description": "Polskie bazy wiedzy (od naukowych po dane statystyczne, prawne, meteorologiczne, normy oraz kulturowe) w postaci serwera MCP dla narzędzi AI oraz agentów.",
+    "pushed_at": "2026-12-06T23:18:47Z",
+    "updated_at": "2026-12-08T17:50:28Z",
+    "description": "Serwer MCP: asystent AI przeszukuje bazy naukowe, prawne, statystyczne i kulturowe, głównie polskie. Tylko odczyt. Lokalnie (npx, 94 bazy) albo zdalnie (pamcp.pl/mcp).",
     "default_branch": "main"
   },
   "source": "github_api+local_build",
   "commits": [
+    {
+      "sha": "3b05357",
+      "sha_full": "3b05357a861e90393f6fd23c0081c617f1503ba8",
+      "date": "2026-12-06T23:18:47Z",
+      "message": "Przebuduj stronę pamcp.pl na Astro i shadcn/ui oraz zamknij otwarte przekierowanie (#15)",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/3b05357a861e90393f6fd23c0081c617f1503ba8"
+    },
+    {
+      "sha": "51041c3",
+      "sha_full": "51041c31ea650b084f0faedb6b46edfe23c51633",
+      "date": "2026-12-06T23:12:37Z",
+      "message": "Wydanie 1.4.1: bezpieczeństwo pakietu npm i poprawki po przeglądzie (#14)",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/51041c31ea650b084f0faedb6b46edfe23c51633"
+    },
+    {
+      "sha": "87a7fe6",
+      "sha_full": "87a7fe69395ccd1a84b758946ef1c807546e6b7b",
+      "date": "2026-12-05T16:19:04Z",
+      "message": "Przywróć dokumentację po zmianie wersji aplikacji (#12)",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/87a7fe69395ccd1a84b758946ef1c807546e6b7b"
+    },
+    {
+      "sha": "ac5da1b",
+      "sha_full": "ac5da1bb67efc047cbaa9f8f4d40aa550dda5cfd",
+      "date": "2026-12-05T16:02:37Z",
+      "message": "Napraw rejestrację klientów OAuth i odczyt skanów archiwalnych (#11)",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/ac5da1bb67efc047cbaa9f8f4d40aa550dda5cfd"
+    },
+    {
+      "sha": "11ed345",
+      "sha_full": "11ed34546440e909d42de13baee29150c33eaaec",
+      "date": "2026-12-05T15:43:38Z",
+      "message": "Zabezpiecz Polish Academic MCP i przygotuj publikację (#10)",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/11ed34546440e909d42de13baee29150c33eaaec"
+    },
+    {
+      "sha": "0af0b96",
+      "sha_full": "0af0b964d1f98fcf47e019bc07d354150d916fc2",
+      "date": "2026-12-04T10:09:20Z",
+      "message": "feat(cloud): add admin-only MCP analytics backed by D1",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/0af0b964d1f98fcf47e019bc07d354150d916fc2"
+    },
+    {
+      "sha": "8401299",
+      "sha_full": "8401299f7787ad51791419d7e20da397f12e4487",
+      "date": "2026-11-08T23:00:24Z",
+      "message": "feat: wersja 1.4.0 – 11 nowych baz, usunięcie czatu AI ze strony",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/8401299f7787ad51791419d7e20da397f12e4487"
+    },
+    {
+      "sha": "89ebeaa",
+      "sha_full": "89ebeaa3ea13b7034b5c5ff47a880351b80b321d",
+      "date": "2026-10-18T13:40:46Z",
+      "message": "Pokaż limity wyszukiwań AI i MCP w czacie",
+      "url": "https://github.com/asterixix/polish-academic-mcp/commit/89ebeaa3ea13b7034b5c5ff47a880351b80b321d"
+    },
     {
       "sha": "c5bb319",
       "sha_full": "c5bb319e8240a57c7c9078ccb25fc0afb8ecb3bd",
@@ -242,62 +298,6 @@
       "date": "2026-07-21T22:00:01Z",
       "message": "Merge pull request #6 from asterixix/refactor/npm-only-local-mcp",
       "url": "https://github.com/asterixix/polish-academic-mcp/commit/4b08981ad96a27c472794beceb6a1f20bfdf811f"
-    },
-    {
-      "sha": "c7f307f",
-      "sha_full": "c7f307f2f4486eb5cb43365224f4b31f76b135d1",
-      "date": "2026-07-21T21:55:52Z",
-      "message": "chore(release): v1.1.0",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/c7f307f2f4486eb5cb43365224f4b31f76b135d1"
-    },
-    {
-      "sha": "eb7dee9",
-      "sha_full": "eb7dee9a5766b627ceb5928f6e9ea82c9d5c24c6",
-      "date": "2026-04-17T21:23:01Z",
-      "message": "docs: update README with client configuration instructions for MCP",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/eb7dee9a5766b627ceb5928f6e9ea82c9d5c24c6"
-    },
-    {
-      "sha": "1819519",
-      "sha_full": "18195196f5350690eabc32800dc32dec3f051ec8",
-      "date": "2026-04-17T06:04:03Z",
-      "message": "Update descriptions for AMU and UAFM search functions",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/18195196f5350690eabc32800dc32dec3f051ec8"
-    },
-    {
-      "sha": "4ee7930",
-      "sha_full": "4ee793081c3c676773b3bf19f726614a4ad02cd8",
-      "date": "2026-04-13T00:43:52Z",
-      "message": "chore(release): v1.0.2",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/4ee793081c3c676773b3bf19f726614a4ad02cd8"
-    },
-    {
-      "sha": "f796b10",
-      "sha_full": "f796b10d6ac14a60cc7028fc9bd55700feda903d",
-      "date": "2026-04-13T00:29:47Z",
-      "message": "chore(release): v1.0.1",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/f796b10d6ac14a60cc7028fc9bd55700feda903d"
-    },
-    {
-      "sha": "40bc33e",
-      "sha_full": "40bc33e77d76065a845ecbea9380b24106041ee0",
-      "date": "2026-04-11T11:19:08Z",
-      "message": "refactor: improve regex matching and entity decoding in tools",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/40bc33e77d76065a845ecbea9380b24106041ee0"
-    },
-    {
-      "sha": "d620dbf",
-      "sha_full": "d620dbf7acc722d0a8a32e614ff78c2a9e0272f6",
-      "date": "2026-04-11T11:09:13Z",
-      "message": "Merge origin/main into main: resolve release bundle deletion",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/d620dbf7acc722d0a8a32e614ff78c2a9e0272f6"
-    },
-    {
-      "sha": "781d667",
-      "sha_full": "781d667943f19752a5240be889ef5af75210f920",
-      "date": "2026-04-11T11:08:36Z",
-      "message": "chore(release): v1.0.1",
-      "url": "https://github.com/asterixix/polish-academic-mcp/commit/781d667943f19752a5240be889ef5af75210f920"
     }
   ]
 }

@@ -1,0 +1,186 @@
+[
+  {
+    "id": "nbp-frank",
+    "question": "Jaki był średni kurs franka szwajcarskiego w tabeli A NBP z 13 marca 2024 r.?",
+    "answer": ["\\b4[.,]4686\\b"],
+    "sources": ["nbp"],
+    "reference": { "name": "search", "arguments": { "operation": "nbp_get_rates", "filters": { "id": "CHF", "date": "2024-03-13" } } }
+  },
+  {
+    "id": "krs-nip",
+    "question": "Jaki NIP ma organizacja o numerze KRS 0000030897?",
+    "answer": ["521[- ]?300[- ]?37[- ]?00"],
+    "sources": ["krs"],
+    "reference": { "name": "search", "arguments": { "operation": "krs_get_organization", "filters": { "id": "0000030897" } } }
+  },
+  {
+    "id": "isap-mandat",
+    "question": "Czyjego mandatu senatora dotyczy postanowienie ogłoszone w Monitorze Polskim z 2019 r. pod pozycją 500?",
+    "answer": ["Bielan"],
+    "sources": ["isap"],
+    "reference": { "name": "get_record", "arguments": { "id": "isap:MP/2019/500" } }
+  },
+  {
+    "id": "dzienniki-uzdrowiskowa",
+    "question": "Podaj numer uchwały Rady Miejskiej w Iwoniczu-Zdroju z października 2023 r. w sprawie opłaty uzdrowiskowej, ogłoszonej w dzienniku urzędowym województwa podkarpackiego.",
+    "answer": ["LXVII[/.]422[/.]2023"],
+    "sources": ["dzienniki"],
+    "reference": { "name": "search", "arguments": { "operation": "dzienniki_search", "filters": { "query": "opłaty uzdrowiskowej", "wojewodztwo": "PK", "year": 2023, "limit": 3 } } }
+  },
+  {
+    "id": "mnk-gronostaj",
+    "question": "Jaki numer inwentarzowy ma w Muzeum Narodowym w Krakowie mezzotinta Franciszka Siedleckiego „Dama z Gronostajem” z 1903 r.?",
+    "answer": ["XV-R\\.?-?3722"],
+    "sources": ["mnk"],
+    "reference": { "name": "search", "arguments": { "query": "Dama z gronostajem", "sources": ["mnk"], "limit_per_source": 3 } }
+  },
+  {
+    "id": "mnw-grunwald",
+    "question": "Kto wykonał rysunek napisu do projektu tablicy na uczczenie pięćsetlecia bitwy pod Grunwaldem, przechowywany w Muzeum Narodowym w Warszawie?",
+    "answer": ["Ruszczyc"],
+    "sources": ["mnw"],
+    "reference": { "name": "search", "arguments": { "query": "tablicy pięćsetlecia bitwy pod Grunwaldem", "sources": ["mnw"], "limit_per_source": 3 } }
+  },
+  {
+    "id": "bez-doi",
+    "question": "Co oznacza skrót DOI?",
+    "answer": ["digital object identifier"],
+    "sources": []
+  },
+  {
+    "id": "nbp-zloto",
+    "question": "Ile kosztował gram złota według NBP 17 lipca 2024 r.?",
+    "answer": ["\\b307([.,]0+)?\\b"],
+    "sources": ["nbp"],
+    "reference": { "name": "search", "arguments": { "operation": "nbp_get_gold", "filters": { "date": "2024-07-17" } } }
+  },
+  {
+    "id": "isap-obwieszczenie",
+    "question": "O utworzeniu jakiego punktu mówi rozporządzenie, którego tekst jednolity ogłoszono w Dz.U. z 2017 r. pod pozycją 1777?",
+    "answer": ["probiercz"],
+    "sources": ["isap"],
+    "reference": { "name": "get_record", "arguments": { "id": "isap:DU/2017/1777" } }
+  },
+  {
+    "id": "dzienniki-suprasl",
+    "question": "Wojewoda Podlaski stwierdził nieważność uchwały nr LII/663/2023 Rady Miejskiej w Supraślu. Podaj numer tego rozstrzygnięcia nadzorczego.",
+    "answer": ["NK-II\\.4131\\.285\\.2023"],
+    "sources": ["dzienniki"],
+    "reference": { "name": "search", "arguments": { "operation": "dzienniki_search", "filters": { "query": "Supraśl", "wojewodztwo": "PL", "year": 2023, "limit": 3 } } }
+  },
+  {
+    "id": "ruj-pszczoly",
+    "question": "W Repozytorium Uniwersytetu Jagiellońskiego jest praca „Pszczoły w mieście” z 2022 r. Podaj jej DOI.",
+    "answer": ["10\\.36921/kos\\.2022_2892"],
+    "sources": ["ruj"],
+    "reference": { "name": "get_record", "arguments": { "id": "ruj:8a8dbdfd-439c-43e1-bb29-64dc0a949546" } }
+  },
+  {
+    "id": "bez-orcid",
+    "question": "Rozwiń skrót ORCID.",
+    "answer": ["open researcher (and|&) contributor"],
+    "sources": []
+  },
+  {
+    "id": "dspace-sojka",
+    "question": "Znajdź w repozytorium Uniwersytetu Rzeszowskiego pracę z 2025 r. o tym, że sójka wybiera zdrowe żołędzie. Kto ją napisał?",
+    "answer": ["Bobiec", "Dzi[ąa][ćc]ko"],
+    "sources": ["dspace"],
+    "reference": { "name": "get_record", "arguments": { "id": "dspace:ur/e2079bd3-ffac-4f1c-9f65-2ab46431c40e" } }
+  },
+  {
+    "id": "bn-bobry",
+    "question": "W jakim czasopiśmie ukazał się artykuł o wielkości szkód wyrządzanych przez bobry na Podkarpaciu w pierwszym dziesięcioleciu XXI wieku? Szukaj w Bibliotece Nauki.",
+    "answer": ["Ekonomia i [ŚS]rodowisko"],
+    "sources": ["bn"],
+    "reference": { "name": "get_record", "arguments": { "id": "bn:1845288" } }
+  },
+  {
+    "id": "ppm-otylosc",
+    "question": "Podaj ISBN publikacji „Otyłość u dzieci. Problem zdrowotny XXI wieku” (Elżbieta Krzesiek, 2018) z Polskiej Platformy Medycznej.",
+    "answer": ["978-?83-?65071-?35-?4"],
+    "sources": ["ppm"],
+    "reference": { "name": "get_record", "arguments": { "id": "ppm:article/UMW505e6de55c1d4f3a8df12fe2d1da5440" } }
+  },
+  {
+    "id": "saos-sygnatura",
+    "question": "Jaką sygnaturę ma orzeczenie o identyfikatorze 123 w bazie SAOS?",
+    "answer": ["I ?ACz ?1237/12"],
+    "sources": ["saos"],
+    "reference": { "name": "get_record", "arguments": { "id": "saos:123" } }
+  },
+  {
+    "id": "bez-poslowie",
+    "question": "Ilu posłów liczy Sejm Rzeczypospolitej Polskiej?",
+    "answer": ["\\b460\\b"],
+    "sources": []
+  },
+  {
+    "id": "rpl-gripex",
+    "question": "Jaki numer pozwolenia ma lek Gripex w Rejestrze Produktów Leczniczych?",
+    "answer": ["\\b0?4382\\b"],
+    "sources": ["rpl"],
+    "reference": { "name": "search", "arguments": { "query": "Gripex", "sources": ["rpl"] } }
+  },
+  {
+    "id": "gdos-biebrza",
+    "question": "Jaki kod (PL.ZIPOP…) ma Biebrzański Park Narodowy w rejestrze form ochrony przyrody GDOŚ?",
+    "answer": ["PL\\.ZIPOP\\.1393\\.PN\\.22"],
+    "sources": ["gdos"],
+    "reference": { "name": "search", "arguments": { "query": "Biebrzański", "sources": ["gdos"] } }
+  },
+  {
+    "id": "katalog-nalkowski",
+    "question": "Jaki identyfikator ma hasło „Nałkowski, Wacław” w kartotece wzorcowej Biblioteki Narodowej?",
+    "answer": ["\\b1181360\\b"],
+    "sources": ["katalog_bn"],
+    "reference": { "name": "search", "arguments": { "operation": "katalog_bn_authorities", "filters": { "name": "Nałkowski, Wacław" } } }
+  },
+  {
+    "id": "katalog-czerska",
+    "question": "Podaj rok urodzenia i rok śmierci osoby „Czerska, Danuta” według kartoteki wzorcowej Biblioteki Narodowej.",
+    "answer": ["\\b1933\\b", "\\b2005\\b"],
+    "sources": ["katalog_bn"],
+    "reference": { "name": "search", "arguments": { "operation": "katalog_bn_authorities", "filters": { "name": "Czerska, Danuta" } } }
+  },
+  {
+    "id": "bez-oai",
+    "question": "Do czego służy OAI-PMH? Zacznij od rozwinięcia skrótu po angielsku.",
+    "answer": ["protocol for metadata harvesting"],
+    "sources": []
+  },
+  {
+    "id": "sejm-glosowanie",
+    "question": "W głosowaniu nr 7 na 19. posiedzeniu Sejmu X kadencji ilu posłów głosowało za, a ilu przeciw?",
+    "answer": ["\\b115\\b", "\\b237\\b"],
+    "sources": ["sejm"],
+    "reference": { "name": "get_record", "arguments": { "id": "sejm:glosowanie/19/7" } }
+  },
+  {
+    "id": "dane-2988",
+    "question": "Z jakiego serwisu pochodzi (jest importowany) zbiór danych nr 2988 na dane.gov.pl?",
+    "answer": ["Gdyni"],
+    "sources": ["dane"],
+    "reference": { "name": "get_record", "arguments": { "id": "dane:2988" } }
+  },
+  {
+    "id": "gios-stacja",
+    "question": "Jaki identyfikator ma stacja pomiarowa GIOŚ w Krakowie przy Alei Krasińskiego?",
+    "answer": ["\\b400\\b"],
+    "sources": ["gios"],
+    "reference": { "name": "search", "arguments": { "query": "Kraków", "sources": ["gios"] } }
+  },
+  {
+    "id": "polon-biebrza",
+    "question": "W jakim czasopiśmie ukazał się artykuł „Ocena stężeń związków azotu i fosforu w wodach środkowego basenu rzeki Biebrza” (2018)?",
+    "answer": ["Ecological Engineering (and|&) Environmental Technology|In[żz]ynieria Ekologiczna"],
+    "sources": ["polon", "bn"],
+    "reference": { "name": "search", "arguments": { "query": "związków azotu i fosforu w wodach rzeki Biebrza", "sources": ["polon"] } }
+  },
+  {
+    "id": "bez-wojewodztwa",
+    "question": "Ile województw ma Polska po reformie administracyjnej z 1999 roku?",
+    "answer": ["\\b16\\b|szesna[śs]cie"],
+    "sources": []
+  }
+]

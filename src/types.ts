@@ -13,4 +13,18 @@ export interface Env {
 
   /** CORE API v3 — optional key (higher rate limits). Sent as Authorization: Bearer. */
   CORE_API_KEY?: string;
+
+  /** Europeana Search and Record API. Sent as X-Api-Key. */
+  EUROPEANA_API_KEY?: string;
+
+  /** CEIDG Hurtownia danych token. Sent as Authorization: Bearer. */
+  CEIDG_TOKEN?: string;
+  /** Polish Patent Office API access token from e-Profil. */
+  UPRP_API_KEY?: string;
+  /** RSPO Basic auth credentials. */
+  RSPO_USER?: string;
+  RSPO_PASSWORD?: string;
+
+  /** Worker only: keeps work alive after the response (ctx.waitUntil). */
+  waitUntil?: (task: Promise<unknown>) => void;
 }

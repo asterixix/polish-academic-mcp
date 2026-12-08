@@ -9,6 +9,7 @@ BDL_CLIENT_ID=
 PBN_APP_ID=
 PBN_APP_TOKEN=
 CORE_API_KEY=
+EUROPEANA_API_KEY=
 
 # Admin panel (comma-separated). Do not commit real values.
 ADMIN_UIDS=

@@ -1,10 +1,18 @@
 # Wdrożenie zdalnego serwera MCP
 
-Polish Academic działa na Cloudflare Workers pod adresem https://pamcp.pl/mcp. Łącznik udostępnia trzy narzędzia do odczytu danych z polskich baz i repozytoriów. **list_sources** opisuje źródła, **search** wyszukuje rekordy, a **get_record** pobiera metadane, tekst lub dane tabelaryczne. Rekordy zachowują adresy źródłowe. Pełny tekst można pobierać z obsługiwanych domen, także przez zatwierdzone przekierowania. Parametr **grep** dopasowuje dosłowną frazę bez rozróżniania wielkości liter.
+Polish Academic działa na Cloudflare Workers pod adresem https://pamcp.pl/mcp. Łącznik udostępnia trzy narzędzia do odczytu danych z baz i repozytoriów. `list_sources` opisuje źródła, `search` wyszukuje rekordy, a `get_record` pobiera metadane, tekst lub dane tabelaryczne. Rekordy zachowują adresy źródłowe. Serwer pobiera pełny tekst tylko z obsługiwanych domen, także przez zatwierdzone przekierowania. Parametr `grep` szuka dosłownej frazy bez rozróżniania wielkości liter.
 
 ## Cloudflare
 
-D1 przechowuje konta, autoryzację i limity. KV współdzieli między instancjami Workera wybrane katalogi i zbiory pobierane bez parametrów użytkownika. Pozostałe odpowiedzi korzystają z ograniczonej pamięci procesu. Awaria KV oznacza odczyt z bazy źródłowej. Klucze do PBN i CORE pozostają w sekretach Workera.
+D1 przechowuje konta, autoryzację i limity. Klucze do PBN i CORE są w sekretach Workera.
+
+Odpowiedzi baz źródłowych Worker buforuje w trzech miejscach:
+
+- w KV: wybrane katalogi i zbiory pobierane bez parametrów użytkownika, wspólne dla wszystkich instancji,
+- w ograniczonej pamięci procesu: pozostałe odpowiedzi,
+- w Cache API: te same odpowiedzi, wspólne dla instancji w jednym centrum danych (czas życia jak w adapterze, adres wpisu to skrót klucza i wersja serwera).
+
+Błąd 404 Worker pamięta przez 5 minut. Publiczny router MCP powstaje raz na instancję. Gdy KV albo Cache API zawiedzie, Worker czyta z bazy źródłowej.
 
 | Adres | Zastosowanie |
 | --- | --- |
@@ -19,7 +27,7 @@ D1 przechowuje konta, autoryzację i limity. KV współdzieli między instancjam
 
 ### Weryfikacja przed wydaniem
 
-Strona w [cloud/web](../cloud/web/README.md) buduje się w Astro i wymaga Node 22.23.4 lub nowszego; pliki **.node-version** wskazują wersję 24. Uruchom w katalogu głównym repozytorium:
+Strona w [cloud/web](../cloud/web/README.md) buduje się w Astro i wymaga Node 22.23.4 lub nowszego. Pliki `.node-version` wskazują wersję 24. Uruchom w katalogu głównym repozytorium:
 
 ```sh
 npm ci
@@ -32,15 +40,30 @@ npm run build --prefix cloud/web
 npm exec --prefix cloud -- wrangler deploy --config cloud/wrangler.jsonc --dry-run
 ```
 
-Na koncie Cloudflare powiązanym z pamcp.pl sprawdź nazwę Workera i przypięte zasoby D1 oraz KV w [konfiguracji](../cloud/wrangler.jsonc). Przy aktualizacji istniejącej instalacji wykorzystaj te zasoby. Sprawdź listę oczekujących migracji za pomocą **wrangler d1 migrations list polish-academic-mcp --remote** uruchomionego z katalogu **cloud**. Zastosuj wyłącznie oczekujące migracje przed wdrożeniem.
+Przed wdrożeniem na koncie Cloudflare powiązanym z pamcp.pl:
 
-W strefie domeny włącz **SSL/TLS → Edge Certificates → Always Use HTTPS**. Worker i pliki statyczne wysyłają nagłówek HSTS, a przekierowanie z HTTP wykonuje Cloudflare.
+1. Sprawdź nazwę Workera i przypięte zasoby D1 oraz KV w [konfiguracji](../cloud/wrangler.jsonc). Przy aktualizacji istniejącej instalacji użyj tych samych zasobów.
+2. W katalogu `cloud` wyświetl oczekujące migracje: `wrangler d1 migrations list polish-academic-mcp --remote`.
+3. Zastosuj tylko oczekujące migracje.
+4. W strefie domeny włącz **SSL/TLS → Edge Certificates → Always Use HTTPS**. Worker i pliki statyczne wysyłają nagłówek HSTS, a przekierowanie z HTTP wykonuje Cloudflare.
+5. Ustaw sekret `SESSION_SECRET` i skonfiguruj wymagane integracje logowania.
+6. Dla narzędzi `europeana_*` ustaw sekret `EUROPEANA_API_KEY` (dla usługi publicznej klucz projektowy).
+7. Jeśli potrzebujesz konta recenzenckiego, ustaw sekrety `REVIEWER_DEMO_EMAIL` i `REVIEWER_DEMO_PASSWORD`.
 
-Ustaw **SESSION_SECRET** i skonfiguruj wymagane integracje logowania. Jeżeli potrzebne jest konto recenzenckie, użyj sekretów **REVIEWER_DEMO_EMAIL** i **REVIEWER_DEMO_PASSWORD**. Po wydaniu uruchom test po zalogowaniu w każdym kliencie. Sprawdź discovery OAuth, rejestrację DCR, ekran zgody, autoryzowane **tools/list** i wywołania wszystkich trzech narzędzi. Sprawdź też wygasły token, odmowę zgody oraz sytuację, w której baza źródłowa jest niedostępna. Zmierz czasy identycznych zapytań przed i po rozgrzaniu pamięci podręcznej Workera.
+Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp` i `rspo`) nie działają w Workerze.
+
+Po wydaniu przetestuj w każdym kliencie, po zalogowaniu:
+
+- discovery OAuth, rejestrację DCR i ekran zgody,
+- autoryzowane `tools/list` i wywołania wszystkich trzech narzędzi,
+- wygasły token i odmowę zgody,
+- niedostępną bazę źródłową.
+
+Zmierz też czasy identycznych zapytań przed rozgrzaniem pamięci podręcznej Workera i po nim.
 
 ### Podgląd zmian na Cloudflare
 
-Osobna konfiguracja Previews korzysta z bazy D1 **polish-academic-mcp-preview** i przestrzeni KV **CACHE_KV_preview**. Adres OAuth wynika z hosta podglądu. Polecenie podglądu generuje klucz sesji dla bieżącego wydania i pomija ustawienia bazowe Previews. Kolejne wydanie podglądu wymaga ponownego zalogowania.
+Osobna konfiguracja Previews korzysta z bazy D1 `polish-academic-mcp-preview` i przestrzeni KV `CACHE_KV_preview`. Adres OAuth wynika z hosta podglądu. Polecenie podglądu generuje klucz sesji dla bieżącego wydania i pomija ustawienia bazowe Previews. Kolejne wydanie podglądu wymaga ponownego zalogowania.
 
 W Cloudflare Workers Builds ustaw polecenie budowy `npm ci --prefix cloud && npm run build:web --prefix cloud`. Dla gałęzi podglądu użyj `npm run db:migrate:preview --prefix cloud && npm run preview --prefix cloud`. Migracje wskazują bazę podglądową przez `--preview`.
 
@@ -55,10 +78,10 @@ Search Polish academic publications, legislation, public statistics and digital 
 
 ### ChatGPT
 
-[Źródło pakietu](../plugins/openai-polish-academic/) zawiera manifest, konfigurację OAuth DCR, ikonę oraz pięć przypadków pozytywnych i trzy negatywne. Spakuj zawartość katalogu tak, aby pliki **plugin.json** i **mcp.json** znajdowały się w katalogu głównym ZIP. Dla istniejącej pozycji użyj jej projektu w portalu OpenAI. Przed wysłaniem potwierdź wersję i dane zweryfikowanego wydawcy.
+[Źródło pakietu](../plugins/openai-polish-academic/) zawiera manifest, konfigurację OAuth DCR, ikonę oraz pięć przypadków pozytywnych i trzy negatywne. Spakuj zawartość katalogu tak, aby pliki `plugin.json` i `mcp.json` znajdowały się w katalogu głównym ZIP. Dla istniejącej pozycji użyj jej projektu w portalu OpenAI. Przed wysłaniem potwierdź wersję i dane zweryfikowanego wydawcy.
 
 1. Wgraj ZIP w trybie **With MCP** i otwórz konfigurację serwera.
-2. Jeśli portal wymaga weryfikacji domeny, ustaw podany ciąg jako **OPENAI_APPS_CHALLENGE** w Workerze. Endpoint **/.well-known/openai-apps-challenge** zwraca token jako tekst. Sprawdź, czy pod tą ścieżką nie działa aktywna weryfikacja innej integracji.
+2. Jeśli portal wymaga weryfikacji domeny, ustaw podany ciąg jako `OPENAI_APPS_CHALLENGE` w Workerze. Endpoint `/.well-known/openai-apps-challenge` zwraca token jako tekst. Sprawdź, czy pod tą ścieżką nie działa aktywna weryfikacja innej integracji.
 3. Połącz serwer i przejdź skan narzędzi. Dodaj prywatne dane do logowania dla recenzenta.
 4. Uruchom osiem scenariuszy z manifestu na koncie recenzenckim. Nagraj przegląd działania, podaj dostępny link do nagrania i wybierz kraje publikacji. Atestacje składa właściciel zgłoszenia.
 
@@ -91,5 +114,45 @@ być oznaczone inną wersją niż wersja protokołu aplikacji. Ustawienie
 Cron Workera usuwa starsze rekordy raz dziennie.
 
 Zapisy obejmują nazwę znanego narzędzia, rodzinę i wersję klienta, czas, status,
-rozmiar odpowiedzi i pseudonim sesji. Zdarzenia pomijają treść zapytań i odpowiedzi.
+rozmiar odpowiedzi, pseudonim sesji oraz identyfikatory baz, których dotyczyło wywołanie,
+z informacją, czy odpowiedziały. Zdarzenia pomijają treść zapytań i odpowiedzi.
 Ścieżka `/api/admin/mcp-analytics` korzysta z istniejącej autoryzacji administratora.
+
+Ta sama karta pokazuje dane Cloudflare GraphQL Analytics API: żądania, błędy,
+podżądania, CPU i pamięć Workera w czasie, statusy wywołań, zapytania D1 i operacje KV.
+Ustaw sekrety `CF_ACCOUNT_ID` i `CF_API_TOKEN` (token z uprawnieniem
+**Account Analytics: Read**). Identyfikatory bazy D1 i przestrzeni KV są w `vars`
+w `wrangler.jsonc` (`CF_D1_DATABASE_ID`, `CF_KV_NAMESPACE_ID`). Cloudflare trzyma te dane
+31 dni.
+
+## Błędy i śledzenie
+
+Każde wywołanie narzędzia trafia do `activity_logs` z czasem trwania i `trace_id`, czyli
+Cloudflare Ray ID (`cf-ray`). Ten sam identyfikator wraca w nagłówku `x-trace-id` odpowiedzi
+`/mcp` i w treści błędu, a w Workers Logs (`wrangler tail` albo Observability w panelu) jest
+przy nim pełny stos. Wyjątki są logowane jako JSON ze zdarzeniami `mcp_exception`,
+`tool_exception`, `worker_exception` i `cron_exception`.
+
+Przy błędzie, pustym albo częściowym wyniku log zawiera też argumenty, treść błędu i błędy
+poszczególnych źródeł z wyszukiwania (`source_errors`) po redakcji e-maili i tokenów.
+Wyjątek w jednej wiadomości JSON-RPC daje klientowi błąd `-32603` z identyfikatorem śladu,
+a pozostałe wiadomości z paczki dostają zwykłe odpowiedzi. Nieobsłużony wyjątek Workera
+i błąd crona zapisują zdarzenie z ID śladu i stosem w karcie **Zdarzenia**.
+
+Karta **Aktywność** w `/admin` filtruje po statusie, grupuje najczęstsze błędy z 7 dni
+i ma przycisk **Kopiuj dla agenta AI**. Kopiuje on wpisy jako JSON z krótką instrukcją,
+gdzie szukać kodu, do wklejenia agentowi, który ma naprawić błąd.
+
+## Dostępność źródeł
+
+Drugi cron (`7 */2 * * *`) co 2 godziny wysyła do każdej bazy dostępnej w chmurze jedno
+zapytanie kontrolne z pominięciem cache: pierwszy krok jej scenariusza z
+`scripts/scenario-catalogue.ts`. Wynik trafia do tabeli D1 `source_checks` (migracja
+`0008`, retencja 30 dni). Karta **Dostępność źródeł** w `/admin` dzieli bazy na działające,
+do obserwacji (pusta odpowiedź, pojedynczy błąd, brak klucza) i do naprawy (co najmniej
+dwa kolejne błędy). Przycisk **Sprawdź teraz** (`POST /api/admin/source-health`) uruchamia
+sprawdzenie od razu.
+
+Gdy baza zaczyna wymagać naprawy albo wraca do działania, Worker zapisuje zdarzenie
+`source-health` w karcie **Zdarzenia**. Z bindingiem `send_email` o nazwie `EMAIL`
+(zakomentowany w `wrangler.jsonc`) wysyła też e-mail na adresy z `ADMIN_EMAILS`.

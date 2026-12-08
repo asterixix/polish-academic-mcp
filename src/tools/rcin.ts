@@ -15,6 +15,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
+import { isoDate } from "./shared.js";
 
 const OAI_BASE = "https://rcin.org.pl/oai-pmh-repository.xml";
 const CACHE_TTL = 86_400;
@@ -36,12 +37,10 @@ export function registerRcinTools(server: McpServer, env: Env): void {
       "For interactive keyword search on the website, use https://rcin.org.pl/dlibra/ — this tool exposes the OAI API only.",
     ].join(" "),
     {
-      from_date: z
-        .string()
+      from_date: isoDate
         .optional()
         .describe("Earliest datestamp boundary, format YYYY-MM-DD (optional)."),
-      until_date: z
-        .string()
+      until_date: isoDate
         .optional()
         .describe("Latest datestamp boundary, format YYYY-MM-DD (optional)."),
       set: z

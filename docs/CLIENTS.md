@@ -8,7 +8,7 @@
 - Aplikacje okienkowe: [Claude Desktop](#claude-desktop) · [LM Studio](#lm-studio) · [AnythingLLM](#anythingllm-desktop) · [Jan](#jan) · [Perplexity](#perplexity-macos) · [Msty, Cherry Studio i inne](#msty-cherry-studio-i-inne)
 - Edytory: [Cursor](#cursor) · [VS Code](#vs-code-github-copilot) · [Windsurf](#windsurf) · [Cline](#cline) · [Roo Code](#roo-code) · [Continue](#continue) · [Zed](#zed)
 - Terminal: [Claude Code](#claude-code) · [Gemini CLI](#gemini-cli) · [Codex CLI](#openai-codex-cli) · [opencode](#opencode) · [GitHub Copilot CLI](#github-copilot-cli) · [Goose](#goose) · [Hermes Agent](#hermes-agent) · [OpenClaw](#openclaw)
-- Serwery i przeglądarka: [Open WebUI](#open-webui) · [ChatGPT i Claude.ai](#chatgpt-i-claudeai-w-przeglądarce)
+- Serwery i przeglądarka: [Open WebUI](#open-webui) · [ChatGPT, Claude.ai i Perplexity](#chatgpt-claudeai-i-perplexity-w-przeglądarce)
 - [Diagnostyka](#diagnostyka)
 
 ---
@@ -45,13 +45,13 @@ Jako nazwę serwera stosujemy `polish-academic`. Nie dodawaj serwera dwa razy po
 
 Kreator `setup` wykrywa obie sytuacje i zapisuje właściwy wariant.
 
-**Wybór baz.** Przy ograniczonej pojemności klienta ustaw `POLISH_ACADEMIC_SOURCES`, np. `nauka` lub `prawo,dane`, albo dodaj `--mode=router` do argumentów serwera. Grupy obejmują `nauka`, `dane`, `prawo`, `normy` i `kultura`. Pełną listę wypisuje `npx -y polish-academic-mcp --list-sources`.
+**Tryb i wybór baz.** Od 1.5.0 serwer wystawia domyślnie trzy narzędzia routera; `--mode=granular` w argumentach serwera przywraca osobne narzędzie na każdą operację. Zakres ogranicza `POLISH_ACADEMIC_SOURCES`, np. `nauka` lub `prawo,dane`. Grupy obejmują `nauka`, `dane`, `prawo`, `normy` i `kultura`. Pełną listę wypisuje `npx -y polish-academic-mcp --list-sources`.
 
-**Sekrety PBN.** Trzy narzędzia `pbn_*` wymagają `PBN_APP_ID` i `PBN_APP_TOKEN` w sekcji `env`. Bez kluczy zwracają instrukcję konfiguracji. Ponowne uruchomienie `setup` zachowuje te zmienne (i inne, które dopiszesz ręcznie).
+**Klucze API.** Narzędzia `pbn_*`, `europeana_*`, `ceidg_*`, `uprp_*` i `rspo_*` wymagają kluczy w sekcji `env`. Nazwy zmiennych podaje [README](../README.md#zmienne-środowiskowe). Narzędzia PBN bez kluczy zwracają instrukcję konfiguracji. Ponowne uruchomienie `setup` zachowuje te zmienne i inne, które dopiszesz ręcznie.
 
 **Wersja.** Wpis bez numeru wersji (`polish-academic-mcp`) sprawia, że npx przy starcie pobiera nowsze wydania. Aby przypiąć sprawdzoną wersję, użyj `polish-academic-mcp@<wersja>` albo `setup --pin`.
 
-**Pierwszy test.** Po ponownym uruchomieniu aplikacji zapytaj: „Wyszukaj w Bibliotece Nauki artykuły o uczeniu maszynowym z 2024 roku.” Model powinien wywołać `bn_search_publications`.
+**Pierwszy test.** Po ponownym uruchomieniu aplikacji zapytaj: „Wyszukaj w Bibliotece Nauki artykuły o uczeniu maszynowym z 2024 roku.” Model powinien wywołać `search` ze źródłem `bn` (w trybie `granular`: `bn_search_publications`).
 
 ---
 
@@ -128,7 +128,7 @@ Dla jednego projektu zapisz plik `.mcp.json` w katalogu projektu (wtedy korzysta
 }
 ```
 
-**Limit narzędzi:** Cursor ostrzega powyżej ok. 40 narzędzi i część z nich przestaje być dostępna dla agenta. Włącz jedną lub dwie grupy baz albo wyłącz pojedyncze narzędzia w ustawieniach MCP.
+**Limit narzędzi (tylko `--mode=granular`):** Cursor ostrzega powyżej ok. 40 narzędzi i część z nich przestaje być dostępna dla agenta. Włącz jedną lub dwie grupy baz albo wyłącz pojedyncze narzędzia w ustawieniach MCP.
 
 **Weryfikacja:** Cursor Settings → sekcja MCP: serwer powinien mieć zielony status i listę narzędzi. Narzędzia działają w trybie Agent.
 
@@ -156,7 +156,7 @@ Z terminala: `code --add-mcp '{"name":"polish-academic","command":"npx","args":[
 
 Jeśli plik `mcp.json` zawiera komentarze, kreator go nie zmienia (żeby ich nie utracić) i wypisuje wpis do wklejenia.
 
-**Limit narzędzi:** 128 narzędzi na zapytanie łącznie ze wszystkich serwerów; w razie błędu wyłącz część narzędzi w oknie wyboru narzędzi czatu lub ogranicz bazy.
+**Limit narzędzi (ważny przy `--mode=granular`):** VS Code przyjmuje 128 narzędzi na zapytanie, łącznie ze wszystkich serwerów. Jeśli zgłosi błąd, wyłącz część narzędzi w oknie wyboru narzędzi czatu lub ogranicz bazy.
 
 **Weryfikacja:** **MCP: List Servers** → `polish-academic` → Start. W czacie Copilota wybierz tryb Agent i sprawdź listę narzędzi.
 
@@ -168,7 +168,7 @@ Jeśli plik `mcp.json` zawiera komentarze, kreator go nie zmienia (żeby ich nie
 
 **Ręcznie:** `~/.codeium/windsurf/mcp_config.json` (Windows: `%USERPROFILE%\.codeium\windsurf\mcp_config.json`), format `mcpServers` jak w Cursorze.
 
-**Limit narzędzi:** 100 aktywnych narzędzi łącznie ze wszystkich serwerów. Przy innych serwerach ogranicz bazy lub wyłącz część narzędzi w panelu MCP.
+**Limit narzędzi (ważny przy `--mode=granular`):** Windsurf przyjmuje 100 aktywnych narzędzi, łącznie ze wszystkich serwerów. Jeśli korzystasz też z innych serwerów, ogranicz bazy lub wyłącz część narzędzi w panelu MCP.
 
 **Weryfikacja:** panel Cascade → ikona MCP → odśwież; serwer powinien pokazać listę narzędzi.
 
@@ -382,7 +382,7 @@ Następnie uruchom OpenClaw ponownie.
 
 **Ręcznie:** zakładka Program (prawy panel) → Install → **Edit mcp.json** (plik `~/.lmstudio/mcp.json`), format `mcpServers` jak w Cursorze.
 
-**Modele lokalne:** wybierz model obsługujący wywołania narzędzi (tool use) i włącz tylko potrzebną grupę baz, np. `"env": {"POLISH_ACADEMIC_SOURCES": "nauka"}`. Dostępny jest też tryb `--mode=router` z trzema narzędziami.
+**Modele lokalne:** wybierz model obsługujący wywołania narzędzi (tool use) i włącz tylko potrzebną grupę baz, np. `"env": {"POLISH_ACADEMIC_SOURCES": "nauka"}`. Nie włączaj przy nich `--mode=granular`.
 
 **Weryfikacja:** w czacie włącz `mcp/polish-academic` na liście integracji i zadaj pytanie testowe. LM Studio pyta o zgodę przed każdym wywołaniem narzędzia.
 
@@ -434,11 +434,11 @@ Następnie w Open WebUI: Settings → Tools → „+” → `http://localhost:80
 
 ---
 
-## ChatGPT, Claude.ai i Perplexity w przeglądarce (zdalny konektor `pamcp.pl`)
+## ChatGPT, Claude.ai i Perplexity w przeglądarce
 
-ChatGPT, Claude.ai oraz Perplexity w przeglądarce łączą się ze **zdalnymi** serwerami MCP przez HTTPS (OAuth 2.1 + PKCE). Oficjalna instancja chmurowa projektu działa pod adresem **[https://pamcp.pl](https://pamcp.pl)**:
+Te aplikacje w przeglądarce łączą się tylko ze zdalnymi serwerami MCP przez HTTPS (OAuth 2.1 + PKCE). Zdalny serwer projektu działa pod adresem [https://pamcp.pl](https://pamcp.pl):
 
-- **Zdalny adres MCP** to `https://pamcp.pl/mcp`. Router udostępnia trzy narzędzia obejmujące 66 baz. Pełny zestaw 143 operacji jest dostępny lokalnie w trybie `granular`.
+- **Zdalny adres MCP** to `https://pamcp.pl/mcp`. Router udostępnia trzy narzędzia obejmujące 89 baz. Pełny zestaw 197 operacji jest dostępny lokalnie w trybie `granular`.
 - **Dokumentacja konektora i przykładowe prompty:** [https://pamcp.pl/connectors](https://pamcp.pl/connectors)
 - **Polityka prywatności:** [https://pamcp.pl/privacy](https://pamcp.pl/privacy)
 - **Kod źródłowy:** [https://github.com/asterixix/polish-academic-mcp](https://github.com/asterixix/polish-academic-mcp)

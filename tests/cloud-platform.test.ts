@@ -706,7 +706,7 @@ test("zgodność z katalogami Claude, ChatGPT i Perplexity: adnotacje narzędzi,
   assert.equal(metaJson.repository_url, "https://github.com/asterixix/polish-academic-mcp");
   assert.ok(metaJson.example_prompts.length >= 4);
   assert.equal(metaJson.annotations_summary.router_tool_count, 3);
-  assert.equal(metaJson.annotations_summary.granular_tool_count, 143);
+  assert.equal(metaJson.annotations_summary.granular_tool_count, 188); // 197 bez lokalnych: vat (2), kvk (1), nid (1), ceidg (2), uprp (2), rspo (1)
 });
 
 test("UI zawiera strony privacy/terms/connectors i logo w markupie", async () => {
@@ -837,6 +837,48 @@ test("Cloudflare KV współdzieli publiczne katalogi, a cache respektuje termin 
   assert.equal(await store.get(privateKey), "Lokalny wpis");
 });
 
+test("Cache API przechowuje odpowiedź pod skrótem klucza, bez frazy w adresie", async (t) => {
+  const { wrapKv } = await import("../cloud/src/env.js");
+  const { memoryKv } = await import("../cloud/src/db-memory.js");
+  const entries = new Map<string, Response>();
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: {
+      default: {
+        match: async (url: string) => entries.get(url)?.clone(),
+        put: async (url: string, response: Response) => void entries.set(url, response),
+        delete: async (url: string) => entries.delete(url),
+      },
+    },
+  });
+  t.after(() => delete (globalThis as { caches?: unknown }).caches);
+
+  // Powyżej limitu pamięci izolatu, więc odczyt musi przejść przez Cache API.
+  const large = "x".repeat(40_000);
+  const key = 'saos_search_judgments:{"query":"tajnafraza"}';
+  const store = wrapKv(memoryKv(), undefined, "https://pamcp.pl");
+  await store.put(key, large, { expirationTtl: 120 });
+
+  const [url, response] = [...entries][0];
+  assert.match(url, /^https:\/\/pamcp\.pl\/__upstream-cache\/[\d.]+\/[0-9a-f]{64}$/);
+  assert.equal(response.headers.get("cache-control"), "max-age=120");
+  assert.equal(await store.get(key), large);
+  await store.delete(key);
+  assert.equal(await store.get(key), null);
+});
+
+test("publiczny router jest współdzielony i obsługuje równoległe wywołania", async () => {
+  const { callMcpTool } = await import("../cloud/src/tool-bridge.js");
+  const { memoryKv } = await import("../cloud/src/db-memory.js");
+  const env = { DB: {} as D1Database, CACHE_KV: memoryKv() };
+  const call = (source: string) => callMcpTool({ ...env }, "list_sources", { source });
+  const results = await Promise.all([call("isap"), call("nbp"), call("saos")]);
+  results.push(await call("isap"));
+  assert.deepEqual(results.map((result) => result.isError), [false, false, false, false]);
+  assert.match(results[1].content[0].text ?? "", /nbp_get_gold/);
+  assert.equal(results[3].content[0].text, results[0].content[0].text);
+});
+
 test("weryfikacja domeny OpenAI zwraca dokładny ciąg znaków lub 404", async () => {
   const { handleMcpRoutes } = await import("../cloud/src/mcp-transport.js");
   const { MemoryD1, memoryKv } = await import("../cloud/src/db-memory.js");
@@ -859,4 +901,98 @@ test("OAuth odrzuca nieznany dokument klienta bez wysyłania żądania siecioweg
   const response = await handleOAuthRoutes(request, env, "/oauth/authorize");
   assert.equal(response?.status, 400);
   assert.equal(outbound.mock.callCount(), 0);
+});
+
+test("sprawdzanie źródeł ma narzędzie z przykładowymi argumentami dla każdej bazy w chmurze", async () => {
+  const { probeFor } = await import("../cloud/src/source-health.js");
+  const { HOSTED_SOURCE_IDS } = await import("../src/sources.js");
+  const { createServer } = await import("../src/server.js");
+  const { createMemoryCacheStore } = await import("../src/cache.js");
+  const server = createServer({ CACHE_KV: createMemoryCacheStore() }, { mode: "granular" });
+  const names = Object.keys((server as unknown as { _registeredTools: Record<string, unknown> })._registeredTools);
+  const probes = HOSTED_SOURCE_IDS.map((id) => [id, probeFor(id, names)] as const);
+  assert.deepEqual(probes.filter(([, probe]) => !probe).map(([id]) => id), []);
+  assert.deepEqual(probes.filter(([, probe]) => !names.includes(probe!.tool)).map(([id]) => id), []);
+});
+
+test("stan źródła: dwa kolejne błędy to naprawa, pusta lista to nie awaria", async () => {
+  const { looksEmpty, stateChanges, summarizeChecks } = await import("../cloud/src/source-health.js");
+  assert.equal(looksEmpty('{"items":[],"total":0}'), true);
+  assert.equal(looksEmpty('{"items":[{"id":1}]}'), false);
+  assert.equal(looksEmpty("tekst"), false);
+  const row = (run_at: string, source_id: string, status: "ok" | "empty" | "error") =>
+    ({ run_at, source_id, tool: `${source_id}_search`, status, latency_ms: 10, error: status === "error" ? "x" : null });
+  const before = summarizeChecks([row("t2", "isap", "error"), row("t1", "isap", "ok"), row("t2", "nbp", "ok")]);
+  assert.equal(before.find((s) => s.source_id === "isap")?.needs_repair, false);
+  const now = summarizeChecks([
+    row("t3", "isap", "error"), row("t2", "isap", "error"), row("t1", "isap", "ok"),
+    row("t3", "nbp", "empty"), row("t2", "nbp", "ok"),
+  ]);
+  const isap = now.find((s) => s.source_id === "isap");
+  assert.deepEqual([isap?.failures, isap?.needs_repair, isap?.failing_since, isap?.last_ok_at], [2, true, "t2", "t1"]);
+  assert.equal(now[0].source_id, "isap");
+  assert.deepEqual(stateChanges(now, before).broken.map((s) => s.source_id), ["isap"]);
+  const fixed = summarizeChecks([row("t4", "isap", "ok"), row("t3", "isap", "error"), row("t2", "isap", "error")]);
+  assert.deepEqual(stateChanges(fixed, now).recovered.map((s) => s.source_id), ["isap"]);
+});
+
+test("telemetria zapisuje wynik każdej bazy z odpowiedzi search i get_record", async () => {
+  const { sourceOutcomes } = await import("../cloud/src/mcpspan.js");
+  const text = [
+    "Bez odpowiedzi w 8 s: saos, nbp. Ponów po jednym źródle.",
+    "=== [isap] (isap_search) ===\n…",
+    "=== [ruj] (ruj_search) [BŁĄD] ===\n…",
+  ].join("\n\n");
+  const response = { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text }] } };
+  assert.deepEqual(sourceOutcomes("search", {}, response, true), { isap: 1, ruj: 0, saos: 0, nbp: 0 });
+  assert.deepEqual(sourceOutcomes("get_record", { id: "isap:DU/2020/1" }, {}, false), { isap: 0 });
+  assert.equal(sourceOutcomes("get_record", { id: "https://example.org/x" }, {}, true), undefined);
+  assert.equal(sourceOutcomes("get_record", { source: "nie_ma" }, {}, true), undefined);
+});
+
+test("log błędu narzędzia zawiera treść błędu, argumenty, błędy źródeł i trace", async () => {
+  const { describeToolCall } = await import("../cloud/src/activity-log.js");
+  const extra = { mode: "router", durationMs: 1234, traceId: "8a1b-WAW", version: "1.5.0" };
+  const failed = describeToolCall(
+    "get_record",
+    { id: "isap:WDU20170001777", token: "a".repeat(48) },
+    { jsonrpc: "2.0", id: 1, result: { isError: true, content: [{ text: "Źródło zablokowało zapytanie zaporą (api.sejm.gov.pl)\n\nKontakt: dev@example.org" }] } },
+    extra,
+  );
+  assert.equal(failed.status, "error");
+  assert.equal(failed.summary, "get_record: Źródło zablokowało zapytanie zaporą (api.sejm.gov.pl)");
+  assert.match(String(failed.meta.error), /zaporą/);
+  assert.doesNotMatch(String(failed.meta.error), /dev@example\.org/);
+  assert.match(String(failed.meta.args), /WDU20170001777/);
+  assert.doesNotMatch(String(failed.meta.args), /a{40}/);
+  assert.deepEqual([failed.meta.trace_id, failed.meta.duration_ms], ["8a1b-WAW", 1234]);
+
+  const text = "Bez odpowiedzi w 8 s: saos. Ponów.\n\n=== [isap] (isap_search) ===\n{}\n\n=== [ruj] (ruj_search) [BŁĄD] ===\nHTTP 502";
+  const partial = describeToolCall("search", { query: "x" }, { result: { content: [{ text }] } }, extra);
+  assert.equal(partial.status, "partial");
+  assert.deepEqual(Object.keys(partial.meta.source_errors as object).sort(), ["ruj", "saos"]);
+  assert.match((partial.meta.source_errors as Record<string, string>).ruj, /ruj_search: HTTP 502/);
+
+  const allFailed = describeToolCall("search", {}, { result: { isError: true, content: [{ text }] } }, extra);
+  assert.doesNotMatch(allFailed.summary, /===/);
+
+  const ok = describeToolCall("search", { query: "prywatne" }, { result: { content: [{ text: "=== [isap] (isap_search) ===\n{}" }] } }, extra);
+  assert.equal(ok.status, "ok");
+  assert.equal(ok.meta.args, undefined);
+
+  const thrown = describeToolCall("search", {}, null, { ...extra, exception: "TypeError: x is undefined" });
+  assert.deepEqual([thrown.status, thrown.summary], ["error", "search: TypeError: x is undefined"]);
+});
+
+test("wyjątek w jednej wiadomości JSON-RPC daje błąd -32603 z trace zamiast 500 dla całej paczki", async (t) => {
+  const { guarded } = await import("../cloud/src/mcp-transport.js");
+  t.mock.method(console, "error", () => undefined);
+  const outcome = await guarded("ray-1", { jsonrpc: "2.0", id: 7, method: "tools/call" }, async () => {
+    throw new TypeError("boom");
+  });
+  assert.equal(outcome.exception, "TypeError: boom");
+  const error = (outcome.response as { error: { code: number; message: string } }).error;
+  assert.equal(error.code, -32603);
+  assert.match(error.message, /trace ray-1/);
+  assert.equal((await guarded("ray-2", { method: "notifications/x" }, async () => { throw new Error("x"); })).response, null);
 });

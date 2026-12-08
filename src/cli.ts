@@ -37,7 +37,7 @@ import {
   type LaunchSpec,
 } from "./clients.js";
 import { createMemoryCacheStore } from "./cache.js";
-import { createServer } from "./server.js";
+import { createServer, MODE_ENV } from "./server.js";
 import {
   SOURCE_GROUPS,
   SOURCES,
@@ -229,8 +229,8 @@ async function askSources(
     bySource,
   );
   print("");
-  print("Które bazy włączyć? Mniej narzędzi = szybsze i trafniejsze odpowiedzi,");
-  print("szczególnie w Cursorze (limit ~40) i przy małych modelach lokalnych (LM Studio, Ollama).");
+  print("Które bazy włączyć? Aplikacja widzi 3 narzędzia routera; wybór ogranicza przeszukiwane bazy.");
+  print("W nawiasach liczba operacji w grupie.");
   print(`  0) wszystkie (${toolsLabel(total)})`);
   groups.forEach((group, i) =>
     print(
@@ -407,7 +407,6 @@ export async function runSetup(
     const bySource = toolsBySource();
     if (!remove && sources === undefined && rl) sources = await askSources(rl, bySource);
     const spec = remove ? null : launchSpec(ctx, sources, pin);
-    const toolCount = countTools(parseSourceSelection(sources).ids, bySource);
 
     const planned = plan(ctx, targets, spec);
     print("");
@@ -438,16 +437,6 @@ export async function runSetup(
         "Node.js jest zainstalowany poza standardową ścieżką (np. nvm, fnm, volta), więc zapisuję pełną",
       );
       print("ścieżkę do npx. Po zmianie wersji Node.js uruchom setup ponownie.");
-    }
-    for (const item of remove ? [] : toWrite) {
-      const limit = item.client.toolLimit;
-      if (limit && toolCount > limit) {
-        print("");
-        print(
-          `Uwaga: ${item.client.name} obsługuje maks. ${limit} narzędzi łącznie ze wszystkich serwerów, ` +
-            `a wybrano ${toolsLabel(toolCount)}. Rozważ mniejszy wybór, np. --sources=nauka.`,
-        );
-      }
     }
     if (dryRun) {
       print("");
@@ -596,6 +585,19 @@ export async function runDoctor(argv: readonly string[]): Promise<number> {
   }
   if (ctx.env.PBN_APP_ID && ctx.env.PBN_APP_TOKEN) ok("PBN: ustawiono PBN_APP_ID i PBN_APP_TOKEN");
   else print("[--] PBN: brak kluczy (opcjonalne; bez nich 3 narzędzia pbn_* zwracają instrukcję)");
+  if (ctx.env.EUROPEANA_API_KEY) ok("Europeana: ustawiono EUROPEANA_API_KEY");
+  else print("[--] Europeana: brak klucza (opcjonalny; bez niego narzędzia europeana_* zwracają instrukcję)");
+  for (const [label, names] of [
+    ["CEIDG", ["CEIDG_TOKEN"]],
+    ["UPRP", ["UPRP_API_KEY"]],
+    ["RSPO", ["RSPO_USER", "RSPO_PASSWORD"]],
+  ] as const) {
+    if (names.every((name) => ctx.env[name])) ok(`${label}: ustawiono ${names.join(" i ")}`);
+    else print(`[--] ${label}: brak dostępu (opcjonalny; ustaw ${names.join(" i ")})`);
+  }
+
+  if (ctx.env[MODE_ENV]?.trim().toLowerCase() === "granular") ok(`${MODE_ENV}=granular: każda operacja jako osobne narzędzie`);
+  else print(`[--] Tryb router (3 narzędzia, domyślny od 1.5.0). Osobne narzędzia baz: ${MODE_ENV}=granular`);
 
   print("");
   print("Aplikacje:");

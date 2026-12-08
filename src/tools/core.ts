@@ -95,7 +95,7 @@ export function registerCoreTools(server: McpServer, env: Env): void {
     "core_get_work",
     "Pobiera metadane jednej pracy z CORE po identyfikatorze CORE (pole 'id' z core_search), wraz z pełnym tekstem, jeśli jest zindeksowany.",
     {
-      id: z.string().regex(/^\d+$/).describe("Identyfikator CORE (liczba), np. 41075535."),
+      id: z.string().regex(/^\d+$/, "liczba, np. 41075535").describe("Identyfikator CORE (liczba), np. 41075535."),
     },
     async ({ id }) => {
       try {

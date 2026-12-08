@@ -788,14 +788,16 @@ export function discoverBitstreamsInText(rawText: string, sourceHint?: string): 
     found.push({ type, label, url: clean });
   };
 
+  const eliBase = sourceHint === "eli" ? "https://eli.gov.pl/api" : "https://api.sejm.gov.pl/eli";
+
   // 1) ISAP ELI record: synthesize direct PDF & HTML full-text links if ELI is present
   if (sourceHint === "isap" || rawText.includes('"ELI"') || rawText.includes('"eli"')) {
     const eliMatch = rawText.match(/"(?:ELI|eli)"\s*:\s*"((?:DU|MP)\/\d{4}\/\d+)"/);
     if (eliMatch) {
       const eli = eliMatch[1];
-      addFile("pdf", `Tekst ogłoszony aktu (${eli} PDF)`, `https://api.sejm.gov.pl/eli/acts/${eli}/text.pdf`);
-      addFile("html", `Tekst ogłoszony aktu (${eli} HTML)`, `https://api.sejm.gov.pl/eli/acts/${eli}/text.html`);
-      addFile("pdf", `Tekst ujednolicony aktu (${eli} PDF)`, `https://api.sejm.gov.pl/eli/acts/${eli}/text/U/i.pdf`);
+      addFile("pdf", `Tekst ogłoszony aktu (${eli} PDF)`, `${eliBase}/acts/${eli}/text.pdf`);
+      addFile("html", `Tekst ogłoszony aktu (${eli} HTML)`, `${eliBase}/acts/${eli}/text.html`);
+      addFile("pdf", `Tekst ujednolicony aktu (${eli} PDF)`, `${eliBase}/acts/${eli}/text/U/i.pdf`);
     }
   }
 
@@ -808,7 +810,7 @@ export function discoverBitstreamsInText(rawText: string, sourceHint?: string): 
     addFile(
       "pdf",
       `Tekst ogłoszony aktu (${eli} PDF)`,
-      `https://api.sejm.gov.pl/eli/acts/${eli}/text.pdf`,
+      `${eliBase}/acts/${eli}/text.pdf`,
     );
     if (found.length >= 25) break;
   }

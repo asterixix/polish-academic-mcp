@@ -14,6 +14,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey, type CacheError } from "../cache.js";
+import { isoDate } from "./shared.js";
 import { createToolErrorReport, formatToolErrorResponse } from "../tool-error-handling.js";
 
 const OAI_BASE = "https://bibliotekanauki.pl/api/oai/articles";
@@ -112,12 +113,10 @@ export function registerBibliotekaTools(server: McpServer, env: Env): void {
         .describe(
           "Ogranicz do typów publikacji: ARTICLE (czasopisma), SIMPLE_BOOK / COLLECTIVE_WORK / CHAPTER (książki). Pomiń, by szukać we wszystkich.",
         ),
-      published_date_from: z
-        .string()
+      published_date_from: isoDate
         .optional()
         .describe("Opcjonalna dolna granica daty publikacji YYYY-MM-DD (włącznie)."),
-      published_date_to: z
-        .string()
+      published_date_to: isoDate
         .optional()
         .describe("Opcjonalna górna granica daty publikacji YYYY-MM-DD (włącznie)."),
       open_resources: z
@@ -203,8 +202,8 @@ export function registerBibliotekaTools(server: McpServer, env: Env): void {
       "Zwraca surowy XML. metadata_format=oai_dc (Dublin Core) lub jats (abstrakty, słowa kluczowe, odnośniki).",
     ].join(" "),
     {
-      from_date: z.string().optional().describe("Najwcześniejsza data publikacji w formacie YYYY-MM-DD"),
-      until_date: z.string().optional().describe("Najpóźniejsza data publikacji w formacie YYYY-MM-DD"),
+      from_date: isoDate.optional().describe("Najwcześniejsza data publikacji w formacie YYYY-MM-DD"),
+      until_date: isoDate.optional().describe("Najpóźniejsza data publikacji w formacie YYYY-MM-DD"),
       set: z
         .string()
         .optional()

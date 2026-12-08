@@ -1,4 +1,6 @@
+import { readCloudflareAnalytics } from "./cf-analytics.js";
 import { readMcpspanSummary } from "./mcpspan.js";
+import { REPAIR_AFTER, readSourceHealth, runSourceChecks } from "./source-health.js";
 import type { CloudEnv } from "./env.js";
 import { readSessionUser, type UserRow } from "./auth.js";
 import { jsonResponse } from "./crypto-util.js";
@@ -98,81 +100,6 @@ async function probeBindings(env: CloudEnv) {
   return checks;
 }
 
-async function fetchCloudflareWorkersMetrics(env: CloudEnv, start: Date, end: Date, label: string) {
-  const accountId = (env.CF_ACCOUNT_ID ?? "").trim();
-  const token = (env.CF_API_TOKEN ?? "").trim();
-  if (!accountId || !token) {
-    return {
-      configured: false,
-      note: "Opcjonalnie: CF_ACCOUNT_ID + CF_API_TOKEN (Analytics Read) dla GraphQL workersInvocationsAdaptive.",
-      metrics: null as unknown,
-      error: null as string | null,
-    };
-  }
-  const scriptName = (env.CF_WORKER_SCRIPT_NAME ?? "polish-academic-mcp").trim();
-  const query = `query {
-    viewer {
-      accounts(filter: {accountTag: "${accountId}"}) {
-        workersInvocationsAdaptive(
-          limit: 50,
-          filter: {
-            scriptName: "${scriptName}",
-            datetime_geq: "${start.toISOString()}",
-            datetime_leq: "${end.toISOString()}"
-          }
-        ) {
-          sum { requests errors subrequests }
-          quantiles { cpuTimeP50 cpuTimeP99 }
-          dimensions { status }
-        }
-      }
-    }
-  }`;
-  try {
-    const res = await fetch("https://api.cloudflare.com/client/v4/graphql", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "content-type": "application/json",
-        accept: "application/json",
-      },
-      body: JSON.stringify({ query }),
-    });
-    const json = (await res.json()) as {
-      data?: { viewer?: { accounts?: Array<{ workersInvocationsAdaptive?: unknown[] }> } };
-      errors?: unknown;
-    };
-    if (!res.ok || json.errors) {
-      return {
-        configured: true,
-        note: `GraphQL analytics (${label}).`,
-        metrics: null,
-        error: JSON.stringify(json.errors ?? { status: res.status }).slice(0, 500),
-      };
-    }
-    const rows = json.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? [];
-    let requests = 0;
-    let errors = 0;
-    for (const row of rows as Array<{ sum?: { requests?: number; errors?: number } }>) {
-      requests += Number(row.sum?.requests ?? 0);
-      errors += Number(row.sum?.errors ?? 0);
-    }
-    return {
-      configured: true,
-      note: `Worker ${scriptName}, ${label}.`,
-      metrics: { requests, errors, rows: rows.length, sample: rows.slice(0, 5) },
-      error: null,
-    };
-  } catch (err) {
-    return {
-      configured: true,
-      note: "Błąd GraphQL.",
-      metrics: null,
-      error: err instanceof Error ? err.message : String(err),
-    };
-  }
-}
-
 export async function handleAdminRoutes(
   request: Request,
   env: CloudEnv,
@@ -199,8 +126,11 @@ export async function handleAdminRoutes(
       return jsonResponse({ error: "Wybierz zakres 24h, 7d lub 30d." }, { status: 400, headers });
     }
     try {
-      const summary = await readMcpspanSummary(env, range);
-      return jsonResponse({ summary }, { headers });
+      const [summary, cloudflare] = await Promise.all([
+        readMcpspanSummary(env, range),
+        readCloudflareAnalytics(env, range),
+      ]);
+      return jsonResponse({ summary, cloudflare }, { headers });
     } catch (error) {
       console.warn("mcpspan analytics unavailable", error instanceof Error ? error.name : "Error");
       return jsonResponse({ error: "Nie udało się odczytać statystyk mcpspan." }, { status: 502, headers });
@@ -208,11 +138,7 @@ export async function handleAdminRoutes(
   }
 
   if (path === "/api/admin/health" && request.method === "GET") {
-    const now = new Date();
-    const [bindings, cf] = await Promise.all([
-      probeBindings(env),
-      fetchCloudflareWorkersMetrics(env, new Date(now.getTime() - 24 * 60 * 60 * 1000), now, "ostatnie 24 h"),
-    ]);
+    const bindings = await probeBindings(env);
     const counts = await env.DB.prepare(
       `SELECT
          (SELECT COUNT(*) FROM users) AS users,
@@ -226,9 +152,15 @@ export async function handleAdminRoutes(
       defaults: { mcp_monthly: mcpLimit(env) },
       bindings,
       counts,
-      cloudflare: cf,
       checked_at: new Date().toISOString(),
     });
+  }
+
+  if (path === "/api/admin/source-health" && (request.method === "GET" || request.method === "POST")) {
+    // POST sprawdza od razu (do kilku minut), GET czyta wynik ostatniego przebiegu crona.
+    if (request.method === "POST") await logAdminEvent(env, "info", "source-health", `Ręczne sprawdzenie (${user.id})`);
+    const sources = request.method === "POST" ? await runSourceChecks(env) : await readSourceHealth(env);
+    return jsonResponse({ sources, repair_after: REPAIR_AFTER }, { headers: { "cache-control": "no-store" } });
   }
 
   if (path === "/api/admin/users" && request.method === "GET") {
@@ -331,7 +263,7 @@ export async function handleAdminRoutes(
   }
 
   if (path === "/api/admin/activity" && request.method === "GET") {
-    const { listActivityLogs, purgeExpiredActivityLogs } = await import("./activity-log.js");
+    const { listActivityLogs, purgeExpiredActivityLogs, topErrors } = await import("./activity-log.js");
     const purged = await purgeExpiredActivityLogs(env);
     const url = new URL(request.url);
     const logs = await listActivityLogs(env, {
@@ -342,9 +274,10 @@ export async function handleAdminRoutes(
     });
     return jsonResponse({
       logs,
+      top_errors: await topErrors(env, 7),
       purged,
       note:
-        "Logi RODO: anonimowi = subject_hash (SHA-256 skrót), bez IP i e-maila. Retencja: 30 dni (anon) / 180 dni (konto).",
+        "Logi RODO: anonimowi = subject_hash (SHA-256 skrót), bez IP i e-maila. Retencja: 30 dni (anon) / 180 dni (konto). Argumenty i treść błędu tylko przy błędzie, pustym lub częściowym wyniku, po redakcji e-maili i tokenów. trace_id = Cloudflare Ray ID (Workers Logs).",
     });
   }
 

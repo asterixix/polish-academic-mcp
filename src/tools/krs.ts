@@ -6,7 +6,7 @@ const API_BASE = "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny";
 const krsId = z
   .string()
   .trim()
-  .regex(/^(?!0+$)\d{1,10}$/)
+  .regex(/^(?!0+$)\d{1,10}$/, "numer KRS, do 10 cyfr, np. 0000030897")
   .describe("Numer KRS organizacji, np. 0000030897. Można pominąć zera wiodące.");
 
 // The source extract includes data outside the organizational fields exposed here.

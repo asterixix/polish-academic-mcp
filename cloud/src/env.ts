@@ -1,4 +1,5 @@
 import type { CacheStore } from "../../src/cache.js";
+import { PACKAGE_VERSION_FALLBACK } from "../../src/server.js";
 import type { Env as CoreEnv } from "../../src/types.js";
 
 /** Cloudflare Worker bindings and secrets for the cloud platform. */
@@ -27,6 +28,11 @@ export interface CloudEnv {
   CF_API_TOKEN?: string;
   CF_ACCOUNT_ID?: string;
   CF_WORKER_SCRIPT_NAME?: string;
+  CF_D1_DATABASE_ID?: string;
+  CF_KV_NAMESPACE_ID?: string;
+
+  /** Opcjonalny binding send_email: powiadomienia o awariach źródeł. */
+  EMAIL?: { send(message: { from: string; to: string; subject: string; text: string }): Promise<unknown> };
 
   ORCID_CLIENT_ID?: string;
   ORCID_CLIENT_SECRET?: string;
@@ -39,6 +45,7 @@ export interface CloudEnv {
   PBN_APP_TOKEN?: string;
   PBN_USER_TOKEN?: string;
   CORE_API_KEY?: string;
+  EUROPEANA_API_KEY?: string;
 }
 
 const L1_CACHE_MAX_ENTRIES = 200;
@@ -63,8 +70,47 @@ function cacheLocally(key: string, entry: CacheEntry): void {
   l1MemoryCache.set(key, entry);
 }
 
-/** Share only public, parameter-free data across isolates. KV failure falls back to the source. */
-export function wrapKv(ns: KVNamespace, waitUntil?: CloudEnv["waitUntil"]): CacheStore {
+/**
+ * Cache API: wspólny dla izolatów w jednym centrum danych (działa na własnej domenie).
+ * Adres wpisu to skrót klucza, więc fraza wyszukiwania nie trafia do logów Cloudflare.
+ */
+async function edgeCache(origin: string, key: string): Promise<{ cache: Cache; url: string } | null> {
+  if (typeof caches === "undefined") return null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return { cache: caches.default, url: `${origin}/__upstream-cache/${PACKAGE_VERSION_FALLBACK}/${hash}` };
+}
+
+async function edgeGet(origin: string, key: string): Promise<CacheEntry | null> {
+  try {
+    const edge = await edgeCache(origin, key);
+    const hit = await edge?.cache.match(edge.url);
+    const expiresAtMs = Number(hit?.headers.get("x-expires-at"));
+    return hit && expiresAtMs > Date.now() ? { value: await hit.text(), expiresAtMs } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function edgePut(origin: string, key: string, entry: CacheEntry, ttl: number): Promise<void> {
+  const edge = await edgeCache(origin, key);
+  await edge?.cache.put(
+    edge.url,
+    new Response(entry.value, {
+      headers: { "cache-control": `max-age=${ttl}`, "x-expires-at": String(entry.expiresAtMs) },
+    }),
+  );
+}
+
+/**
+ * Warstwy: pamięć izolatu, Cache API (jedno centrum danych), a KV tylko dla publicznych
+ * katalogów bez parametrów (cały świat). Awaria którejkolwiek oznacza zapytanie do źródła.
+ */
+export function wrapKv(
+  ns: KVNamespace,
+  waitUntil?: CloudEnv["waitUntil"],
+  origin = "https://pamcp.pl",
+): CacheStore {
   return {
     async get(key) {
       const hit = l1MemoryCache.get(key);
@@ -73,6 +119,11 @@ export function wrapKv(ns: KVNamespace, waitUntil?: CloudEnv["waitUntil"]): Cach
         return hit.value;
       }
       l1MemoryCache.delete(key);
+      const nearby = await edgeGet(origin, key);
+      if (nearby) {
+        cacheLocally(key, nearby);
+        return nearby.value;
+      }
       if (!PUBLIC_CATALOGUES.has(key)) return null;
       try {
         const { value, metadata } = await ns.getWithMetadata<number>("catalogue:v1:" + key, "text");
@@ -89,14 +140,18 @@ export function wrapKv(ns: KVNamespace, waitUntil?: CloudEnv["waitUntil"]): Cach
       const ttl = Math.max(1, Math.floor(options?.expirationTtl ?? 3600));
       const expiresAtMs = Date.now() + ttl * 1000;
       cacheLocally(key, { value, expiresAtMs });
-      if (!PUBLIC_CATALOGUES.has(key) || value.length > KV_CACHE_MAX_CHARS || ttl < 60) return;
-      const task = ns.put("catalogue:v1:" + key, value, { expirationTtl: ttl, metadata: expiresAtMs })
-        .catch(() => {});
+      const writes = [edgePut(origin, key, { value, expiresAtMs }, ttl)];
+      if (PUBLIC_CATALOGUES.has(key) && value.length <= KV_CACHE_MAX_CHARS && ttl >= 60) {
+        writes.push(ns.put("catalogue:v1:" + key, value, { expirationTtl: ttl, metadata: expiresAtMs }));
+      }
+      const task = Promise.allSettled(writes);
       if (waitUntil) waitUntil(task);
       else await task;
     },
     async delete(key) {
       l1MemoryCache.delete(key);
+      const edge = await edgeCache(origin, key);
+      await edge?.cache.delete(edge.url);
       if (PUBLIC_CATALOGUES.has(key)) await ns.delete("catalogue:v1:" + key);
     },
   };
@@ -104,12 +159,14 @@ export function wrapKv(ns: KVNamespace, waitUntil?: CloudEnv["waitUntil"]): Cach
 
 export function toCoreEnv(env: CloudEnv): CoreEnv {
   return {
-    CACHE_KV: wrapKv(env.CACHE_KV, env.waitUntil),
+    CACHE_KV: wrapKv(env.CACHE_KV, env.waitUntil, env.PUBLIC_BASE_URL?.trim().replace(/\/$/, "") || undefined),
     BDL_CLIENT_ID: env.BDL_CLIENT_ID,
     PBN_APP_ID: env.PBN_APP_ID,
     PBN_APP_TOKEN: env.PBN_APP_TOKEN,
     PBN_USER_TOKEN: env.PBN_USER_TOKEN,
     CORE_API_KEY: env.CORE_API_KEY,
+    EUROPEANA_API_KEY: env.EUROPEANA_API_KEY,
+    waitUntil: env.waitUntil,
   };
 }
 

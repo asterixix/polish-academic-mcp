@@ -21,6 +21,10 @@ export const GROUP_TITLES: Record<string, string> = {
 
 const plural = new Intl.PluralRules("pl");
 
+const counted = (count: number, one: string, few: string, many: string) =>
+  `${count} ${({ one, few } as Record<string, string>)[plural.select(count)] ?? many}`;
+
 /** "1 operacja", "2 operacje", "5 operacji" */
-export const operations = (count: number) =>
-  `${count} ${({ one: "operacja", few: "operacje" } as Record<string, string>)[plural.select(count)] ?? "operacji"}`;
+export const operations = (count: number) => counted(count, "operacja", "operacje", "operacji");
+export const databases = (count: number) => counted(count, "baza", "bazy", "baz");
+export const apps = (count: number) => counted(count, "aplikacja", "aplikacje", "aplikacji");

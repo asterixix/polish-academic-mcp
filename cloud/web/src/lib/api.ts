@@ -83,7 +83,6 @@ export async function adminHealth() {
     defaults: Record<string, number>;
     bindings: Record<string, { ok: boolean; detail: string; latency_ms?: number }>;
     counts: Record<string, number>;
-    cloudflare: { configured: boolean; note: string; metrics: unknown; error: string | null };
     checked_at: string;
   }>("/api/admin/health");
 }
@@ -161,6 +160,14 @@ export async function adminListActivity(params?: {
       meta_json: string | null;
       retain_until: string;
     }>;
+    top_errors: Array<{
+      summary: string;
+      status: string;
+      count: number;
+      last_seen: string;
+      sample_trace: string | null;
+      users: number;
+    }>;
     purged: number;
     note: string;
   }>(`/api/admin/activity${qs ? `?${qs}` : ""}`);
@@ -195,5 +202,47 @@ export function adminMcpAnalytics(range: McpAnalyticsRange) {
     clients: Array<{ clientType: string; calls: number }>;
     tools: Array<{ name: string; calls: number; errors: number; meanMs: number }>;
     activity: Array<{ period: string; calls: number; errors: number }>;
-  } }>(`/api/admin/mcp-analytics?range=${range}`);
+    sources: Array<{ source: string; calls: number; errors: number }>;
+  }; cloudflare: CloudflareAnalytics }>(`/api/admin/mcp-analytics?range=${range}`);
+}
+
+export type CloudflareAnalytics =
+  | { configured: false; note: string }
+  | {
+      configured: true;
+      from: string;
+      to: string;
+      errors: string[];
+      workers: {
+        requests: number;
+        errors: number;
+        subrequests: number;
+        cpuMsP50: number | null;
+        cpuMsP99: number | null;
+        memoryMbP99: number | null;
+        series: Array<{ period: string; requests: number; errors: number; subrequests: number; cpuMsP99: number }>;
+        statuses: Array<{ status: string; requests: number }>;
+      } | null;
+      d1: Array<{ date: string; readQueries: number; writeQueries: number; rowsRead: number; rowsWritten: number; batchMsP90: number }> | null;
+      kv: Array<{ action: string; requests: number; latencyMsP50: number; latencyMsP99: number }> | null;
+    };
+
+export type SourceHealth = {
+  run_at: string;
+  source_id: string;
+  tool: string;
+  status: "ok" | "empty" | "error" | "unconfigured";
+  latency_ms: number;
+  error: string | null;
+  failures: number;
+  needs_repair: boolean;
+  failing_since: string | null;
+  last_ok_at: string | null;
+  availability: number | null;
+};
+
+export function adminSourceHealth(runNow = false) {
+  return adminFetch<{ sources: SourceHealth[]; repair_after: number }>("/api/admin/source-health", {
+    method: runNow ? "POST" : "GET",
+  });
 }

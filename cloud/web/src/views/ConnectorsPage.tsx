@@ -6,24 +6,22 @@ const origin = ORIGIN;
 
 const connectors = [
   {
-    name: "Claude (Anthropic Connectors Directory)",
+    name: "Claude",
     steps: [
       "W Claude.ai lub Claude Desktop otwórz Settings → Connectors → Add custom connector.",
       `Podaj adres HTTPS serwera MCP: ${origin}/mcp`,
       "Dokończ autoryzację OAuth 2.1 (Dynamic Client Registration + PKCE S256): zaloguj się przez ORCID, e-mail lub klucz dostępu (passkey).",
-      "Wszystkie narzędzia mają przypisane tytuły (title) oraz adnotacje readOnlyHint: true, destructiveHint: false, openWorldHint: true.",
     ],
   },
   {
-    name: "ChatGPT (OpenAI Directory / Connectors)",
+    name: "ChatGPT",
     steps: [
       `W ustawieniach integracji MCP podaj adres serwera: ${origin}/mcp`,
       "W Custom GPT Actions możesz zamiast tego użyć specyfikacji OpenAPI 3.1 (/openapi.json) oraz endpointów /api/search i /api/fetch.",
-      "Każde narzędzie ma jawne flagi bezpieczeństwa (readOnlyHint, destructiveHint, openWorldHint) oraz zminimalizowany schemat wejścia/wyjścia.",
     ],
   },
   {
-    name: "Perplexity (Connectors & Plugins)",
+    name: "Perplexity",
     steps: [
       `Dodaj Remote MCP Connector z adresem ${origin}/mcp`,
       "Autoryzacja przebiega automatycznie: OAuth 2.1 + PKCE S256 (RFC 8414 / RFC 9728).",
@@ -49,11 +47,9 @@ export function ConnectorsPage() {
         </h1>
         <p className="lead mt-4">
           Zdalny serwer MCP ma 3 narzędzia: <code>list_sources</code>, <code>search</code> i{" "}
-          <code>get_record</code>. Przez nie Twój asystent AI przeszukuje polskie bazy naukowe,
-          medyczne, prawne, statystyczne, normalizacyjne i kulturowe. Aktualną liczbę baz i operacji
-          znajdziesz w dokumentacji. Wszystkie operacje tylko odczytują dane (
-          <code>readOnlyHint: true</code>, <code>destructiveHint: false</code>,{" "}
-          <code>idempotentHint: true</code>, <code>openWorldHint: true</code>).
+          <code>get_record</code>. Twój asystent AI przeszukuje nimi bazy naukowe, medyczne, prawne,
+          statystyczne, normalizacyjne i kulturowe. Serwer tylko odczytuje dane. Liczbę baz i operacji
+          podaje dokumentacja.
         </p>
         <div className="mt-4 rounded-xl border border-border bg-card p-4 font-mono text-sm text-primary">
           {origin}/mcp
@@ -101,7 +97,7 @@ export function ConnectorsPage() {
 
       <section className="rounded-xl border border-border bg-card p-6">
         <h2 className="text-xl font-semibold tracking-tight">
-          Przykładowe zapytania startowe (Example Prompts)
+          Przykładowe prompty
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Skopiuj prompt i sprawdź konektor w Claude, ChatGPT lub Perplexity:
@@ -121,10 +117,12 @@ export function ConnectorsPage() {
 
       <section className="rounded-xl border border-border bg-card p-6">
         <h2 className="text-xl font-semibold tracking-tight">
-          Specyfikacja narzędzi MCP i docelowych API (Target API Docs)
+          Narzędzia i API baz źródłowych
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Serwer ma 3 narzędzia. Każde tylko odczytuje dane i ma komplet adnotacji MCP:
+          Każde z 3 narzędzi tylko odczytuje dane i ma adnotacje <code>readOnlyHint: true</code>,{" "}
+          <code>destructiveHint: false</code>, <code>idempotentHint: true</code> i{" "}
+          <code>openWorldHint: true</code>.
         </p>
         <div className="mt-4 space-y-3 text-sm text-muted-foreground">
           <div className="rounded-xl border border-border p-4">
@@ -132,10 +130,9 @@ export function ConnectorsPage() {
               1. <code>list_sources</code>: Katalog źródeł i operacji
             </strong>
             <p className="mt-1">
-              Zwraca listę wszystkich baz w 5 kategoriach (<code>nauka</code>, <code>dane</code>,{" "}
-              <code>prawo</code>, <code>normy</code>, <code>kultura</code>) oraz pełne schematy
-              parametrów wszystkich operacji natywnych (<code>include_operations=true</code>). Adnotacje:{" "}
-              <code>readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true</code>.
+              Zwraca krótki spis baz w 5 kategoriach (<code>nauka</code>, <code>dane</code>,{" "}
+              <code>prawo</code>, <code>normy</code>, <code>kultura</code>). Parametr <code>category</code>{" "}
+              dodaje nazwy operacji, a <code>source</code> pełne schematy parametrów jednej bazy.
             </p>
           </div>
           <div className="rounded-xl border border-border p-4">
@@ -145,8 +142,7 @@ export function ConnectorsPage() {
             <p className="mt-1">
               Przeszukuje równolegle całą kategorię (<code>category</code>) lub wskazane bazy (
               <code>sources</code>). Może też wywołać konkretną operację natywną (
-              <code>operation</code> + <code>filters</code>). Adnotacje:{" "}
-              <code>readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true</code>.
+              <code>operation</code> + <code>filters</code>).
             </p>
           </div>
           <div className="rounded-xl border border-border p-4">
@@ -157,13 +153,12 @@ export function ConnectorsPage() {
               Pobiera metadane i odczytuje treść dokumentu (PDF z warstwą tekstową, XLSX,
               CSV, TSV, XML/OAI-PMH, HTML, JSON) po identyfikatorze <code>źródło:id</code> (np.{" "}
               <code>isap:DU/2023/123</code>, <code>ruj:207985</code>, <code>saos:12345</code>) lub
-              adresie <code>url</code>. Adnotacje:{" "}
-              <code>readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true</code>.
+              adresie <code>url</code>.
             </p>
           </div>
         </div>
         <h3 className="mt-5 font-semibold text-primary">
-          Dokumentacja wybranych docelowych API źródłowych (Target API Documentation)
+          Dokumentacja API wybranych baz
         </h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>
@@ -207,7 +202,7 @@ export function ConnectorsPage() {
 
       <section className="rounded-xl border border-border bg-card p-6">
         <h2 className="text-xl font-semibold tracking-tight">
-          Metadane techniczne i weryfikacyjne (Directory Review)
+          Informacje o usłudze
         </h2>
         <div className="mt-3 grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
           <div>

@@ -1,6 +1,6 @@
 import { CallToolRequestSchema, JSONRPCNotificationSchema, JSONRPCRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { PACKAGE_VERSION_FALLBACK } from "../../src/server.js";
-import { SOURCES } from "../../src/sources.js";
+import { HOSTED_SOURCE_IDS } from "../../src/sources.js";
 import type { CloudEnv } from "./env.js";
 import { publicOrigin } from "./env.js";
 import { resolveBearerUser, mcpUnauthorized } from "./oauth.js";
@@ -22,7 +22,74 @@ import {
 import { mcpTelemetry } from "./mcpspan.js";
 import { appName } from "./env.js";
 import { withDeveloperContact } from "./error-contact.js";
-import { logActivity, purgeExpiredActivityLogs } from "./activity-log.js";
+import { describeToolCall, logActivity, purgeExpiredActivityLogs, traceIdOf } from "./activity-log.js";
+
+type RpcResponse = Record<string, unknown> | null;
+
+/**
+ * Uruchamia jedną wiadomość JSON-RPC. Wyjątek nie zrywa całej paczki: klient dostaje błąd
+ * -32603 z identyfikatorem śladu, a stos trafia do Workers Logs pod tym samym Ray ID.
+ */
+export async function guarded(
+  traceId: string,
+  msg: Record<string, unknown>,
+  call: () => Promise<RpcResponse>,
+): Promise<{ response: RpcResponse; exception?: string; durationMs: number }> {
+  const started = Date.now();
+  try {
+    return { response: await call(), durationMs: Date.now() - started };
+  } catch (err) {
+    const exception = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    console.error(JSON.stringify({
+      event: "mcp_exception",
+      trace_id: traceId,
+      method: msg.method,
+      tool: (msg.params as { name?: unknown } | undefined)?.name,
+      error: exception,
+      stack: err instanceof Error ? err.stack?.slice(0, 4000) : undefined,
+    }));
+    const response = msg.id == null
+      ? null
+      : {
+          jsonrpc: "2.0",
+          id: msg.id,
+          error: { code: -32603, message: withDeveloperContact(`Wewnętrzny błąd serwera (trace ${traceId}): ${exception}`) },
+        };
+    return { response, exception, durationMs: Date.now() - started };
+  }
+}
+
+/** Log aktywności wywołania narzędzia: przy błędzie z treścią, argumentami i błędami źródeł. */
+function logToolCall(
+  env: CloudEnv,
+  where: { userId: string; path: string; mode: string; traceId: string },
+  toolName: string,
+  args: unknown,
+  outcome: { response: unknown; exception?: string; durationMs: number },
+): void {
+  const { status, summary, meta } = describeToolCall(toolName, args, outcome.response, {
+    mode: where.mode,
+    durationMs: outcome.durationMs,
+    traceId: where.traceId,
+    version: PACKAGE_VERSION_FALLBACK,
+    exception: outcome.exception,
+  });
+  if (status === "error") {
+    console.warn(JSON.stringify({ event: "mcp_tool_error", trace_id: where.traceId, tool: toolName, error: meta.error }));
+  }
+  const log = logActivity(env, {
+    eventType: "mcp_tools_call",
+    subjectKind: "user",
+    userId: where.userId,
+    traceId: where.traceId,
+    path: where.path,
+    summary,
+    status,
+    durationMs: outcome.durationMs,
+    meta,
+  });
+  if (env.waitUntil) env.waitUntil(log);
+}
 
 
 
@@ -134,7 +201,7 @@ export async function handleMcpRoutes(
           title: appName(env),
           version: PACKAGE_VERSION_FALLBACK,
           description:
-            `Polish Academic — ujednolicony dostęp w trybie tylko do odczytu (read-only) do ${SOURCES.length} polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturowych (Biblioteka Nauki, Polska Platforma Medyczna, GUS BDL, ISAP, SAOS, Wolne Lektury, Szukaj w Archiwach i inne) przez 3 skonsolidowane narzędzia MCP (list_sources, search, get_record).`,
+            `Polish Academic — ujednolicony dostęp w trybie tylko do odczytu (read-only) do ${HOSTED_SOURCE_IDS.length} polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturowych (Biblioteka Nauki, Polska Platforma Medyczna, GUS BDL, ISAP, SAOS, Wolne Lektury, Szukaj w Archiwach i inne) przez 3 skonsolidowane narzędzia MCP (list_sources, search, get_record).`,
           contact: {
             name: "Artur Sendyka",
             url: "https://pamcp.pl",
@@ -220,9 +287,9 @@ export async function handleMcpRoutes(
         name_for_human: appName(env),
         name_for_model: "polish_academic",
         description_for_human:
-          `Wyszukiwanie w ${SOURCES.length} polskich bazach naukowych, prawnych, statystycznych i kulturowych (Biblioteka Nauki, PPM, GUS, ISAP, SAOS, Archiwa Państwowe).`,
+          `Wyszukiwanie w ${HOSTED_SOURCE_IDS.length} polskich bazach naukowych, prawnych, statystycznych i kulturowych (Biblioteka Nauki, PPM, GUS, ISAP, SAOS, Archiwa Państwowe).`,
         description_for_model:
-          `Search ${SOURCES.length} Polish academic, medical, legal, statistical, standard, and cultural databases via 3 read-only tools (list_sources, search, get_record). Target API docs: https://pamcp.pl/connectors`,
+          `Search ${HOSTED_SOURCE_IDS.length} Polish academic, medical, legal, statistical, standard, and cultural databases via 3 read-only tools (list_sources, search, get_record). Target API docs: https://pamcp.pl/connectors`,
         auth: { type: "oauth", instructions: `Use OAuth 2.1 with PKCE at ${origin}` },
         api: { type: "openapi", url: `${origin}/openapi.json` },
         logo_url: `${origin}/logo.jpg`,
@@ -242,7 +309,7 @@ export async function handleMcpRoutes(
         name: "pl.pamcp/polish-academic",
         title: "Polish Academic",
         description:
-          `Read-only MCP connector for ${SOURCES.length} Polish scientific, medical, legal (ISAP, SAOS), statistical (GUS BDL), standards (PKN), and archival databases via 3 unified tools (list_sources, search, get_record).`,
+          `Read-only MCP connector for ${HOSTED_SOURCE_IDS.length} Polish scientific, medical, legal (ISAP, SAOS), statistical (GUS BDL), standards (PKN), and archival databases via 3 unified tools (list_sources, search, get_record).`,
         version: PACKAGE_VERSION_FALLBACK,
         websiteUrl: origin,
         documentationUrl: `${origin}/connectors`,
@@ -302,12 +369,26 @@ export async function handleMcpRoutes(
     }
     const mode = modeFromRequest(request);
     const telemetry = mcpTelemetry(env, ctx, request, auth);
+    const traceId = traceIdOf(request);
+    const userId = auth.userId;
     async function invoke(name: string, args: Record<string, unknown>) {
       const run = () => callMcpTool(env, name, args, undefined, mode);
+      const started = Date.now();
+      let result: Awaited<ReturnType<typeof run>> | undefined;
+      let exception: string | undefined;
       try {
-        return await (telemetry ? telemetry.observe(name, run) : run());
+        result = await (telemetry ? telemetry.observe(name, run, args) : run());
+        return result;
+      } catch (err) {
+        exception = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+        throw err;
       } finally {
         telemetry?.flush();
+        logToolCall(env, { userId, path, mode, traceId }, name, args, {
+          response: result,
+          exception,
+          durationMs: Date.now() - started,
+        });
       }
     }
     if (param === "query") {
@@ -367,6 +448,7 @@ export async function handleMcpRoutes(
       }
       const sessionId = request.headers.get("mcp-session-id") ?? undefined;
       const telemetry = mcpTelemetry(env, ctx, request, auth, sessionId);
+      const traceId = traceIdOf(request);
       const responses: Record<string, unknown>[] = [];
 
       try {
@@ -385,41 +467,22 @@ export async function handleMcpRoutes(
             gateError = await admitMcpToolCall(request, env, auth.userId, msg);
             return gateError ?? await handleMcpJsonRpc(env, msg, sources, mode);
           };
-          const toolName = (msg.params as { name?: unknown } | undefined)?.name;
-          const response = method === "tools/call" && msg.id != null && telemetry
-            ? await telemetry.observe(toolName, run)
-            : await run();
-          if (response) responses.push(response);
+          const toolParams = msg.params as { name?: unknown; arguments?: unknown } | undefined;
+          const outcome = await guarded(traceId, msg, () =>
+            method === "tools/call" && msg.id != null && telemetry
+              ? telemetry.observe(toolParams?.name, run, toolParams?.arguments)
+              : run(),
+          );
+          if (outcome.response) responses.push(outcome.response);
 
-          if (method === "tools/call" && response && !gateError) {
-            const params = (msg.params ?? {}) as Record<string, unknown>;
-            const toolName = String(params.name ?? "unknown");
-            const resultObj = response.result as
-              | { isError?: boolean; content?: Array<{ text?: string }> }
-              | undefined;
-            const isErr = Boolean(resultObj?.isError);
-            const preview =
-              resultObj?.content?.map((c) => c.text || "").join("\n").slice(0, 200) || "";
-            const log = logActivity(env, {
-              eventType: "mcp_tools_call",
-              subjectKind: "user",
-              userId: auth.userId,
-              path,
-              summary: toolName,
-              status: isErr || response.error
-                ? "error"
-                : /"items"\s*:\s*\[\s*\]|items":\[\]/i.test(preview)
-                  ? "empty"
-                  : "ok",
-              meta: {
-                tool: toolName,
-                mode,
-                is_error: isErr,
-                response_preview_chars: preview.length,
-              },
-            });
-            if (env.waitUntil) env.waitUntil(log);
-            else await log;
+          if (method === "tools/call" && outcome.response && !gateError) {
+            logToolCall(
+              env,
+              { userId: auth.userId, path, mode, traceId },
+              String(toolParams?.name ?? "unknown"),
+              toolParams?.arguments,
+              outcome,
+            );
           }
         }
       } finally {
@@ -434,7 +497,7 @@ export async function handleMcpRoutes(
         return withCors(request, new Response(null, { status: 202 }));
       }
       const body = Array.isArray(raw) ? responses : responses[0];
-      const headers = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
+      const headers = new Headers({ "content-type": "application/json", "cache-control": "no-store", "x-trace-id": traceId });
       return withCors(request, new Response(JSON.stringify(body), { status: 200, headers }));
     }
   }
@@ -481,19 +544,27 @@ export async function handleMcpRoutes(
     }
 
     const telemetry = mcpTelemetry(env, ctx, request, auth, sessionId);
-    const params = raw.params as { name?: unknown; clientInfo?: unknown } | undefined;
+    const traceId = traceIdOf(request);
+    const params = raw.params as { name?: unknown; clientInfo?: unknown; arguments?: unknown } | undefined;
     if (raw.method === "initialize" && raw.id != null) telemetry?.initialize(params?.clientInfo);
-    const run = async () => await admitMcpToolCall(request, env, auth.userId, raw, true)
-      ?? await handleMcpJsonRpc(env, raw, sources, mode);
-    const response = await (async () => {
+    let gateError: RpcResponse = null;
+    const run = async () => {
+      gateError = await admitMcpToolCall(request, env, auth.userId, raw, true);
+      return gateError ?? await handleMcpJsonRpc(env, raw, sources, mode);
+    };
+    const outcome = await guarded(traceId, raw, async () => {
       try {
         return await (raw.method === "tools/call" && raw.id != null && telemetry
-          ? telemetry.observe(params?.name, run)
+          ? telemetry.observe(params?.name, run, params?.arguments)
           : run());
       } finally {
         telemetry?.flush();
       }
-    })();
+    });
+    const response = outcome.response;
+    if (raw.method === "tools/call" && response && !gateError) {
+      logToolCall(env, { userId: auth.userId, path, mode, traceId }, String(params?.name ?? "unknown"), params?.arguments, outcome);
+    }
     if (!response) return withCors(request, new Response(null, { status: 202 }));
     const sseSession = SSE_SESSIONS.get(sessionId);
     if (sseSession?.controller) {
@@ -520,9 +591,9 @@ export async function handleMcpRoutes(
           slug: "polish-academic-mcp",
           version: PACKAGE_VERSION_FALLBACK,
           one_liner:
-            `Przeszukuj ${SOURCES.length} polskich baz naukowych, medycznych (PPM), prawnych (ISAP, SAOS), statystycznych (GUS BDL) i archiwalnych.`,
+            `Przeszukuj ${HOSTED_SOURCE_IDS.length} polskich baz naukowych, medycznych (PPM), prawnych (ISAP, SAOS), statystycznych (GUS BDL) i archiwalnych.`,
           description:
-            `Polish Academic MCP udostępnia ujednolicony dostęp w trybie tylko do odczytu (read-only) do ${SOURCES.length} polskich baz naukowych, medycznych, publicznych, prawnych, normalizacyjnych i kulturowych przez jedno środowisko MCP i 3 skonsolidowane narzędzia (list_sources, search, get_record obsługujące ${granularTools.length} operacji natywnych). Obejmuje m.in. Bibliotekę Nauki, Polską Platformę Medyczną (PPM), RCIN, repozytoria uczelni (UJ, AGH, UAM, UW, ŚUM), dane badawcze (RODBuK, RePOD), RAD-on / POL-on, Ludzi Nauki, Bank Danych Lokalnych GUS, dane.gov.pl, IMGW-PIB, akty prawne ISAP (ELI Sejm API), orzeczenia sądowe SAOS, Bibliotekę Sejmową, normy PKN, Wolne Lektury, FilmPolski, Ninatekę, Fototekę, JBC/SBC/FBC oraz Szukaj w Archiwach i inwentarze Archiwów Państwowych (AGAD, IPN Straty.pl).`,
+            `Polish Academic MCP udostępnia ujednolicony dostęp w trybie tylko do odczytu (read-only) do ${HOSTED_SOURCE_IDS.length} polskich baz naukowych, medycznych, publicznych, prawnych, normalizacyjnych i kulturowych przez jedno środowisko MCP i 3 skonsolidowane narzędzia (list_sources, search, get_record obsługujące ${granularTools.length} operacji natywnych). Obejmuje m.in. Bibliotekę Nauki, Polską Platformę Medyczną (PPM), RCIN, repozytoria uczelni (UJ, AGH, UAM, UW, ŚUM), dane badawcze (RODBuK, RePOD), RAD-on / POL-on, Ludzi Nauki, Bank Danych Lokalnych GUS, dane.gov.pl, IMGW-PIB, akty prawne ISAP (ELI Sejm API), orzeczenia sądowe SAOS, Bibliotekę Sejmową, normy PKN, Wolne Lektury, FilmPolski, Ninatekę, Fototekę, JBC/SBC/FBC oraz Szukaj w Archiwach i inwentarze Archiwów Państwowych (AGAD, IPN Straty.pl).`,
           categories: ["Research", "Education", "Legal", "Data & Analytics", "Productivity"],
           mcp_endpoint: `${origin}/mcp`,
           documentation_url: `${origin}/connectors`,

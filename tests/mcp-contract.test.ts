@@ -6,7 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const targetVersion = "1.4.1";
+const targetVersion = "1.5.0";
 const expectedToolNames = [
   "agad_search",
   "agh_get_item",
@@ -42,13 +42,33 @@ const expectedToolNames = [
   "bn_search_publications",
   "bs_sejm_get_item",
   "bs_sejm_search",
+  "bzp_get_notice",
+  "bzp_search",
+  "ceidg_get_company",
+  "ceidg_search",
+  "clarin_list_corpora",
+  "clarin_search",
   "core_get_work",
   "core_search",
   "dane_get_dataset",
   "dane_search",
+  "dbw_get_data",
+  "dbw_search_variables",
   "dokumenty_slaska_get_page",
   "dokumenty_slaska_medieval_catalog",
+  "dspace_get_item",
+  "dspace_search",
+  "dvuw_get_dataset",
+  "dvuw_search",
+  "dzienniki_get_act",
+  "dzienniki_search",
   "ekartoteka_search",
+  "eli_get_act",
+  "eli_search_acts",
+  "europeana_get_record",
+  "europeana_search",
+  "eurostat_get_data",
+  "eurostat_search_datasets",
   "f1000_get_article",
   "f1000_search",
   "fbc_get_record",
@@ -65,6 +85,11 @@ const expectedToolNames = [
   "fototekaslaska_search",
   "gapla_get_poster",
   "gapla_search",
+  "gdos_search",
+  "gios_get_air_quality",
+  "gios_search_stations",
+  "gugik_geocode",
+  "gugik_get_parcel",
   "gwa_search",
   "icm_get_item",
   "icm_search",
@@ -72,12 +97,15 @@ const expectedToolNames = [
   "imgw_meteo",
   "imgw_synop",
   "imgw_warnings",
+  "imslp_get_work",
+  "imslp_search",
   "isap_get_act",
   "isap_search_acts",
   "jbc_get_publication",
   "jbc_search",
   "karta_get_record",
   "karta_list_records",
+  "katalog_bn_authorities",
   "katalog_bn_get_record",
   "katalog_bn_search",
   "krakow_msip_get_dataset",
@@ -91,14 +119,24 @@ const expectedToolNames = [
   "krakow_strategia_list_bank",
   "krakow_strategia_search",
   "krs_get_organization",
+  "kvk_search",
   "lublin_ap_search",
   "ludzie_get_scientist",
   "ludzie_search",
   "ludzie_semantic_search",
+  "mnk_get_object",
+  "mnk_search",
+  "mnw_get_object",
+  "mnw_search",
   "nac_get_page",
   "nac_get_post",
   "nac_news_rss",
   "nac_site_search",
+  "nbp_get_gold",
+  "nbp_get_rates",
+  "nfz_get_record",
+  "nfz_search",
+  "nid_search",
   "ninateka_get_vod",
   "ninateka_search",
   "niw_opp_search",
@@ -116,14 +154,20 @@ const expectedToolNames = [
   "pkn_search",
   "plock_genea_search",
   "polon_search",
+  "polona_get_item",
+  "polona_search",
   "postdiploma_search",
   "ppm_get_record",
   "ppm_search",
   "rcin_get_record",
   "rcin_search",
+  "re3data_get_repository",
+  "re3data_search",
   "repod_get_dataset",
   "repod_search",
   "rodbuk_search",
+  "rpl_search",
+  "rspo_search",
   "ruj_get_item",
   "ruj_search",
   "saos_dump_common_courts",
@@ -135,21 +179,31 @@ const expectedToolNames = [
   "saos_search_judgments",
   "sbc_get_publication",
   "sbc_search",
+  "sejm_get_record",
+  "sejm_search",
   "straty_get_person",
   "straty_search",
+  "sudop_search",
   "sum_aleph_find",
   "sum_aleph_present",
   "swa_get_unit",
   "swa_search",
   "uafm_get_item",
   "uafm_search",
+  "uprp_get_record",
+  "uprp_search",
+  "vat_check_account",
+  "vat_get_entity",
   "warszawa_ap_search",
   "wiedza_get_standard",
   "wiedza_search_norms",
+  "wikihum_get_entity",
+  "wikihum_search",
   "wolnelektury_filter_books",
   "wolnelektury_get_book",
   "wolnelektury_get_collection",
   "wolnelektury_list_taxonomy",
+  "wolnelektury_search_books",
   "zamosc_ap_search",
 ] as const;
 
@@ -281,7 +335,7 @@ function summarize(values: string[]): string {
 const client = new Client({ name: "contract-tests", version: "1.0.0" }, { capabilities: {} });
 const transport = new StdioClientTransport({
   command: process.execPath,
-  args: ["--import", "tsx", "src/index.ts"],
+  args: ["--import", "tsx", "src/index.ts", "--mode=granular"],
   cwd: root,
   stderr: "pipe",
 });
@@ -309,13 +363,21 @@ after(async () => {
   await client.close();
 });
 
-test("handshake MCP zgłasza wersję serwera 1.4.1", () => {
+test("handshake MCP zgłasza wersję serwera 1.5.0", () => {
   if (listTimedOut) throw new Error("handshake never completed");
   assert.equal(client.getServerVersion()?.version, targetVersion);
 });
 
-test("tools/list zachowuje dokładnie 143 stabilnych identyfikatorów", () => {
+test("tools/list zachowuje dokładnie 197 stabilnych identyfikatorów", () => {
   assert.deepEqual(tools.map(({ name }) => name).sort(), [...expectedToolNames]);
+});
+
+// Strażnik przyrostu: dziś największy jest saos_search_judgments (28 filtrów, ok. 4,6 KB).
+test("żadne narzędzie granular nie zajmuje w tools/list więcej niż 5 KB", () => {
+  const tooBig = tools
+    .map((tool) => ({ name: tool.name, bytes: Buffer.byteLength(JSON.stringify(tool)) }))
+    .filter((tool) => tool.bytes > 5120);
+  assert.deepEqual(tooBig, []);
 });
 
 test("wszystkie narzędzia mają polskie opisy", () => {

@@ -7,7 +7,7 @@ const DOCUMENT_HOSTS = new Set([
   "bdl.stat.gov.pl", "bibliotekacyfrowa.pl", "bibliotekanauki.pl", "bip.krakow.pl",
   "bs.sejm.gov.pl", "core.ac.uk", "cracow.rodbuk.pl", "dane.gov.pl",
   "dane.icm.edu.pl", "danepubliczne.imgw.pl", "data.bn.org.pl", "dlibra.karta.org.pl",
-  "dokumentyslaska.pl", "dziennikustaw.gov.pl", "e-kartoteka.net", "export.arxiv.org",
+  "dokumentyslaska.pl", "dziennikustaw.gov.pl", "e-kartoteka.net", "eli.gov.pl", "export.arxiv.org",
   "f1000research.com", "fbc.pionier.net.pl", "filmpolski.pl", "fototeka.fn.org.pl",
   "fototekaslaska.pl", "gapla.fn.org.pl", "genealogiawarchiwach.pl", "isap.sejm.gov.pl",
   "jbc.bj.uj.edu.pl", "katalog.sum.edu.pl", "lublin.ap.gov.pl", "ludzie.nauka.gov.pl",
@@ -22,6 +22,16 @@ const DOCUMENT_HOSTS = new Set([
   "stat.gov.pl", "strategia.krakow.pl", "straty.pl", "svs.stat.gov.pl",
   "szukajwarchiwach.gov.pl", "warszawa.ap.gov.pl", "wiedza.pkn.pl", "wolnelektury.pl",
   "zamosc.ap.gov.pl",
+  "danebadawcze.uw.edu.pl", "dziennik.lodzkie.eu", "dzienniki.luw.pl",
+  "dzienniki.slask.eu", "duwo.opole.uw.gov.pl", "e-dziennik.szczecin.uw.gov.pl",
+  "edziennik.bialystok.uw.gov.pl", "edziennik.gdansk.uw.gov.pl", "edziennik.kielce.uw.gov.pl",
+  "edziennik.lublin.uw.gov.pl", "edziennik.malopolska.uw.gov.pl", "edziennik.mazowieckie.pl",
+  "edziennik.paa.gov.pl", "edziennik.poznan.uw.gov.pl", "edziennik.rzeszow.uw.gov.pl",
+  "edzienniki.bydgoszcz.uw.gov.pl", "edzienniki.duw.pl", "edzienniki.olsztyn.uw.gov.pl",
+  "polona.pl", "repozytorium.kul.pl", "repozytorium.p.lodz.pl",
+  "repozytorium.umk.pl", "repozytorium.ur.edu.pl", "repozytorium.uw.edu.pl",
+  "rock.pollub.pl",
+  "rejestry.ezdrowie.gov.pl",
 ]);
 
 const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);

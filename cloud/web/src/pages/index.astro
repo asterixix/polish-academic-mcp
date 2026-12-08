@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import docs from "@/generated/mcp-docs.json";
 import Base from "@/layouts/Base.astro";
-import { GROUP_TITLES, MCP_URL, operations, ORIGIN, REPO_URL, SETUP_COMMAND } from "@/lib/site";
+import { databases, GROUP_TITLES, MCP_URL, operations, ORIGIN, REPO_URL, SETUP_COMMAND } from "@/lib/site";
 
 const { sourcesCount, groupsCount, granularToolsCount } = docs.stats;
 const sources = [...docs.sources].sort((a, b) => a.name.localeCompare(b.name, "pl"));
@@ -13,14 +13,14 @@ const prompt = "Znajdź w ISAP obowiązujące ustawy o odnawialnych źródłach 
 
 const tools = [
   { name: "list_sources", text: "Zwraca katalog baz w pięciu kategoriach, a na życzenie także schematy parametrów każdej operacji." },
-  { name: "search", text: "Przeszukuje równolegle całą kategorię albo wskazane bazy i normalizuje zapytanie pod każdą z nich." },
+  { name: "search", text: "Przeszukuje równolegle całą kategorię albo wskazane bazy i dostosowuje zapytanie do każdej z nich." },
   { name: "get_record", text: "Pobiera rekord po identyfikatorze źródło:id i odczytuje treść: PDF z warstwą tekstową, XLSX, CSV, XML, HTML, JSON." },
 ];
 
 const comparison = [
   ["Instalacja", "Adres serwera i logowanie", "Node.js 18.17+ i jedna komenda"],
   ["Konto", "ORCID, e-mail albo passkey", "Niepotrzebne"],
-  ["Narzędzia", "3 narzędzia routera", `${operations(granularToolsCount)} albo 3 narzędzia routera`],
+  ["Narzędzia", "3 narzędzia routera", `3 narzędzia routera albo ${operations(granularToolsCount)}`],
   ["Limit", "100 wywołań w miesiącu", "Bez limitu chmury"],
   ["Zapytania do baz", "Przez serwer w chmurze", "Prosto z Twojego komputera"],
 ];
@@ -50,8 +50,8 @@ const jsonLd = {
         Polskie bazy naukowe w Twoim asystencie AI
       </h1>
       <p class="lead mt-5">
-        Otwarty serwer Model Context Protocol. Asystent przeszukuje nim bazy naukowe, prawne, statystyczne i archiwalne.
-        Tylko odczyt.
+        Otwarty serwer MCP (Model Context Protocol). Twój asystent AI przeszukuje przez niego bazy naukowe, prawne,
+        statystyczne i archiwalne. Serwer tylko odczytuje dane.
       </p>
       <div class="mt-8 flex flex-wrap gap-3">
         <a href="/connectors" class={buttonVariants({ size: "lg" })}>Podłącz konektor</a>
@@ -79,7 +79,7 @@ const jsonLd = {
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h2 id="katalog-tytul" class="section-title">Czy Twoja baza tu jest?</h2>
-        <p class="mt-2 text-muted-foreground">{sourcesCount} baz w {groupsCount} kategoriach. Wpisz nazwę, skrót albo temat.</p>
+        <p class="mt-2 text-muted-foreground">{databases(sourcesCount)} w {groupsCount} kategoriach. Wpisz nazwę, skrót albo temat.</p>
       </div>
       <p class="font-mono text-sm text-muted-foreground" role="status">
         <span data-filter-count>{sourcesCount}</span> z {sourcesCount}

@@ -176,6 +176,12 @@ const SOURCE_META = {
     protocol: "REST JSON (Sejm ELI API)",
     notes: "Internetowy System Aktów Prawnych (Dziennik Ustaw i Monitor Polski od 1918 r., metadane i teksty ujednolicone).",
   },
+  eli: {
+    portalUrl: "https://eli.gov.pl",
+    apiUrl: "https://eli.gov.pl/api",
+    protocol: "REST JSON (ELI)",
+    notes: "Akty prawne w serwisie eli.gov.pl: ten sam interfejs ELI co ISAP pod innym adresem. Przydaje się, gdy api.sejm.gov.pl odrzuca wyszukiwanie.",
+  },
   saos: {
     portalUrl: "https://www.saos.org.pl",
     apiUrl: "https://www.saos.org.pl/api",
@@ -204,6 +210,8 @@ const SOURCE_META = {
     portalUrl: "https://wolnelektury.pl",
     apiUrl: "https://wolnelektury.pl/api",
     protocol: "REST JSON",
+    primarySearch: "wolnelektury_search_books",
+    primaryGet: "wolnelektury_get_book",
     notes: "Biblioteka cyfrowa Wolne Lektury — utwory, autorzy, epoki, gatunki, kolekcje oraz linki do pełnych tekstów TXT/EPUB/PDF.",
   },
   ninateka: {
@@ -328,6 +336,185 @@ const SOURCE_META = {
     protocol: "HTML / Wyszukiwarka NIW",
     primaryGet: null,
     notes: "Aktualny wykaz organizacji pożytku publicznego uprawnionych do otrzymania 1,5% podatku. Numer KRS z wyniku można wykorzystać w krs_get_organization.",
+  },
+  nbp: {
+    portalUrl: "https://api.nbp.pl",
+    apiUrl: "https://api.nbp.pl/api",
+    protocol: "REST JSON",
+    primarySearch: null,
+    primaryGet: "nbp_get_rates",
+    notes: "Kursy walut (tabele A, B, C) i ceny złota Narodowego Banku Polskiego.",
+  },
+  gios: {
+    portalUrl: "https://powietrze.gios.gov.pl/pjp/content/api",
+    apiUrl: "https://api.gios.gov.pl/pjp-api/v1/rest",
+    protocol: "REST JSON-LD",
+    notes: "Stacje pomiarowe, indeks jakości powietrza i godzinowe pomiary. Źródło danych: GIOŚ.",
+  },
+  eurostat: {
+    portalUrl: "https://ec.europa.eu/eurostat",
+    apiUrl: "https://ec.europa.eu/eurostat/api/dissemination",
+    protocol: "REST JSON-stat",
+    notes: "Statystyka europejska, domyślnie dla Polski. Katalog i etykiety po angielsku.",
+  },
+  vat: {
+    portalUrl: "https://www.gov.pl/web/kas/api-wykazu-podatnikow-vat",
+    apiUrl: "https://wykazpodatnikowvat.mf.gov.pl/api",
+    protocol: "REST JSON",
+    primarySearch: null,
+    primaryGet: "vat_get_entity",
+    notes: "Tylko lokalnie. Status VAT i rachunki bankowe po NIP; 100 wyszukiwań dziennie z adresu IP.",
+  },
+  re3data: {
+    portalUrl: "https://www.re3data.org",
+    apiUrl: "https://www.re3data.org/api",
+    protocol: "REST XML",
+    notes: "Rejestr repozytoriów danych badawczych, domyślnie polskich.",
+  },
+  europeana: {
+    portalUrl: "https://www.europeana.eu",
+    apiUrl: "https://api.europeana.eu/record/v2",
+    protocol: "REST JSON",
+    notes: "Dziedzictwo kulturowe z europejskich instytucji. Wymaga klucza EUROPEANA_API_KEY.",
+  },
+  polona: {
+    portalUrl: "https://polona.pl",
+    apiUrl: "https://polona.pl/api",
+    protocol: "REST JSON, IIIF",
+    notes: "Zdigitalizowane zbiory Biblioteki Narodowej i partnerów, ze statusem praw. API nieudokumentowane.",
+  },
+  mnk: {
+    portalUrl: "https://zbiory.mnk.pl",
+    apiUrl: "https://api-zbiory.mnk.pl/api",
+    protocol: "REST JSON",
+    notes: "Zbiory cyfrowe Muzeum Narodowego w Krakowie. API nieudokumentowane.",
+  },
+  mnw: {
+    portalUrl: "https://cyfrowe.mnw.pl",
+    apiUrl: "https://cyfrowe-api.mnw.art.pl/api",
+    protocol: "REST JSON",
+    notes: "Zbiory cyfrowe Muzeum Narodowego w Warszawie. API nieudokumentowane.",
+  },
+  imslp: {
+    portalUrl: "https://imslp.org",
+    apiUrl: "https://imslp.org/api.php",
+    protocol: "MediaWiki API",
+    notes: "Nuty i nagrania z Petrucci Music Library, CC BY-SA 4.0.",
+  },
+  kvk: {
+    portalUrl: "https://kvk.bibliothek.kit.edu",
+    apiUrl: "https://kvk.bibliothek.kit.edu/hylib-bin/kvk/nph-kvk2.cgi",
+    protocol: "NDJSON",
+    primaryGet: null,
+    notes: "Tylko lokalnie. Jedno zapytanie do kilku katalogów bibliotecznych.",
+  },
+  sejm: {
+    portalUrl: "https://api.sejm.gov.pl",
+    apiUrl: "https://api.sejm.gov.pl/sejm",
+    protocol: "REST JSON",
+    notes: "Procesy legislacyjne, druki, interpelacje, głosowania i posłowie Sejmu RP.",
+  },
+  dzienniki: {
+    portalUrl: "https://edziennik.malopolska.uw.gov.pl",
+    apiUrl: "https://edziennik.malopolska.uw.gov.pl/api/eli",
+    protocol: "ELI REST JSON",
+    notes: "Prawo miejscowe z 16 wojewódzkich dzienników urzędowych i dziennika PAA, każdy na własnym serwerze.",
+  },
+  dspace: {
+    portalUrl: "https://repozytorium.uw.edu.pl",
+    apiUrl: "https://repozytorium.uw.edu.pl/server/api",
+    protocol: "DSpace REST JSON",
+    notes: "Jedno wyszukiwanie w repozytoriach UW, KUL, UR, UMK oraz Politechnik Lubelskiej i Łódzkiej.",
+  },
+  dvuw: {
+    portalUrl: "https://danebadawcze.uw.edu.pl",
+    apiUrl: "https://danebadawcze.uw.edu.pl/api",
+    protocol: "Dataverse REST JSON",
+    notes: "Dane badawcze Uniwersytetu Warszawskiego.",
+  },
+  dbw: {
+    portalUrl: "https://dbw.stat.gov.pl",
+    apiUrl: "https://api-dbw.stat.gov.pl/api/1.1.0",
+    protocol: "REST JSON",
+    notes: "Dziedzinowe Bazy Wiedzy GUS. Bez klucza obowiązuje limit 100 zapytań na 15 minut.",
+  },
+  bzp: {
+    portalUrl: "https://ezamowienia.gov.pl",
+    apiUrl: "https://ezamowienia.gov.pl/mo-board/api/v1/notice",
+    protocol: "REST JSON",
+    notes: "Ogłoszenia o zamówieniach publicznych. Limit 30 zapytań na minutę z adresu IP.",
+  },
+  nfz: {
+    portalUrl: "https://api.nfz.gov.pl",
+    apiUrl: "https://api.nfz.gov.pl/app-itl-api",
+    protocol: "REST JSON",
+    notes: "Kolejki do świadczeń i umowy ze świadczeniodawcami.",
+  },
+  sudop: {
+    portalUrl: "https://sudop.uokik.gov.pl",
+    apiUrl: "https://api-sudop.uokik.gov.pl/sudop-api",
+    protocol: "REST JSON z kolejką wyników",
+    primaryGet: null,
+    notes: "Pomoc publiczna i de minimis po NIP beneficjenta lub gminie. Limit 15 zapytań na minutę.",
+  },
+  rpl: {
+    portalUrl: "https://rejestry.ezdrowie.gov.pl",
+    apiUrl: "https://rejestry.ezdrowie.gov.pl/api/rpl",
+    protocol: "REST JSON (nieudokumentowane)",
+    primaryGet: null,
+    notes: "Rejestr Produktów Leczniczych; ulotki i charakterystyki w PDF.",
+  },
+  gugik: {
+    portalUrl: "https://www.geoportal.gov.pl",
+    apiUrl: "https://uldk.gugik.gov.pl",
+    protocol: "REST JSON i tekst",
+    notes: "Geokodowanie adresów (UUG) i działki ewidencyjne (ULDK).",
+  },
+  gdos: {
+    portalUrl: "https://crfop.gdos.gov.pl",
+    apiUrl: "https://sdi.gdos.gov.pl/wfs",
+    protocol: "WFS",
+    primaryGet: null,
+    notes: "Formy ochrony przyrody po nazwie, bez geometrii.",
+  },
+  nid: {
+    portalUrl: "https://zabytek.pl",
+    apiUrl: "https://api.zabytek.gov.pl/nidrestapi",
+    protocol: "Zrzuty JSON",
+    primaryGet: null,
+    notes: "Tylko lokalnie. Rejestr zabytków; pierwsze zapytanie pobiera do 34 MB.",
+  },
+  clarin: {
+    portalUrl: "https://kontext.clarin-pl.eu",
+    apiUrl: "https://kontext.clarin-pl.eu/api/v2/fcs/2.0/endpoint/sru",
+    protocol: "SRU (CLARIN FCS)",
+    primarySearch: "clarin_search",
+    primaryGet: null,
+    notes: "Zdania z korpusów językowych CLARIN-PL.",
+  },
+  wikihum: {
+    portalUrl: "https://wikihum.lab.dariah.pl",
+    apiUrl: "https://wikihum.lab.dariah.pl/api.php",
+    protocol: "Wikibase API",
+    notes: "Graf wiedzy o miejscowościach, jednostkach i postaciach historycznych.",
+  },
+  ceidg: {
+    portalUrl: "https://aplikacja.ceidg.gov.pl",
+    apiUrl: "https://dane.biznes.gov.pl/api/ceidg/v3",
+    protocol: "REST JSON (token JWT)",
+    notes: "Jednoosobowe działalności gospodarcze. Tylko lokalnie, wymaga CEIDG_TOKEN z Hurtowni danych.",
+  },
+  uprp: {
+    portalUrl: "https://ewyszukiwarka.pue.uprp.gov.pl",
+    apiUrl: "https://api.uprp.gov.pl/doc/ewyszukiwarka",
+    protocol: "REST, wyniki XML (token JWT)",
+    notes: "Patenty, wzory i znaki towarowe. Tylko lokalnie, wymaga UPRP_API_KEY z e-Profilu.",
+  },
+  rspo: {
+    portalUrl: "https://rspo.gov.pl",
+    apiUrl: "https://api.rspo.gov.pl",
+    protocol: "REST JSON (Basic Auth)",
+    notes: "Szkoły i placówki oświatowe. Tylko lokalnie, wymaga RSPO_USER i RSPO_PASSWORD od CIE.",
   },
   gwa: {
     portalUrl: "https://www.genealogiawarchiwach.pl",
@@ -571,15 +758,16 @@ async function main() {
     };
     const primarySearch = meta.primarySearch === null
       ? null
-      : ops.find((n) => n.includes("search") || n.includes("find") || n.includes("filter") || n.includes("synop") || n.includes("catalog")) || ops[0] || null;
+      : meta.primarySearch ?? (ops.find((n) => n.includes("search") || n.includes("find") || n.includes("filter") || n.includes("synop") || n.includes("catalog")) || ops[0] || null);
     const primaryGet = meta.primaryGet === null
       ? null
-      : ops.find((n) => n.includes("get_") || n.includes("present") || n.includes("fetch_file")) || ops[1] || ops[0] || null;
+      : meta.primaryGet ?? (ops.find((n) => n.includes("get_") || n.includes("present") || n.includes("fetch_file")) || ops[1] || ops[0] || null);
     return {
       id: src.id,
       group: src.group,
       name: noDash(src.name),
       requiresAuth: Boolean(src.requiresAuth),
+      localOnly: Boolean(src.localOnly),
       portalUrl: meta.portalUrl,
       apiUrl: meta.apiUrl,
       protocol: meta.protocol,

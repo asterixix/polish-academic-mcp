@@ -75,7 +75,7 @@ export function registerF1000Tools(server: McpServer, env: Env): void {
     {
       id: z
         .string()
-        .regex(/^\d+-\d+(?:\/v\d+)?$/)
+        .regex(/^\d+-\d+(?:\/v\d+)?$/, "np. 12-345 albo 12-345/v2")
         .describe("Numer artykułu F1000Research, np. 13-1145 lub 13-1145/v2 (adres f1000research.com/articles/13-1145)."),
     },
     async ({ id }) => {

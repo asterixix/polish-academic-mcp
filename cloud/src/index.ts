@@ -1,5 +1,6 @@
 import { PACKAGE_VERSION_FALLBACK } from "../../src/server.js";
 import { purgeMcpspanEvents } from "./mcpspan.js";
+import { purgeSourceChecks, runSourceChecks } from "./source-health.js";
 import type { CloudEnv } from "./env.js";
 import { appName, publicOrigin } from "./env.js";
 import { handleAuthRoutes, readSessionUser } from "./auth.js";
@@ -10,9 +11,13 @@ import { handleAccountApiRoutes } from "./account-api.js";
 import { handleAdminRoutes, logAdminEvent } from "./admin.js";
 import { jsonResponse } from "./crypto-util.js";
 import { withDeveloperContact } from "./error-contact.js";
+import { purgeExpiredActivityLogs, traceIdOf } from "./activity-log.js";
 import { safeNext } from "./safe-next.js";
 
 export type { CloudEnv };
+
+/** Musi się zgadzać z wpisem w wrangler.jsonc; każdy inny cron to sprawdzanie źródeł. */
+const DAILY_CRON = "25 3 * * *";
 
 function withSecurityHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
@@ -31,8 +36,19 @@ function withSecurityHeaders(response: Response): Response {
 }
 
 export default {
-  scheduled(_controller: ScheduledController, env: CloudEnv, ctx: ExecutionContext) {
-    ctx.waitUntil(purgeMcpspanEvents(env));
+  scheduled(controller: ScheduledController, env: CloudEnv, ctx: ExecutionContext) {
+    const job = controller.cron === DAILY_CRON ? "cron.cleanup" : "source-health";
+    const task = controller.cron === DAILY_CRON
+      ? Promise.all([purgeMcpspanEvents(env), purgeSourceChecks(env), purgeExpiredActivityLogs(env)])
+      : runSourceChecks(env);
+    ctx.waitUntil(
+      task.catch((err: unknown) => {
+        const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+        const stack = err instanceof Error ? err.stack?.slice(0, 4000) : undefined;
+        console.error(JSON.stringify({ event: "cron_exception", cron: controller.cron, job, error: msg, stack }));
+        return logAdminEvent(env, "error", job, msg, { cron: controller.cron, stack });
+      }),
+    );
   },
 
   async fetch(request: Request, env: CloudEnv, ctx: ExecutionContext): Promise<Response> {
@@ -108,17 +124,21 @@ export default {
       }
       return withSecurityHeaders(jsonResponse({ error: "Not found", path }, { status: 404 }));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error("Worker error:", msg);
-      try {
-        await logAdminEvent(env, "error", "worker.fetch", msg, { path });
-      } catch {
-        /* ignore */
-      }
+      const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+      const traceId = traceIdOf(request);
+      const stack = err instanceof Error ? err.stack?.slice(0, 4000) : undefined;
+      console.error(JSON.stringify({ event: "worker_exception", trace_id: traceId, method: request.method, path, error: msg, stack }));
+      // logAdminEvent sam łapie błędy D1; zapis po odpowiedzi, żeby awaria bazy nie wydłużała 500.
+      ctx?.waitUntil?.(logAdminEvent(env, "error", "worker.fetch", `${request.method} ${path}: ${msg}`, {
+        trace_id: traceId,
+        method: request.method,
+        path,
+        stack,
+      }));
       return withSecurityHeaders(
         jsonResponse(
-          { error: withDeveloperContact(`Błąd serwera: ${msg}`) },
-          { status: 500 },
+          { error: withDeveloperContact(`Błąd serwera (trace ${traceId}): ${msg}`), trace_id: traceId },
+          { status: 500, headers: { "x-trace-id": traceId } },
         ),
       );
     }

@@ -10,7 +10,7 @@
  * Jedna baza: `npx tsx scripts/scenario-all.ts --source ruj,isap`
  */
 
-export type ScenarioValue = string | number | boolean | null | ScenarioValue[];
+export type ScenarioValue = string | number | boolean | null | ScenarioValue[] | { [key: string]: ScenarioValue };
 
 export interface ScenarioStep {
   tool: string;
@@ -378,6 +378,27 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: "eli-cyberbezpieczenstwo",
+    source: "eli",
+    question: "Ta sama ustawa przez eli.gov.pl.",
+    steps: [
+      {
+        tool: "eli_search_acts",
+        args: { title: "krajowym systemie cyberbezpieczeństwa", publisher: "DU", type: "Ustawa", limit: 3 },
+        capture: {
+          publisher: '"publisher"\\s*:\\s*"(DU|MP)"',
+          year: '"year"\\s*:\\s*(\\d{4})',
+          pos: '"pos"\\s*:\\s*(\\d+)',
+        },
+      },
+      {
+        tool: "eli_get_act",
+        args: { eli: "$publisher/$year/$pos" },
+        read: { url: "https://eli.gov.pl/api/acts/$publisher/$year/$pos/text.pdf", grep: "cyber" },
+      },
+    ],
+  },
+  {
     id: "saos-wypowiedzenie",
     source: "saos",
     question: "Orzeczenia o wypowiedzeniu umowy o pracę oraz słowniki sądów SAOS.",
@@ -442,6 +463,7 @@ export const SCENARIOS: Scenario[] = [
     source: "wolnelektury",
     question: "Lalka Prusa: taksonomia, filtr gatunku, książka i kolekcja.",
     steps: [
+      { tool: "wolnelektury_search_books", args: { query: "lalka" } },
       { tool: "wolnelektury_list_taxonomy", args: { kind: "authors" } },
       {
         tool: "wolnelektury_filter_books",
@@ -909,6 +931,321 @@ export const SCENARIOS: Scenario[] = [
       },
       { tool: "krakow_strategia_get_article", args: { id: "$art" } },
     ],
+  },
+  {
+    id: "nbp-euro-i-zloto",
+    source: "nbp",
+    question: "Jak zmieniał się kurs euro w ostatnich notowaniach i ile kosztuje gram złota?",
+    steps: [
+      { tool: "nbp_get_rates", args: { id: "EUR", last: 5 } },
+      { tool: "nbp_get_gold", args: { last: 5 } },
+    ],
+  },
+  {
+    id: "gios-powietrze-w-gdansku",
+    source: "gios",
+    question: "Jakie jest teraz powietrze na stacjach w Gdańsku?",
+    steps: [
+      {
+        tool: "gios_search_stations",
+        args: { query: "Gdańsk", limit: 3 },
+        capture: { station: '"get_record"\\s*:\\s*"gios:(\\d+)"' },
+      },
+      { tool: "gios_get_air_quality", args: { id: "$station:number", hours: 3 } },
+    ],
+  },
+  {
+    id: "eurostat-bezrobocie",
+    source: "eurostat",
+    question: "Stopa bezrobocia w Polsce i Niemczech w ostatnich latach według Eurostatu.",
+    steps: [
+      {
+        tool: "eurostat_search_datasets",
+        args: { query: "unemployment by sex and age annual" },
+        capture: { code: '"get_record"\\s*:\\s*"eurostat:(une_rt_a)"' },
+      },
+      { tool: "eurostat_get_data", args: { id: "$code", geo: "PL,DE", dimensions: { sex: "T", age: "Y15-74", unit: "PC_ACT" } } },
+    ],
+  },
+  {
+    id: "vat-ministerstwo-finansow",
+    source: "vat",
+    question: "Czy rachunek należy do Ministerstwa Finansów i jaki ma ono status VAT?",
+    steps: [
+      { tool: "vat_get_entity", args: { id: "5260250274" } },
+      { tool: "vat_check_account", args: { id: "5260250274", account: "59101010100075912222000000" } },
+    ],
+  },
+  {
+    id: "re3data-oceanografia",
+    source: "re3data",
+    question: "Które polskie repozytoria udostępniają dane oceanograficzne?",
+    steps: [
+      {
+        tool: "re3data_search",
+        args: { query: "oceanography" },
+        capture: { repo: '"get_record"\\s*:\\s*"re3data:(r3d\\d+)"' },
+      },
+      { tool: "re3data_get_repository", args: { id: "$repo" } },
+    ],
+  },
+  {
+    id: "europeana-kopernik",
+    source: "europeana",
+    question: "Jakie obiekty związane z Mikołajem Kopernikiem opisuje Europeana?",
+    steps: [
+      {
+        tool: "europeana_search",
+        args: { query: "Copernicus", rows: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"europeana:([^"]+)"' },
+      },
+      { tool: "europeana_get_record", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "polona-lalka",
+    source: "polona",
+    question: "Jakie zdigitalizowane wydania Lalki Prusa ma Polona i jaki mają status praw?",
+    steps: [
+      {
+        tool: "polona_search",
+        args: { query: "Lalka Prus", limit: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"polona:([^"]+)"' },
+      },
+      { tool: "polona_get_item", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "mnk-wyspianski",
+    source: "mnk",
+    question: "Jakie prace Wyspiańskiego ma Muzeum Narodowe w Krakowie?",
+    steps: [
+      {
+        tool: "mnk_search",
+        args: { query: "Wyspiański", limit: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"mnk:(\\d+)"' },
+      },
+      { tool: "mnk_get_object", args: { id: "$item:number" } },
+    ],
+  },
+  {
+    id: "mnw-matejko",
+    source: "mnw",
+    question: "Jakie obrazy Matejki ma Muzeum Narodowe w Warszawie?",
+    steps: [
+      {
+        tool: "mnw_search",
+        args: { query: "Matejko", limit: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"mnw:(\\d+)"' },
+      },
+      { tool: "mnw_get_object", args: { id: "$item:number" } },
+    ],
+  },
+  {
+    id: "imslp-chopin",
+    source: "imslp",
+    question: "Gdzie znaleźć nuty nokturnów Chopina?",
+    steps: [
+      {
+        tool: "imslp_search",
+        args: { query: "Chopin nocturne", limit: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"imslp:([^"]+)"' },
+      },
+      { tool: "imslp_get_work", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "kvk-lalka",
+    source: "kvk",
+    question: "W których katalogach bibliotek jest Lalka Prusa?",
+    steps: [
+      { tool: "kvk_search", args: { query: "lalka prus", limit: 3 } },
+    ],
+  },
+  {
+    id: "katalog-bn-wzorce-szymborska",
+    source: "katalog_bn",
+    question: "Jaką formę nazwy i dane o osobie podaje rekord wzorcowy BN dla Szymborskiej?",
+    steps: [
+      { tool: "katalog_bn_authorities", args: { name: "Szymborska", limit: 3 } },
+    ],
+  },
+  {
+    id: "sejm-akcyza",
+    source: "sejm",
+    question: "Na jakim etapie są najnowsze projekty o podatku akcyzowym?",
+    steps: [
+      {
+        tool: "sejm_search",
+        args: { query: "akcyz", limit: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"sejm:([^"]+)"' },
+      },
+      { tool: "sejm_get_record", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "dzienniki-gostycyn",
+    source: "dzienniki",
+    question: "Jakie uchwały gminy Gostycyn ogłoszono w kujawsko-pomorskim dzienniku urzędowym?",
+    steps: [
+      {
+        tool: "dzienniki_search",
+        args: { query: "Gostycyn", wojewodztwo: "KP", limit: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"dzienniki:([^"]+)"' },
+      },
+      { tool: "dzienniki_get_act", args: { eli: "$item" } },
+    ],
+  },
+  {
+    id: "dspace-migracja",
+    source: "dspace",
+    question: "Jakie prace o migracji są w repozytorium Uniwersytetu Rzeszowskiego i które mają plik?",
+    steps: [
+      {
+        tool: "dspace_search",
+        args: { query: "migracja", repozytorium: "ur", limit: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"dspace:([^"]+)"' },
+      },
+      { tool: "dspace_get_item", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "dvuw-baltyk",
+    source: "dvuw",
+    question: "Jakie dane badawcze UW dotyczą Bałtyku?",
+    steps: [
+      {
+        tool: "dvuw_search",
+        args: { query: "Baltic", limit: 3 },
+        capture: { item: '"get_record"\\s*:\\s*"dvuw:([^"]+)"' },
+      },
+      { tool: "dvuw_get_dataset", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "dbw-pracujacy-bael",
+    source: "dbw",
+    question: "Ilu było pracujących w Polsce w 2019 r. według BAEL?",
+    steps: [
+      { tool: "dbw_search_variables", args: { query: "pracujący BAEL", limit: 3 }, timeoutMs: 90_000 },
+      { tool: "dbw_get_data", args: { id: "1/221", rok: 2019, filtr: "Polska ogółem", limit: 5 }, timeoutMs: 90_000 },
+    ],
+  },
+  {
+    id: "bzp-biblioteki",
+    source: "bzp",
+    question: "Jakie ostatnio ogłoszono zamówienia dotyczące bibliotek i co zawiera jedno z nich?",
+    steps: [
+      { tool: "bzp_search", args: { query: "bibliot", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"bzp:([^"]+)"' } },
+      { tool: "bzp_get_notice", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "nfz-umowy",
+    source: "nfz",
+    question: "Jakie umowy z NFZ mają małopolskie szpitale i co obejmuje jedna z nich?",
+    steps: [
+      { tool: "nfz_search", args: { typ: "umowy", query: "Szpital", wojewodztwo: "06", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"nfz:([^"]+)"' } },
+      { tool: "nfz_get_record", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "sudop-nip",
+    source: "sudop",
+    question: "Jaką pomoc publiczną dostała spółka o podanym NIP?",
+    steps: [
+      { tool: "sudop_search", args: { query: "5260250995", limit: 3 }, timeoutMs: 90_000 },
+    ],
+  },
+  {
+    id: "rpl-apap",
+    source: "rpl",
+    question: "Jaki lek kryje się pod nazwą Apap i gdzie jest jego ulotka?",
+    steps: [
+      { tool: "rpl_search", args: { query: "apap", limit: 3 } },
+    ],
+  },
+  {
+    id: "gugik-dzialka",
+    source: "gugik",
+    question: "Na której działce stoi budynek Rynek Główny 1 w Krakowie?",
+    steps: [
+      { tool: "gugik_geocode", args: { query: "Kraków, Rynek Główny 1", limit: 1 }, capture: { item: '"get_record"\\s*:\\s*"gugik:([^"]+)"' } },
+      { tool: "gugik_get_parcel", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "gdos-bartek",
+    source: "gdos",
+    question: "Gdzie chronione są drzewa o nazwie Bartek?",
+    steps: [
+      { tool: "gdos_search", args: { query: "Bartek", typ: "pomniki_przyrody", limit: 3 } },
+    ],
+  },
+  {
+    id: "nid-niedzica",
+    source: "nid",
+    question: "Kiedy zamek w Niedzicy wpisano do rejestru zabytków?",
+    steps: [
+      { tool: "nid_search", args: { query: "zamek", miejscowosc: "Niedzica", limit: 3 }, timeoutMs: 150_000 },
+    ],
+  },
+  {
+    id: "clarin-biblioteka",
+    source: "clarin",
+    question: "Jak słowa biblioteka używano w dawnym dramacie?",
+    steps: [
+      { tool: "clarin_list_corpora", args: {} },
+      { tool: "clarin_search", args: { query: "biblioteka", corpus: "dramat_dawny", limit: 3 } },
+    ],
+  },
+  {
+    id: "wikihum-luzna",
+    source: "wikihum",
+    question: "Do jakich jednostek należała Łużna?",
+    steps: [
+      { tool: "wikihum_search", args: { query: "Łużna", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"wikihum:([^"]+)"' } },
+      { tool: "wikihum_get_entity", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "ceidg-informatyk-krakow",
+    source: "ceidg",
+    question: "Jakie jednoosobowe firmy informatyczne działają w Krakowie?",
+    steps: [
+      {
+        tool: "ceidg_search",
+        args: { miasto: "Kraków", pkd: "6201Z", status: "AKTYWNY", limit: 3 },
+        capture: { firm: '"get_record"\\s*:\\s*"ceidg:([0-9A-Fa-f-]{36})"' },
+      },
+      { tool: "ceidg_get_company", args: { id: "$firm" } },
+    ],
+  },
+  {
+    id: "uprp-rower",
+    source: "uprp",
+    question: "Jakie zgłoszenia w Urzędzie Patentowym dotyczą roweru?",
+    steps: [{ tool: "uprp_search", args: { query: "rower", limit: 3 } }],
+  },
+  {
+    id: "uprp-numer",
+    source: "uprp",
+    question: "Jakie dane ma przedmiot ochrony o numerze z wyszukiwania?",
+    steps: [
+      {
+        tool: "uprp_search",
+        args: { numer_zgloszenia: "P.4", limit: 1 },
+        // Pole z przykładu w oficjalnej instrukcji API e-Wyszukiwarka (rozdz. 2); bez klucza nie sprawdzone na żywo.
+        capture: { number: "<extidappli>\\s*([^<\\s]+)\\s*<" },
+      },
+      { tool: "uprp_get_record", args: { id: "$number" } },
+    ],
+  },
+  {
+    id: "rspo-niedzica",
+    source: "rspo",
+    question: "Jakie szkoły działają w Niedzicy?",
+    steps: [{ tool: "rspo_search", args: { query: "Niedzica", limit: 5 } }],
   },
 ];
 

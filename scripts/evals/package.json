@@ -1,0 +1,8 @@
+{
+  "name": "polish-academic-mcp-evals",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0"
+  }
+}

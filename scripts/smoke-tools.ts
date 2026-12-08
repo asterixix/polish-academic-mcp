@@ -317,7 +317,9 @@ async function runPairs(
 async function main(): Promise<void> {
   const runnerArgs = parseArgs();
   const serverCommand =
-    process.platform === "win32" ? ["node.exe", "dist/index.js"] : ["node", "dist/index.js"];
+    process.platform === "win32"
+      ? ["node.exe", "dist/index.js", "--mode=granular"]
+      : ["node", "dist/index.js", "--mode=granular"];
   const sampleArgs = buildSampleArgsMap();
 
   const transport = new StdioClientTransport({

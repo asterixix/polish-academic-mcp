@@ -1,7 +1,9 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer, PACKAGE_VERSION_FALLBACK, type ServerMode } from "../../src/server.js";
-import { parseSourceSelection, type SourceId } from "../../src/sources.js";
+import { HOSTED_SOURCE_IDS, parseSourceSelection, type SourceId } from "../../src/sources.js";
+import type { Env as CoreEnv } from "../../src/types.js";
 import type { CloudEnv } from "./env.js";
 import { toCoreEnv } from "./env.js";
 import { withDeveloperContact } from "./error-contact.js";
@@ -46,23 +48,59 @@ export function sourcesFromRequest(request: Request): SourceId[] | undefined {
   return ids.length > 0 ? ids : undefined;
 }
 
-export async function withMcpClient<T>(
-  env: CloudEnv,
-  sources: readonly SourceId[] | undefined,
-  fn: (client: Client) => Promise<T>,
-  mode: ServerMode = "router",
-): Promise<T> {
+async function connectBridge(core: CoreEnv, sources: readonly SourceId[] | undefined, mode: ServerMode) {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const server = createServer(toCoreEnv(env), {
-    ...(sources ? { sources } : {}),
+  const server = createServer(core, {
+    // Stays a list even when empty: asking only for local sources must not enable everything.
+    sources: HOSTED_SOURCE_IDS.filter((id) => !sources || sources.includes(id)),
     mode,
     saveDocuments: false,
   });
   await server.connect(serverTransport);
   const client = new Client({ name: "polish-academic-bridge", version: PACKAGE_VERSION_FALLBACK });
   await client.connect(clientTransport);
+  return { client, server };
+}
+
+// Współdzielony serwer nie może trzymać ExecutionContext jednego żądania, więc waitUntil bierze z bieżącego.
+const requestWaitUntil = new AsyncLocalStorage<CloudEnv["waitUntil"]>();
+const deferToCurrentRequest = (task: Promise<unknown>): void => requestWaitUntil.getStore()?.(task);
+const sharedClients = new WeakMap<KVNamespace, Promise<Client>>();
+
+export async function withMcpClient<T>(
+  env: CloudEnv,
+  sources: readonly SourceId[] | undefined,
+  fn: (client: Client) => Promise<T>,
+  mode: ServerMode = "router",
+): Promise<T> {
+  // Publiczny router nie zależy od użytkownika, więc powstaje raz na izolat. Wybór baz z adresu
+  // ma dowolnie wiele wariantów, dlatego dostaje osobny serwer na każde wywołanie.
+  if (!sources && mode === "router") {
+    let shared = sharedClients.get(env.CACHE_KV);
+    if (!shared) {
+      shared = connectBridge(toCoreEnv({ ...env, waitUntil: deferToCurrentRequest }), undefined, mode).then(
+        (bridge) => bridge.client,
+      );
+      shared.catch(() => sharedClients.delete(env.CACHE_KV));
+      sharedClients.set(env.CACHE_KV, shared);
+    }
+    const ready = shared;
+    return requestWaitUntil.run(env.waitUntil, async () => fn(await ready));
+  }
+  const { client, server } = await connectBridge(toCoreEnv(env), sources, mode);
   try {
     return await fn(client);
+  } finally {
+    await Promise.allSettled([client.close(), server.close()]);
+  }
+}
+
+/** Serwer granular bez żadnej warstwy cache, do sprawdzania, czy źródła naprawdę odpowiadają. */
+export async function withUncachedClient<T>(env: CloudEnv, fn: (client: Client, core: CoreEnv) => Promise<T>): Promise<T> {
+  const core: CoreEnv = { ...toCoreEnv(env), CACHE_KV: { get: async () => null, put: async () => {} } };
+  const { client, server } = await connectBridge(core, undefined, "granular");
+  try {
+    return await fn(client, core);
   } finally {
     await Promise.allSettled([client.close(), server.close()]);
   }
@@ -237,6 +275,12 @@ export async function handleMcpJsonRpc(
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      console.error(JSON.stringify({
+        event: "tool_exception",
+        tool: name,
+        error: msg,
+        stack: err instanceof Error ? err.stack?.slice(0, 4000) : undefined,
+      }));
       return {
         jsonrpc: "2.0",
         id,

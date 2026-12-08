@@ -44,7 +44,8 @@ export function decodeHtmlEntities(input: string): string {
 }
 
 export function looksLikeHtml(text: string): boolean {
-  const sample = text.slice(0, 2048).trimStart();
+  // Wiodące komentarze (np. "<!-- base-list -->" w BS Sejmu) nie mogą ukryć HTML.
+  const sample = text.slice(0, 2048).replace(/^\s*(<!--[\s\S]*?-->\s*)+/, "").trimStart();
   return (
     /^<!doctype\s+html/i.test(sample) ||
     /^<html\b/i.test(sample) ||

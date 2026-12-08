@@ -1,10 +1,10 @@
 {
-  "version": "1.4.1",
+  "version": "1.5.0",
   "stats": {
-    "sourcesCount": 66,
+    "sourcesCount": 95,
     "groupsCount": 5,
     "routerToolsCount": 3,
-    "granularToolsCount": 143,
+    "granularToolsCount": 197,
     "clientsCount": 22,
     "autoClientsCount": 13,
     "manualClientsCount": 9
@@ -12,15 +12,15 @@
   "groups": [
     {
       "id": "nauka",
-      "label": "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców"
+      "label": "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców, rejestr repozytoriów danych (re3data), katalogi bibliotek (KVK), korpusy językowe (CLARIN-PL), graf wiedzy WikiHum"
     },
     {
       "id": "dane",
-      "label": "dane publiczne: statystyka GUS (BDL), dane.gov.pl, pogoda i wody (IMGW), Otwarte Dane, MSIP i Strategia Krakowa"
+      "label": "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Otwarte Dane, MSIP i Strategia Krakowa"
     },
     {
       "id": "prawo",
-      "label": "akty prawne (ISAP), orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej"
+      "label": "akty prawne (ISAP, eli.gov.pl), prawo miejscowe (dzienniki wojewódzkie), prace Sejmu, orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej, KRS, wykaz podatników VAT, zamówienia publiczne (BZP)"
     },
     {
       "id": "normy",
@@ -28,14 +28,14 @@
     },
     {
       "id": "kultura",
-      "label": "literatura, film, fotografia, plakat, archiwa, sztuka"
+      "label": "literatura, film, fotografia, plakat, archiwa, sztuka, muzea, Polona, nuty (IMSLP), rejestr zabytków (NID)"
     }
   ],
   "routerTools": [
     {
       "name": "list_sources",
       "title": "Katalog źródeł i operacji — Polish Academic",
-      "description": "Wyświetla katalog dostępnych polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturalnych (operacja tylko do odczytu — read-only). Pozwala sprawdzić identyfikatory źródeł, podział na kategorie tematyczne (nauka, dane, prawo, normy, kultura) oraz szczegółowe operacje i schematy parametrów każdej bazy przed wywołaniem wyszukiwania (search) lub pobrania rekordu (get_record). Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json.",
+      "description": "Wyświetla katalog dostępnych polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturalnych (operacja tylko do odczytu — read-only). Bez argumentów zwraca krótki spis (id, kategoria, nazwa); category dodaje nazwy operacji, a source pełne schematy parametrów jednej bazy. Dokumentacja API źródeł: https://pamcp.pl/connectors.",
       "annotations": {
         "title": "Katalog źródeł i operacji — Polish Academic",
         "readOnlyHint": true,
@@ -68,14 +68,14 @@
           "type": "boolean",
           "required": false,
           "default": false,
-          "description": "Czy dołączyć pełną listę operacji natywnych wraz z opisami ich parametrów dla każdego źródła."
+          "description": "Razem z category: nazwy parametrów każdej operacji. Opisy parametrów jednej bazy: source."
         }
       ]
     },
     {
       "name": "search",
       "title": "Wyszukiwanie w polskich bazach — Polish Academic",
-      "description": "Uniwersalne narzędzie do wyszukiwania informacji w polskich bazach akademickich, katalogach bibliotecznych, rejestrach publicznych, bazach aktów prawnych, orzeczeń, norm oraz archiwach kultury (operacja tylko do odczytu — read-only). Obsługuje trzy tryby pracy: (1) równoległe przeszukiwanie całej kategorii tematycznej (parametr category), (2) równoległe przeszukiwanie wskazanych baz (parametr sources) oraz (3) wywołanie konkretnej operacji natywnej (parametr operation) z własnymi parametrami w obiekcie filters. Automatycznie oczyszcza odpowiedzi HTML i XML z szumu znaczników oraz ogranicza rozmiar zwracanych danych. Schemat operacji konkretnej bazy zwraca list_sources z include_operations=true. Dokumentacja źródeł: https://pamcp.pl/connectors.",
+      "description": "Wyszukuje w polskich bazach akademickich, katalogach bibliotek, rejestrach publicznych, aktach prawnych, orzeczeniach, normach i archiwach kultury (tylko odczyt). Trzy sposoby: category (cała kategoria), sources (wskazane bazy) albo operation z parametrami w filters; bez nich przeszukuje bazy ogólne (BN, repozytoria, dane.gov.pl, ISAP, SAOS). Przykład: {\"query\":\"smog\",\"sources\":[\"isap\",\"saos\"]}. Obejmuje tylko te bazy: nie jest wyszukiwarką internetową ani encyklopedią i nie służy do objaśniania ogólnych pojęć. Parametry operacji: list_sources z source=<id>. Dokumentacja: https://pamcp.pl/connectors.",
       "annotations": {
         "title": "Wyszukiwanie w polskich bazach — Polish Academic",
         "readOnlyHint": true,
@@ -144,15 +144,15 @@
           "name": "max_chars",
           "type": "integer",
           "required": false,
-          "default": 100000,
-          "description": "Maksymalna łączna liczba znaków w zwracanej odpowiedzi (1000–100000; domyślnie 100000 — pełna jakość wyszukiwania)."
+          "default": 20000,
+          "description": "Maksymalna łączna liczba znaków w zwracanej odpowiedzi (1000–100000; domyślnie 20000). Budżet dzieli się między źródła."
         }
       ]
     },
     {
       "name": "get_record",
       "title": "Pobranie rekordu i pełnego tekstu — Polish Academic",
-      "description": "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo z adresu dokumentu w obsługiwanej bazie. Operacja tylko do odczytu. Przyjmuje identyfikator złożony w formacie \"źródło:id\" (np. \"ruj:207985\", \"isap:DU/2023/123\", \"saos:12345\", \"wolnelektury:lalka\", \"ppm:1234\"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https). Automatycznie wykrywa powiązane pliki (PDF, CSV/XLSX, manifesty IIIF), odczytuje warstwę tekstową PDF i dane z arkuszy XLSX, wspiera wyszukiwanie w dokumencie (grep) i stronicowanie (offset i max_chars). Dla skanu wymagającego OCR podaje ścieżkę do pobranego pliku lub jego adres URL. Schemat operacji konkretnej bazy zwraca list_sources z include_operations=true. Dokumentacja źródeł: https://pamcp.pl/connectors.",
+      "description": "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo z adresu dokumentu w obsługiwanej bazie. Operacja tylko do odczytu. Przyjmuje identyfikator złożony w formacie \"źródło:id\" (np. \"ruj:207985\", \"isap:DU/2023/123\", \"saos:12345\", \"wolnelektury:lalka\", \"ppm:1234\"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https). Automatycznie wykrywa powiązane pliki (PDF, CSV/XLSX, manifesty IIIF), odczytuje warstwę tekstową PDF i dane z arkuszy XLSX, wspiera wyszukiwanie w dokumencie (grep) i stronicowanie (offset i max_chars). Dla skanu wymagającego OCR podaje ścieżkę do pobranego pliku lub jego adres URL. Parametry operacji: list_sources z source=<id>. Dokumentacja: https://pamcp.pl/connectors.",
       "annotations": {
         "title": "Pobranie rekordu i pełnego tekstu — Polish Academic",
         "readOnlyHint": true,
@@ -222,8 +222,8 @@
           "name": "max_chars",
           "type": "integer",
           "required": false,
-          "default": 80000,
-          "description": "Maksymalna liczba znaków zwracana w jednym wywołaniu (1000–100000; domyślnie 80000)."
+          "default": 30000,
+          "description": "Maksymalna liczba znaków zwracana w jednym wywołaniu (1000–100000; domyślnie 30000). Dalsza część: offset."
         },
         {
           "name": "format",
@@ -254,6 +254,7 @@
       "group": "nauka",
       "name": "Biblioteka Nauki",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://bibliotekanauki.pl",
       "apiUrl": "https://bibliotekanauki.pl/api/oai/articles",
       "protocol": "REST JSON + OAI-PMH 2.0 XML",
@@ -271,6 +272,7 @@
       "group": "nauka",
       "name": "Katalog Biblioteki Narodowej (BN Data)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://data.bn.org.pl/docs/bibs",
       "apiUrl": "https://data.bn.org.pl/api/institutions/bibs.json",
       "protocol": "REST JSON (MARC 21)",
@@ -278,6 +280,7 @@
       "primarySearch": "katalog_bn_search",
       "primaryGet": "katalog_bn_get_record",
       "operations": [
+        "katalog_bn_authorities",
         "katalog_bn_search",
         "katalog_bn_get_record"
       ]
@@ -287,6 +290,7 @@
       "group": "nauka",
       "name": "RCIN: Repozytorium Cyfrowe Instytutów Naukowych",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://rcin.org.pl",
       "apiUrl": "https://rcin.org.pl/oai-pmh-repository.xml",
       "protocol": "OAI-PMH 2.0 XML",
@@ -303,6 +307,7 @@
       "group": "nauka",
       "name": "Repozytorium Uniwersytetu Jagiellońskiego",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://ruj.uj.edu.pl",
       "apiUrl": "https://ruj.uj.edu.pl/server/api/discover/search/objects",
       "protocol": "DSpace 7 REST JSON",
@@ -319,6 +324,7 @@
       "group": "nauka",
       "name": "Repozytorium AGH",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://repo.agh.edu.pl",
       "apiUrl": "https://api.repo.agh.edu.pl/server/api",
       "protocol": "DSpace 7 REST JSON",
@@ -335,6 +341,7 @@
       "group": "nauka",
       "name": "Repozytorium UAM",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://repozytorium.amu.edu.pl",
       "apiUrl": "https://repozytorium.amu.edu.pl/server/api",
       "protocol": "DSpace 7 REST JSON",
@@ -351,6 +358,7 @@
       "group": "nauka",
       "name": "Repozytorium UAFM",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://repozytorium.uafm.edu.pl",
       "apiUrl": "https://repozytorium.uafm.edu.pl/server/api",
       "protocol": "DSpace 7 REST JSON",
@@ -363,10 +371,28 @@
       ]
     },
     {
+      "id": "dspace",
+      "group": "nauka",
+      "name": "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź)",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://repozytorium.uw.edu.pl",
+      "apiUrl": "https://repozytorium.uw.edu.pl/server/api",
+      "protocol": "DSpace REST JSON",
+      "notes": "Jedno wyszukiwanie w repozytoriach UW, KUL, UR, UMK oraz Politechnik Lubelskiej i Łódzkiej.",
+      "primarySearch": "dspace_search",
+      "primaryGet": "dspace_get_item",
+      "operations": [
+        "dspace_search",
+        "dspace_get_item"
+      ]
+    },
+    {
       "id": "icm",
       "group": "nauka",
       "name": "Otwarte Dane Badawcze ICM UW",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://open.icm.edu.pl",
       "apiUrl": "https://open.icm.edu.pl/server/api",
       "protocol": "DSpace 7 REST JSON",
@@ -383,6 +409,7 @@
       "group": "nauka",
       "name": "RODBuK",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://rodbuk.pl",
       "apiUrl": "https://rodbuk.pl/api/search",
       "protocol": "Dataverse REST JSON",
@@ -398,6 +425,7 @@
       "group": "nauka",
       "name": "RePOD",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://repod.icm.edu.pl",
       "apiUrl": "https://repod.icm.edu.pl/api/search",
       "protocol": "Dataverse REST JSON",
@@ -410,10 +438,28 @@
       ]
     },
     {
+      "id": "dvuw",
+      "group": "nauka",
+      "name": "Dane Badawcze UW",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://danebadawcze.uw.edu.pl",
+      "apiUrl": "https://danebadawcze.uw.edu.pl/api",
+      "protocol": "Dataverse REST JSON",
+      "notes": "Dane badawcze Uniwersytetu Warszawskiego.",
+      "primarySearch": "dvuw_search",
+      "primaryGet": "dvuw_get_dataset",
+      "operations": [
+        "dvuw_search",
+        "dvuw_get_dataset"
+      ]
+    },
+    {
       "id": "arxiv",
       "group": "nauka",
       "name": "arXiv: preprinty",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://arxiv.org",
       "apiUrl": "https://export.arxiv.org/api/query",
       "protocol": "arXiv API (Atom 1.0)",
@@ -430,6 +476,7 @@
       "group": "nauka",
       "name": "CORE: agregator publikacji open access",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://core.ac.uk",
       "apiUrl": "https://api.core.ac.uk/v3",
       "protocol": "CORE API v3 REST JSON",
@@ -446,6 +493,7 @@
       "group": "nauka",
       "name": "Open Research Europe (ore.eu)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://ore.eu",
       "apiUrl": "https://ore.eu/search",
       "protocol": "HTML (strona wyszukiwania) + metadane citation_*",
@@ -462,6 +510,7 @@
       "group": "nauka",
       "name": "F1000Research",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://f1000research.com",
       "apiUrl": "https://f1000research.com/search",
       "protocol": "HTML (strona wyszukiwania) + metadane citation_*",
@@ -478,6 +527,7 @@
       "group": "nauka",
       "name": "POL-on / RAD-on",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://radon.nauka.gov.pl",
       "apiUrl": "https://radon.nauka.gov.pl/opendata/polon",
       "protocol": "REST JSON (RAD-on OpenData)",
@@ -493,6 +543,7 @@
       "group": "nauka",
       "name": "Polska Bibliografia Naukowa (wymaga kluczy)",
       "requiresAuth": true,
+      "localOnly": false,
       "portalUrl": "https://pbn.nauka.gov.pl",
       "apiUrl": "https://pbn.nauka.gov.pl/api/v1",
       "protocol": "REST JSON (X-App-Id / X-App-Token)",
@@ -510,6 +561,7 @@
       "group": "nauka",
       "name": "Ludzie Nauki",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://ludzie.nauka.gov.pl",
       "apiUrl": "https://ludzie.nauka.gov.pl/api/profiles-api",
       "protocol": "REST JSON",
@@ -527,6 +579,7 @@
       "group": "nauka",
       "name": "BazTOL (Politechnika Poznańska)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://baztol.library.put.poznan.pl",
       "apiUrl": "http://baztol.library.put.poznan.pl",
       "protocol": "Vaadin 7 UIDL + HTML/JS",
@@ -544,6 +597,7 @@
       "group": "nauka",
       "name": "Katalog Biblioteki ŚUM",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://katalog.sum.edu.pl",
       "apiUrl": "https://katalog.sum.edu.pl/X",
       "protocol": "Ex Libris Aleph X-Services XML",
@@ -560,6 +614,7 @@
       "group": "nauka",
       "name": "Polska Platforma Medyczna",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://ppm.edu.pl",
       "apiUrl": "https://ppm.edu.pl/index.seam",
       "protocol": "Omega-PSIR / JSF Seam + REST",
@@ -572,10 +627,95 @@
       ]
     },
     {
+      "id": "re3data",
+      "group": "nauka",
+      "name": "re3data: rejestr repozytoriów danych badawczych",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://www.re3data.org",
+      "apiUrl": "https://www.re3data.org/api",
+      "protocol": "REST XML",
+      "notes": "Rejestr repozytoriów danych badawczych, domyślnie polskich.",
+      "primarySearch": "re3data_search",
+      "primaryGet": "re3data_get_repository",
+      "operations": [
+        "re3data_search",
+        "re3data_get_repository"
+      ]
+    },
+    {
+      "id": "kvk",
+      "group": "nauka",
+      "name": "KVK: Karlsruher Virtueller Katalog",
+      "requiresAuth": false,
+      "localOnly": true,
+      "portalUrl": "https://kvk.bibliothek.kit.edu",
+      "apiUrl": "https://kvk.bibliothek.kit.edu/hylib-bin/kvk/nph-kvk2.cgi",
+      "protocol": "NDJSON",
+      "notes": "Tylko lokalnie. Jedno zapytanie do kilku katalogów bibliotecznych.",
+      "primarySearch": "kvk_search",
+      "primaryGet": null,
+      "operations": [
+        "kvk_search"
+      ]
+    },
+    {
+      "id": "clarin",
+      "group": "nauka",
+      "name": "CLARIN-PL: korpusy językowe",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://kontext.clarin-pl.eu",
+      "apiUrl": "https://kontext.clarin-pl.eu/api/v2/fcs/2.0/endpoint/sru",
+      "protocol": "SRU (CLARIN FCS)",
+      "notes": "Zdania z korpusów językowych CLARIN-PL.",
+      "primarySearch": "clarin_search",
+      "primaryGet": null,
+      "operations": [
+        "clarin_list_corpora",
+        "clarin_search"
+      ]
+    },
+    {
+      "id": "wikihum",
+      "group": "nauka",
+      "name": "WikiHum: graf wiedzy DARIAH-PL",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://wikihum.lab.dariah.pl",
+      "apiUrl": "https://wikihum.lab.dariah.pl/api.php",
+      "protocol": "Wikibase API",
+      "notes": "Graf wiedzy o miejscowościach, jednostkach i postaciach historycznych.",
+      "primarySearch": "wikihum_search",
+      "primaryGet": "wikihum_get_entity",
+      "operations": [
+        "wikihum_search",
+        "wikihum_get_entity"
+      ]
+    },
+    {
+      "id": "uprp",
+      "group": "nauka",
+      "name": "Urząd Patentowy RP (wymaga klucza)",
+      "requiresAuth": true,
+      "localOnly": true,
+      "portalUrl": "https://ewyszukiwarka.pue.uprp.gov.pl",
+      "apiUrl": "https://api.uprp.gov.pl/doc/ewyszukiwarka",
+      "protocol": "REST, wyniki XML (token JWT)",
+      "notes": "Patenty, wzory i znaki towarowe. Tylko lokalnie, wymaga UPRP_API_KEY z e-Profilu.",
+      "primarySearch": "uprp_search",
+      "primaryGet": "uprp_get_record",
+      "operations": [
+        "uprp_search",
+        "uprp_get_record"
+      ]
+    },
+    {
       "id": "dane",
       "group": "dane",
       "name": "dane.gov.pl",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://dane.gov.pl",
       "apiUrl": "https://api.dane.gov.pl/1.4",
       "protocol": "JSON:API 1.4",
@@ -592,6 +732,7 @@
       "group": "dane",
       "name": "NIW: Wykaz OPP uprawnionych do 1,5%",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://niw.gov.pl/opp/wykaz-opp/",
       "apiUrl": "https://niw.gov.pl/opp/wykaz-opp/",
       "protocol": "HTML / Wyszukiwarka NIW",
@@ -607,6 +748,7 @@
       "group": "dane",
       "name": "Bank Danych Lokalnych GUS",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://bdl.stat.gov.pl",
       "apiUrl": "https://bdl.stat.gov.pl/api/v1",
       "protocol": "REST JSON (GUS BDL v1)",
@@ -623,10 +765,28 @@
       ]
     },
     {
+      "id": "dbw",
+      "group": "dane",
+      "name": "GUS: Dziedzinowe Bazy Wiedzy",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://dbw.stat.gov.pl",
+      "apiUrl": "https://api-dbw.stat.gov.pl/api/1.1.0",
+      "protocol": "REST JSON",
+      "notes": "Dziedzinowe Bazy Wiedzy GUS. Bez klucza obowiązuje limit 100 zapytań na 15 minut.",
+      "primarySearch": "dbw_search_variables",
+      "primaryGet": "dbw_get_data",
+      "operations": [
+        "dbw_search_variables",
+        "dbw_get_data"
+      ]
+    },
+    {
       "id": "imgw",
       "group": "dane",
       "name": "IMGW-PIB",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://danepubliczne.imgw.pl",
       "apiUrl": "https://danepubliczne.imgw.pl/api/data",
       "protocol": "REST JSON",
@@ -641,10 +801,160 @@
       ]
     },
     {
+      "id": "nbp",
+      "group": "dane",
+      "name": "NBP: kursy walut i ceny złota",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://api.nbp.pl",
+      "apiUrl": "https://api.nbp.pl/api",
+      "protocol": "REST JSON",
+      "notes": "Kursy walut (tabele A, B, C) i ceny złota Narodowego Banku Polskiego.",
+      "primarySearch": null,
+      "primaryGet": "nbp_get_rates",
+      "operations": [
+        "nbp_get_rates",
+        "nbp_get_gold"
+      ]
+    },
+    {
+      "id": "gios",
+      "group": "dane",
+      "name": "GIOŚ: jakość powietrza",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://powietrze.gios.gov.pl/pjp/content/api",
+      "apiUrl": "https://api.gios.gov.pl/pjp-api/v1/rest",
+      "protocol": "REST JSON-LD",
+      "notes": "Stacje pomiarowe, indeks jakości powietrza i godzinowe pomiary. Źródło danych: GIOŚ.",
+      "primarySearch": "gios_search_stations",
+      "primaryGet": "gios_get_air_quality",
+      "operations": [
+        "gios_search_stations",
+        "gios_get_air_quality"
+      ]
+    },
+    {
+      "id": "eurostat",
+      "group": "dane",
+      "name": "Eurostat",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://ec.europa.eu/eurostat",
+      "apiUrl": "https://ec.europa.eu/eurostat/api/dissemination",
+      "protocol": "REST JSON-stat",
+      "notes": "Statystyka europejska, domyślnie dla Polski. Katalog i etykiety po angielsku.",
+      "primarySearch": "eurostat_search_datasets",
+      "primaryGet": "eurostat_get_data",
+      "operations": [
+        "eurostat_search_datasets",
+        "eurostat_get_data"
+      ]
+    },
+    {
+      "id": "nfz",
+      "group": "dane",
+      "name": "NFZ: kolejki i umowy",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://api.nfz.gov.pl",
+      "apiUrl": "https://api.nfz.gov.pl/app-itl-api",
+      "protocol": "REST JSON",
+      "notes": "Kolejki do świadczeń i umowy ze świadczeniodawcami.",
+      "primarySearch": "nfz_search",
+      "primaryGet": "nfz_get_record",
+      "operations": [
+        "nfz_search",
+        "nfz_get_record"
+      ]
+    },
+    {
+      "id": "rpl",
+      "group": "dane",
+      "name": "Rejestr Produktów Leczniczych",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://rejestry.ezdrowie.gov.pl",
+      "apiUrl": "https://rejestry.ezdrowie.gov.pl/api/rpl",
+      "protocol": "REST JSON (nieudokumentowane)",
+      "notes": "Rejestr Produktów Leczniczych; ulotki i charakterystyki w PDF.",
+      "primarySearch": "rpl_search",
+      "primaryGet": null,
+      "operations": [
+        "rpl_search"
+      ]
+    },
+    {
+      "id": "sudop",
+      "group": "dane",
+      "name": "SUDOP: pomoc publiczna (UOKiK)",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://sudop.uokik.gov.pl",
+      "apiUrl": "https://api-sudop.uokik.gov.pl/sudop-api",
+      "protocol": "REST JSON z kolejką wyników",
+      "notes": "Pomoc publiczna i de minimis po NIP beneficjenta lub gminie. Limit 15 zapytań na minutę.",
+      "primarySearch": "sudop_search",
+      "primaryGet": null,
+      "operations": [
+        "sudop_search"
+      ]
+    },
+    {
+      "id": "gugik",
+      "group": "dane",
+      "name": "GUGiK: adresy i działki",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://www.geoportal.gov.pl",
+      "apiUrl": "https://uldk.gugik.gov.pl",
+      "protocol": "REST JSON i tekst",
+      "notes": "Geokodowanie adresów (UUG) i działki ewidencyjne (ULDK).",
+      "primarySearch": "gugik_geocode",
+      "primaryGet": "gugik_get_parcel",
+      "operations": [
+        "gugik_geocode",
+        "gugik_get_parcel"
+      ]
+    },
+    {
+      "id": "gdos",
+      "group": "dane",
+      "name": "GDOŚ: formy ochrony przyrody",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://crfop.gdos.gov.pl",
+      "apiUrl": "https://sdi.gdos.gov.pl/wfs",
+      "protocol": "WFS",
+      "notes": "Formy ochrony przyrody po nazwie, bez geometrii.",
+      "primarySearch": "gdos_search",
+      "primaryGet": null,
+      "operations": [
+        "gdos_search"
+      ]
+    },
+    {
+      "id": "rspo",
+      "group": "dane",
+      "name": "RSPO: szkoły i placówki (wymaga dostępu)",
+      "requiresAuth": true,
+      "localOnly": true,
+      "portalUrl": "https://rspo.gov.pl",
+      "apiUrl": "https://api.rspo.gov.pl",
+      "protocol": "REST JSON (Basic Auth)",
+      "notes": "Szkoły i placówki oświatowe. Tylko lokalnie, wymaga RSPO_USER i RSPO_PASSWORD od CIE.",
+      "primarySearch": "rspo_search",
+      "primaryGet": "rspo_search",
+      "operations": [
+        "rspo_search"
+      ]
+    },
+    {
       "id": "krakow_od",
       "group": "dane",
       "name": "Otwarte Dane Miasta Krakowa",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://otwartedane.um.krakow.pl/zbiory-danych",
       "apiUrl": "https://api.um.krakow.pl/devportal",
       "protocol": "REST JSON (WSO2 API Manager, OData)",
@@ -662,6 +972,7 @@
       "group": "dane",
       "name": "MSIP Kraków: Miejski System Informacji Przestrzennej",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://msip.krakow.pl",
       "apiUrl": "https://msip3.um.krakow.pl/server/rest/services",
       "protocol": "ArcGIS REST (MapServer/FeatureServer, Geoportal)",
@@ -680,6 +991,7 @@
       "group": "dane",
       "name": "Strategia Krakowa: Bank Informacji o Mieście i Metropolii",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://strategia.krakow.pl",
       "apiUrl": "https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html",
       "protocol": "HTML / Bank Informacji o Mieście",
@@ -697,6 +1009,7 @@
       "group": "prawo",
       "name": "ISAP / ELI API Sejmu",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://isap.sejm.gov.pl",
       "apiUrl": "https://api.sejm.gov.pl/eli",
       "protocol": "REST JSON (Sejm ELI API)",
@@ -709,10 +1022,28 @@
       ]
     },
     {
+      "id": "eli",
+      "group": "prawo",
+      "name": "ELI: akty prawne (eli.gov.pl)",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://eli.gov.pl",
+      "apiUrl": "https://eli.gov.pl/api",
+      "protocol": "REST JSON (ELI)",
+      "notes": "Akty prawne w serwisie eli.gov.pl: ten sam interfejs ELI co ISAP pod innym adresem. Przydaje się, gdy api.sejm.gov.pl odrzuca wyszukiwanie.",
+      "primarySearch": "eli_search_acts",
+      "primaryGet": "eli_get_act",
+      "operations": [
+        "eli_search_acts",
+        "eli_get_act"
+      ]
+    },
+    {
       "id": "saos",
       "group": "prawo",
       "name": "SAOS: orzeczenia sądów",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.saos.org.pl",
       "apiUrl": "https://www.saos.org.pl/api",
       "protocol": "REST JSON",
@@ -734,6 +1065,7 @@
       "group": "prawo",
       "name": "Biblioteka Sejmowa",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://bs.sejm.gov.pl",
       "apiUrl": "https://bs.sejm.gov.pl/F",
       "protocol": "Ex Libris Aleph OPAC",
@@ -750,6 +1082,7 @@
       "group": "prawo",
       "name": "KRS: rejestr stowarzyszeń i fundacji",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://prs.ms.gov.pl/krs/openApi",
       "apiUrl": "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny",
       "protocol": "Otwarte API KRS / REST JSON",
@@ -761,10 +1094,96 @@
       ]
     },
     {
+      "id": "vat",
+      "group": "prawo",
+      "name": "Wykaz podatników VAT (biała lista)",
+      "requiresAuth": false,
+      "localOnly": true,
+      "portalUrl": "https://www.gov.pl/web/kas/api-wykazu-podatnikow-vat",
+      "apiUrl": "https://wykazpodatnikowvat.mf.gov.pl/api",
+      "protocol": "REST JSON",
+      "notes": "Tylko lokalnie. Status VAT i rachunki bankowe po NIP; 100 wyszukiwań dziennie z adresu IP.",
+      "primarySearch": null,
+      "primaryGet": "vat_get_entity",
+      "operations": [
+        "vat_get_entity",
+        "vat_check_account"
+      ]
+    },
+    {
+      "id": "sejm",
+      "group": "prawo",
+      "name": "Sejm RP: procesy, interpelacje, głosowania",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://api.sejm.gov.pl",
+      "apiUrl": "https://api.sejm.gov.pl/sejm",
+      "protocol": "REST JSON",
+      "notes": "Procesy legislacyjne, druki, interpelacje, głosowania i posłowie Sejmu RP.",
+      "primarySearch": "sejm_search",
+      "primaryGet": "sejm_get_record",
+      "operations": [
+        "sejm_search",
+        "sejm_get_record"
+      ]
+    },
+    {
+      "id": "dzienniki",
+      "group": "prawo",
+      "name": "Wojewódzkie dzienniki urzędowe",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://edziennik.malopolska.uw.gov.pl",
+      "apiUrl": "https://edziennik.malopolska.uw.gov.pl/api/eli",
+      "protocol": "ELI REST JSON",
+      "notes": "Prawo miejscowe z 16 wojewódzkich dzienników urzędowych i dziennika PAA, każdy na własnym serwerze.",
+      "primarySearch": "dzienniki_search",
+      "primaryGet": "dzienniki_get_act",
+      "operations": [
+        "dzienniki_search",
+        "dzienniki_get_act"
+      ]
+    },
+    {
+      "id": "bzp",
+      "group": "prawo",
+      "name": "Biuletyn Zamówień Publicznych",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://ezamowienia.gov.pl",
+      "apiUrl": "https://ezamowienia.gov.pl/mo-board/api/v1/notice",
+      "protocol": "REST JSON",
+      "notes": "Ogłoszenia o zamówieniach publicznych. Limit 30 zapytań na minutę z adresu IP.",
+      "primarySearch": "bzp_search",
+      "primaryGet": "bzp_get_notice",
+      "operations": [
+        "bzp_search",
+        "bzp_get_notice"
+      ]
+    },
+    {
+      "id": "ceidg",
+      "group": "prawo",
+      "name": "CEIDG: działalności gospodarcze (wymaga klucza)",
+      "requiresAuth": true,
+      "localOnly": true,
+      "portalUrl": "https://aplikacja.ceidg.gov.pl",
+      "apiUrl": "https://dane.biznes.gov.pl/api/ceidg/v3",
+      "protocol": "REST JSON (token JWT)",
+      "notes": "Jednoosobowe działalności gospodarcze. Tylko lokalnie, wymaga CEIDG_TOKEN z Hurtowni danych.",
+      "primarySearch": "ceidg_search",
+      "primaryGet": "ceidg_get_company",
+      "operations": [
+        "ceidg_search",
+        "ceidg_get_company"
+      ]
+    },
+    {
       "id": "pkn",
       "group": "normy",
       "name": "PKN: www.pkn.pl",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.pkn.pl",
       "apiUrl": "https://www.pkn.pl/szukaj",
       "protocol": "HTML / Drupal Search",
@@ -780,6 +1199,7 @@
       "group": "normy",
       "name": "WIEDZA: katalog norm PKN",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://wiedza.pkn.pl",
       "apiUrl": "https://wiedza.pkn.pl/wyszukiwarka-norm",
       "protocol": "Liferay XML (;a=1.xml)",
@@ -796,13 +1216,15 @@
       "group": "kultura",
       "name": "Wolne Lektury",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://wolnelektury.pl",
       "apiUrl": "https://wolnelektury.pl/api",
       "protocol": "REST JSON",
       "notes": "Biblioteka cyfrowa Wolne Lektury: utwory, autorzy, epoki, gatunki, kolekcje oraz linki do pełnych tekstów TXT/EPUB/PDF.",
-      "primarySearch": "wolnelektury_filter_books",
+      "primarySearch": "wolnelektury_search_books",
       "primaryGet": "wolnelektury_get_book",
       "operations": [
+        "wolnelektury_search_books",
         "wolnelektury_get_book",
         "wolnelektury_get_collection",
         "wolnelektury_filter_books",
@@ -814,6 +1236,7 @@
       "group": "kultura",
       "name": "Ninateka",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://ninateka.pl",
       "apiUrl": "https://ninateka.pl/api/products",
       "protocol": "REST JSON",
@@ -830,6 +1253,7 @@
       "group": "kultura",
       "name": "Gapla: plakat filmowy",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://gapla.fn.org.pl",
       "apiUrl": "https://gapla.fn.org.pl",
       "protocol": "HTML + JSON-LD",
@@ -846,6 +1270,7 @@
       "group": "kultura",
       "name": "Fototeka FINA",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://fototeka.fn.org.pl",
       "apiUrl": "https://fototeka.fn.org.pl",
       "protocol": "HTML / Katalog FN",
@@ -862,6 +1287,7 @@
       "group": "kultura",
       "name": "FilmPolski.pl",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.filmpolski.pl",
       "apiUrl": "https://www.filmpolski.pl/fp",
       "protocol": "HTML / Indeks FilmPolski",
@@ -878,6 +1304,7 @@
       "group": "kultura",
       "name": "Fototeka Śląska",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://fototekaslaska.pl",
       "apiUrl": "https://fototekaslaska.pl/wp-json/wp/v2",
       "protocol": "WordPress REST JSON + HTML",
@@ -894,6 +1321,7 @@
       "group": "kultura",
       "name": "Repozytorium Filmoteki Narodowej",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://repozytorium.fn.org.pl",
       "apiUrl": "https://repozytorium.fn.org.pl",
       "protocol": "HTML / Katalog zasobów + cross-search FINA",
@@ -912,6 +1340,7 @@
       "group": "kultura",
       "name": "Narodowe Archiwum Cyfrowe",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.nac.gov.pl",
       "apiUrl": "https://www.nac.gov.pl/?rest_route=/wp/v2",
       "protocol": "WordPress REST JSON + RSS 2.0",
@@ -930,6 +1359,7 @@
       "group": "kultura",
       "name": "PAUart",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "http://www.pauart.pl/app",
       "apiUrl": "http://www.pauart.pl/api",
       "protocol": "REST JSON",
@@ -946,6 +1376,7 @@
       "group": "kultura",
       "name": "Baza Legalnych Źródeł",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://bazalegalnychzrodel.pl",
       "apiUrl": "https://bazalegalnychzrodel.pl/wp-json/wp/v2",
       "protocol": "WordPress REST JSON (CPT listing)",
@@ -963,6 +1394,7 @@
       "group": "kultura",
       "name": "Dokumenty Śląska",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.dokumentyslaska.pl",
       "apiUrl": "https://www.dokumentyslaska.pl",
       "protocol": "HTML / Katalog regestów",
@@ -979,6 +1411,7 @@
       "group": "kultura",
       "name": "Jagiellońska Biblioteka Cyfrowa (JBC UJ)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://jbc.bj.uj.edu.pl",
       "apiUrl": "https://jbc.bj.uj.edu.pl/graphql",
       "protocol": "dLibra GraphQL + Anubis PoW",
@@ -995,6 +1428,7 @@
       "group": "kultura",
       "name": "Śląska Biblioteka Cyfrowa (SBC)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.sbc.org.pl",
       "apiUrl": "https://www.sbc.org.pl/graphql",
       "protocol": "dLibra GraphQL + Anubis PoW",
@@ -1011,6 +1445,7 @@
       "group": "kultura",
       "name": "Biblioteka Cyfrowa Uniwersytetu Wrocławskiego (BCUWr)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://bibliotekacyfrowa.pl/dlibra",
       "apiUrl": "https://bibliotekacyfrowa.pl/graphql",
       "protocol": "dLibra GraphQL i OAI-PMH 2.0 XML",
@@ -1027,6 +1462,7 @@
       "group": "kultura",
       "name": "Federacja Bibliotek Cyfrowych PIONIER (FBC)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://fbc.pionier.net.pl",
       "apiUrl": "https://fbc.pionier.net.pl/graphql",
       "protocol": "Federacja Bibliotek Cyfrowych PIONIER",
@@ -1043,6 +1479,7 @@
       "group": "kultura",
       "name": "Polska Biblioteka Muzyczna",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://polskabibliotekamuzyczna.pl",
       "apiUrl": "https://polskabibliotekamuzyczna.pl/wp-json/wp/v2",
       "protocol": "WordPress REST JSON",
@@ -1059,6 +1496,7 @@
       "group": "kultura",
       "name": "Szukaj w Archiwach",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.szukajwarchiwach.gov.pl",
       "apiUrl": "https://www.szukajwarchiwach.gov.pl",
       "protocol": "REST / Portal Szukaj w Archiwach",
@@ -1075,6 +1513,7 @@
       "group": "kultura",
       "name": "Archiwum Narodowe w Krakowie: Zbiory online",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/",
       "apiUrl": "https://ank.gov.pl/co-robimy/zasob-i-udostepnianie/informacje-o-archiwaliach/zbiory-online/",
       "protocol": "HTML / Wykaz zdigitalizowanych zespołów",
@@ -1091,6 +1530,7 @@
       "group": "kultura",
       "name": "Biblioteka Cyfrowa Ośrodka KARTA",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://karta.org.pl/archiwum",
       "apiUrl": "https://dlibra.karta.org.pl/oai-pmh-repository.xml?verb=ListSets",
       "protocol": "OAI-PMH 2.0 XML",
@@ -1107,6 +1547,7 @@
       "group": "kultura",
       "name": "Genealogia w Archiwach",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.genealogiawarchiwach.pl",
       "apiUrl": "https://www.genealogiawarchiwach.pl",
       "protocol": "Portal Genealogia w Archiwach",
@@ -1122,6 +1563,7 @@
       "group": "kultura",
       "name": "AP Płock: Baza GENEA",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://archiwum.plock.ap.gov.pl",
       "apiUrl": "https://archiwum.plock.ap.gov.pl/wp-content/uploads/2021/03/GENEA.xlsx",
       "protocol": "XLSX Parser (in-memory)",
@@ -1137,6 +1579,7 @@
       "group": "kultura",
       "name": "e-kartoteka: Kartoteka ewidencji ludności Poznania",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://e-kartoteka.net",
       "apiUrl": "https://e-kartoteka.net/pl/search",
       "protocol": "HTML / Wyszukiwarka kartoteki",
@@ -1152,6 +1595,7 @@
       "group": "kultura",
       "name": "Archiwum Powstania Wielkopolskiego",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://archiwumpowstania.pl",
       "apiUrl": "https://archiwumpowstania.pl/pl/search",
       "protocol": "HTML / Katalog Powstania Wielkopolskiego",
@@ -1168,6 +1612,7 @@
       "group": "kultura",
       "name": "AP Warszawa: Ekshumacje, RHA, Grodzisk, Łowicz, Pułtusk",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.warszawa.ap.gov.pl",
       "apiUrl": "https://www.warszawa.ap.gov.pl/wyszukiwarki/",
       "protocol": "PHP / Wyszukiwarki AP Warszawa",
@@ -1183,6 +1628,7 @@
       "group": "kultura",
       "name": "AP Zamość: Ludność Zamościa",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://zamosc.ap.gov.pl/ludnosc-zamoscia/",
       "apiUrl": "https://zamosc.ap.gov.pl/wp-admin/admin-ajax.php",
       "protocol": "WordPress AJAX / DataTables",
@@ -1198,6 +1644,7 @@
       "group": "kultura",
       "name": "Archiwa Państwowe: Baza Jeńców Wojennych",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://archiwa.gov.pl/jency-baza-danych/",
       "apiUrl": "https://archiwa.gov.pl/wp-admin/admin-ajax.php",
       "protocol": "WordPress AJAX (NDAP)",
@@ -1214,6 +1661,7 @@
       "group": "kultura",
       "name": "Archiwa Państwowe: Baza Dziedzictwo",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://archiwa.gov.pl",
       "apiUrl": "https://archiwa.gov.pl/wp-admin/admin-ajax.php",
       "protocol": "WordPress AJAX (NDAP)",
@@ -1230,6 +1678,7 @@
       "group": "kultura",
       "name": "Straty.pl: Ofiary represji pod okupacją niemiecką (IPN)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://straty.pl",
       "apiUrl": "https://straty.pl/szukaj-osoby.php",
       "protocol": "HTML / Formularz straty.pl",
@@ -1246,6 +1695,7 @@
       "group": "kultura",
       "name": "AGAD: Metrykalia, Inwentarze, Dorpat, Michalewicz, Luceoria, Cmentarze",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://agad.gov.pl",
       "apiUrl": "https://agad.gov.pl",
       "protocol": "XML / HTML Inwentarze AGAD",
@@ -1261,6 +1711,7 @@
       "group": "kultura",
       "name": "Postdiploma.pl: Politechnika Ryska i Extranea",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "http://www.postdiploma.pl",
       "apiUrl": "http://www.postdiploma.pl",
       "protocol": "XML (ryga.xml / Extranea.xml)",
@@ -1276,6 +1727,7 @@
       "group": "kultura",
       "name": "AP Lublin: Księgi Meldunkowe (Lublin, Kock, Radzyń)",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://lublin.ap.gov.pl",
       "apiUrl": "https://lublin.ap.gov.pl/ksiazkimeldunkowe/",
       "protocol": "PHP / Księgi Meldunkowe AP Lublin",
@@ -1291,6 +1743,7 @@
       "group": "kultura",
       "name": "AP Opole: Baza Danych Archiwalnych",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://baza.opole.ap.gov.pl",
       "apiUrl": "https://baza.opole.ap.gov.pl",
       "protocol": "HTML / Baza AP Opole",
@@ -1306,6 +1759,7 @@
       "group": "kultura",
       "name": "AP Piotrków Trybunalski: Indeksy Archiwalne",
       "requiresAuth": false,
+      "localOnly": false,
       "portalUrl": "https://www.piotrkow-tryb.ap.gov.pl/p,77,indeksy",
       "apiUrl": "https://www.piotrkow-tryb.ap.gov.pl/p,77,indeksy",
       "protocol": "HTML + Ekstrakcja tabel XLSX/CSV",
@@ -1314,6 +1768,107 @@
       "primaryGet": "piotrkow_ap_search",
       "operations": [
         "piotrkow_ap_search"
+      ]
+    },
+    {
+      "id": "polona",
+      "group": "kultura",
+      "name": "Polona: Biblioteka Narodowa",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://polona.pl",
+      "apiUrl": "https://polona.pl/api",
+      "protocol": "REST JSON, IIIF",
+      "notes": "Zdigitalizowane zbiory Biblioteki Narodowej i partnerów, ze statusem praw. API nieudokumentowane.",
+      "primarySearch": "polona_search",
+      "primaryGet": "polona_get_item",
+      "operations": [
+        "polona_search",
+        "polona_get_item"
+      ]
+    },
+    {
+      "id": "mnk",
+      "group": "kultura",
+      "name": "Muzeum Narodowe w Krakowie: zbiory cyfrowe",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://zbiory.mnk.pl",
+      "apiUrl": "https://api-zbiory.mnk.pl/api",
+      "protocol": "REST JSON",
+      "notes": "Zbiory cyfrowe Muzeum Narodowego w Krakowie. API nieudokumentowane.",
+      "primarySearch": "mnk_search",
+      "primaryGet": "mnk_get_object",
+      "operations": [
+        "mnk_search",
+        "mnk_get_object"
+      ]
+    },
+    {
+      "id": "mnw",
+      "group": "kultura",
+      "name": "Muzeum Narodowe w Warszawie: zbiory cyfrowe",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://cyfrowe.mnw.pl",
+      "apiUrl": "https://cyfrowe-api.mnw.art.pl/api",
+      "protocol": "REST JSON",
+      "notes": "Zbiory cyfrowe Muzeum Narodowego w Warszawie. API nieudokumentowane.",
+      "primarySearch": "mnw_search",
+      "primaryGet": "mnw_get_object",
+      "operations": [
+        "mnw_search",
+        "mnw_get_object"
+      ]
+    },
+    {
+      "id": "imslp",
+      "group": "kultura",
+      "name": "IMSLP: biblioteka nut Petrucciego",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://imslp.org",
+      "apiUrl": "https://imslp.org/api.php",
+      "protocol": "MediaWiki API",
+      "notes": "Nuty i nagrania z Petrucci Music Library, CC BY-SA 4.0.",
+      "primarySearch": "imslp_search",
+      "primaryGet": "imslp_get_work",
+      "operations": [
+        "imslp_search",
+        "imslp_get_work"
+      ]
+    },
+    {
+      "id": "europeana",
+      "group": "kultura",
+      "name": "Europeana (wymaga klucza)",
+      "requiresAuth": true,
+      "localOnly": false,
+      "portalUrl": "https://www.europeana.eu",
+      "apiUrl": "https://api.europeana.eu/record/v2",
+      "protocol": "REST JSON",
+      "notes": "Dziedzictwo kulturowe z europejskich instytucji. Wymaga klucza EUROPEANA_API_KEY.",
+      "primarySearch": "europeana_search",
+      "primaryGet": "europeana_get_record",
+      "operations": [
+        "europeana_search",
+        "europeana_get_record"
+      ]
+    },
+    {
+      "id": "nid",
+      "group": "kultura",
+      "name": "NID: rejestr zabytków",
+      "requiresAuth": false,
+      "localOnly": true,
+      "portalUrl": "https://zabytek.pl",
+      "apiUrl": "https://api.zabytek.gov.pl/nidrestapi",
+      "protocol": "Zrzuty JSON",
+      "notes": "Tylko lokalnie. Rejestr zabytków; pierwsze zapytanie pobiera do 34 MB.",
+      "primarySearch": "nid_search",
+      "primaryGet": null,
+      "operations": [
+        "nid_search"
       ]
     }
   ],
@@ -1491,6 +2046,48 @@
             "oai_dc"
           ],
           "description": "jats — pełne metadane strukturalne (zalecane); oai_dc — Dublin Core."
+        }
+      ]
+    },
+    {
+      "name": "katalog_bn_authorities",
+      "title": "Katalog Biblioteki Narodowej (BN Data): Rekordy wzorcowe",
+      "sourceId": "katalog_bn",
+      "sourceName": "Katalog Biblioteki Narodowej (BN Data)",
+      "group": "nauka",
+      "description": "Rekordy wzorcowe Biblioteki Narodowej: osoby, instytucje, miejsca i hasła przedmiotowe z datami, zawodem i dziedziną. Pomaga ustalić właściwą formę nazwy przed wyszukiwaniem w katalogu. Podaj name albo id.",
+      "annotations": {
+        "title": "Katalog Biblioteki Narodowej (BN Data): Rekordy wzorcowe",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "Nazwa lub nazwisko, np. Szymborska."
+        },
+        {
+          "name": "id",
+          "type": "integer",
+          "required": false,
+          "description": "Identyfikator rekordu wzorcowego (authority_id)."
+        },
+        {
+          "name": "since_id",
+          "type": "integer",
+          "required": false,
+          "description": "Kursor kolejnej strony: next_since_id z poprzedniej odpowiedzi."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba rekordów."
         }
       ]
     },
@@ -2203,6 +2800,80 @@
       ]
     },
     {
+      "name": "dspace_search",
+      "title": "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź): Wyszukiwanie w polskich bazach",
+      "sourceId": "dspace",
+      "sourceName": "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź)",
+      "group": "nauka",
+      "description": "Wyszukuje publikacje i prace w repozytoriach uczelni: Uniwersytet Warszawski (uw), KUL (kul), Uniwersytet Rzeszowski (ur), UMK (umk), Politechnika Lubelska (pollub) i Politechnika Łódzka (p_lodz). Bez parametru repozytorium przeszukuje wszystkie naraz.",
+      "annotations": {
+        "title": "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź): Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowa z tytułu, autora, streszczenia lub pełnego tekstu."
+        },
+        {
+          "name": "repozytorium",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "uw",
+            "kul",
+            "ur",
+            "umk",
+            "pollub",
+            "p_lodz"
+          ],
+          "description": "Jedno repozytorium; domyślnie wszystkie."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 12,
+          "description": "Liczba wyników, przy wszystkich repozytoriach dzielona po równo."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników, od 1."
+        }
+      ]
+    },
+    {
+      "name": "dspace_get_item",
+      "title": "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź): Pobranie rekordu",
+      "sourceId": "dspace",
+      "sourceName": "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź)",
+      "group": "nauka",
+      "description": "Pełne metadane pozycji z repozytorium uczelni i adresy jej plików.",
+      "annotations": {
+        "title": "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź): Pobranie rekordu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator z dspace_search: repozytorium/UUID."
+        }
+      ]
+    },
+    {
       "name": "icm_search",
       "title": "Otwarte Dane Badawcze ICM UW: Wyszukiwanie w polskich bazach",
       "sourceId": "icm",
@@ -2460,6 +3131,66 @@
       ]
     },
     {
+      "name": "dvuw_search",
+      "title": "Dane Badawcze UW: Wyszukiwanie w polskich bazach",
+      "sourceId": "dvuw",
+      "sourceName": "Dane Badawcze UW",
+      "group": "nauka",
+      "description": "Wyszukuje zbiory danych badawczych Uniwersytetu Warszawskiego (repozytorium Dane Badawcze UW).",
+      "annotations": {
+        "title": "Dane Badawcze UW: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowa kluczowe, zwykle po angielsku."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba wyników do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "dvuw_get_dataset",
+      "title": "Dane Badawcze UW: Pobranie zbioru danych",
+      "sourceId": "dvuw",
+      "sourceName": "Dane Badawcze UW",
+      "group": "nauka",
+      "description": "Metadane zbioru danych badawczych UW po DOI, z listą plików i adresami do ich pobrania.",
+      "annotations": {
+        "title": "Dane Badawcze UW: Pobranie zbioru danych",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator DOI zwrócony przez dvuw_search, np. doi:10.58132/FXKKHI."
+        }
+      ]
+    },
+    {
       "name": "arxiv_search",
       "title": "arXiv: Wyszukiwanie w polskich bazach",
       "sourceId": "arxiv",
@@ -2581,13 +3312,13 @@
     },
     {
       "name": "core_get_work",
-      "title": "CORE: get work",
+      "title": "CORE: Pobranie utworu",
       "sourceId": "core",
       "sourceName": "CORE — agregator publikacji open access",
       "group": "nauka",
       "description": "Pobiera metadane jednej pracy z CORE po identyfikatorze CORE (pole 'id' z core_search), wraz z pełnym tekstem, jeśli jest zindeksowany.",
       "annotations": {
-        "title": "CORE: get work",
+        "title": "CORE: Pobranie utworu",
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
@@ -3355,6 +4086,329 @@
       ]
     },
     {
+      "name": "re3data_search",
+      "title": "re3data: Wyszukiwanie w polskich bazach",
+      "sourceId": "re3data",
+      "sourceName": "re3data — rejestr repozytoriów danych badawczych",
+      "group": "nauka",
+      "description": "Wyszukuje repozytoria danych badawczych w rejestrze re3data (domyślnie polskie). Zwraca identyfikatory dla re3data_get_repository.",
+      "annotations": {
+        "title": "re3data: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Słowa po angielsku, np. oceanography. Puste zwraca wszystkie repozytoria z kraju."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "required": false,
+          "default": "POL",
+          "description": "Kraj jako kod ISO 3166-1 alpha-3, np. DEU; ALL przeszukuje cały świat."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba repozytoriów."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba repozytoriów do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "re3data_get_repository",
+      "title": "re3data: Pobranie opisu repozytorium",
+      "sourceId": "re3data",
+      "sourceName": "re3data — rejestr repozytoriów danych badawczych",
+      "group": "nauka",
+      "description": "Pełny opis repozytorium z re3data w XML: adres, instytucje, dziedziny, licencje, warunki dostępu i API.",
+      "annotations": {
+        "title": "re3data: Pobranie opisu repozytorium",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator z re3data_search."
+        }
+      ]
+    },
+    {
+      "name": "kvk_search",
+      "title": "KVK: Wyszukiwanie w polskich bazach",
+      "sourceId": "kvk",
+      "sourceName": "KVK — Karlsruher Virtueller Katalog",
+      "group": "nauka",
+      "description": "Przeszukuje naraz katalogi biblioteczne przez KVK (Karlsruher Virtueller Katalog), m.in. niemieckie i Bibliotekę Narodową. Podaj query albo title, author lub isbn.",
+      "annotations": {
+        "title": "KVK: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Dowolna fraza, przeszukiwana we wszystkich polach katalogów."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "Słowa z tytułu."
+        },
+        {
+          "name": "author",
+          "type": "string",
+          "required": false,
+          "description": "Nazwisko autora książki."
+        },
+        {
+          "name": "isbn",
+          "type": "string",
+          "required": false,
+          "description": "Numer ISBN."
+        },
+        {
+          "name": "catalogs",
+          "type": "string[]",
+          "required": false,
+          "default": [
+            "K10PLUS",
+            "NB_POLEN"
+          ],
+          "description": "Kody katalogów: K10PLUS, NB_POLEN (Biblioteka Narodowa), BVB (Bawaria), SWB, HEBIS, ZDB (czasopisma)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników z każdego katalogu."
+        }
+      ]
+    },
+    {
+      "name": "clarin_list_corpora",
+      "title": "CLARIN-PL: Lista korpusów",
+      "sourceId": "clarin",
+      "sourceName": "CLARIN-PL — korpusy językowe",
+      "group": "nauka",
+      "description": "Lista korpusów językowych CLARIN-PL dostępnych do przeszukiwania przez clarin_search.",
+      "annotations": {
+        "title": "CLARIN-PL: Lista korpusów",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": []
+    },
+    {
+      "name": "clarin_search",
+      "title": "CLARIN-PL: Wyszukiwanie w polskich bazach",
+      "sourceId": "clarin",
+      "sourceName": "CLARIN-PL — korpusy językowe",
+      "group": "nauka",
+      "description": "Szuka słowa lub frazy w korpusach CLARIN-PL i zwraca zdania z trafieniem w «». Dopasowuje też formy odmienione. Bez wskazania korpusu limit rozkłada się na korpusy, więc zdań bywa mniej.",
+      "annotations": {
+        "title": "CLARIN-PL: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowo lub fraza, np. biblioteka."
+        },
+        {
+          "name": "corpus",
+          "type": "string",
+          "required": false,
+          "description": "Jeden korpus z clarin_list_corpora; bez niego przeszukiwane są wszystkie."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba zdań."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba trafień do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "wikihum_search",
+      "title": "WikiHum: Wyszukiwanie w polskich bazach",
+      "sourceId": "wikihum",
+      "sourceName": "WikiHum — graf wiedzy DARIAH-PL",
+      "group": "nauka",
+      "description": "Wyszukuje w WikiHum (graf wiedzy humanistycznej DARIAH-PL): miejscowości, jednostki administracyjne i postacie historyczne.",
+      "annotations": {
+        "title": "WikiHum: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Nazwa, np. Kraków."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba wyników do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "wikihum_get_entity",
+      "title": "WikiHum: Pobranie wpisu",
+      "sourceId": "wikihum",
+      "sourceName": "WikiHum — graf wiedzy DARIAH-PL",
+      "group": "nauka",
+      "description": "Element WikiHum po identyfikatorze Q: nazwy, opis i twierdzenia z czytelnymi etykietami właściwości.",
+      "annotations": {
+        "title": "WikiHum: Pobranie wpisu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator z wikihum_search."
+        }
+      ]
+    },
+    {
+      "name": "uprp_search",
+      "title": "Urząd Patentowy RP: Wyszukiwanie w polskich bazach",
+      "sourceId": "uprp",
+      "sourceName": "Urząd Patentowy RP (wymaga klucza)",
+      "group": "nauka",
+      "description": "Wyszukuje patenty, wzory i znaki towarowe w bazie Urzędu Patentowego RP po tytule, numerze zgłoszenia lub dacie zgłoszenia. Zwraca XML. Wymaga UPRP_API_KEY.",
+      "annotations": {
+        "title": "Urząd Patentowy RP: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Słowo z tytułu wynalazku lub nazwy znaku."
+        },
+        {
+          "name": "numer_zgloszenia",
+          "type": "string",
+          "required": false,
+          "description": "Początek numeru zgłoszenia, np. P.123."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Data zgłoszenia od (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Data zgłoszenia do (RRRR-MM-DD)."
+        },
+        {
+          "name": "strona",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 5,
+          "description": "Liczba dokumentów na stronie."
+        }
+      ]
+    },
+    {
+      "name": "uprp_get_record",
+      "title": "Urząd Patentowy RP: Pobranie rekordu i pełnego tekstu",
+      "sourceId": "uprp",
+      "sourceName": "Urząd Patentowy RP (wymaga klucza)",
+      "group": "nauka",
+      "description": "Dane jednego przedmiotu własności przemysłowej (XML) z Urzędu Patentowego RP po jego numerze. Wymaga UPRP_API_KEY.",
+      "annotations": {
+        "title": "Urząd Patentowy RP: Pobranie rekordu i pełnego tekstu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Numer przedmiotu ochrony z wyników uprp_search."
+        }
+      ]
+    },
+    {
       "name": "dane_search",
       "title": "dane.gov.pl: Wyszukiwanie w polskich bazach",
       "sourceId": "dane",
@@ -3879,6 +4933,105 @@
       ]
     },
     {
+      "name": "dbw_search_variables",
+      "title": "GUS: Wyszukiwanie zmiennych statystycznych",
+      "sourceId": "dbw",
+      "sourceName": "GUS — Dziedzinowe Bazy Wiedzy",
+      "group": "dane",
+      "description": "Wyszukuje zmienne w Dziedzinowych Bazach Wiedzy GUS po nazwie zmiennej i przekroju. Zwraca identyfikatory zmienna/przekrój i dostępne okresy dla dbw_get_data.",
+      "annotations": {
+        "title": "GUS: Wyszukiwanie zmiennych statystycznych",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowa z nazwy, np. bezrobocia województwa; wszystkie muszą wystąpić."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba wyników."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba wyników do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "dbw_get_data",
+      "title": "GUS: Pobranie danych",
+      "sourceId": "dbw",
+      "sourceName": "GUS — Dziedzinowe Bazy Wiedzy",
+      "group": "dane",
+      "description": "Dane z DBW dla zmiennej i przekroju w wybranym roku i okresie, z nazwami wymiarów, jednostkami i oznaczeniami braków. Zawęź wynik parametrem filtr, np. Polska ogółem.",
+      "annotations": {
+        "title": "GUS: Pobranie danych",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator z dbw_search_variables: zmienna/przekrój."
+        },
+        {
+          "name": "rok",
+          "type": "integer",
+          "required": false,
+          "description": "Rok danych; domyślnie poprzedni."
+        },
+        {
+          "name": "okres",
+          "type": "integer",
+          "required": false,
+          "description": "Identyfikator okresu z dbw_search_variables; domyślnie dane roczne."
+        },
+        {
+          "name": "filtr",
+          "type": "string",
+          "required": false,
+          "description": "Słowa, które muszą wystąpić w nazwach pozycji wiersza."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 100,
+          "description": "Ile wierszy zwrócić."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba pasujących wierszy do pominięcia."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Strona po 5000 wierszy źródłowych, dla bardzo dużych przekrojów."
+        }
+      ]
+    },
+    {
       "name": "imgw_synop",
       "title": "IMGW-PIB: Dane ze stacji synoptycznych",
       "sourceId": "imgw",
@@ -3965,6 +5118,649 @@
             "all"
           ],
           "description": "Warning type: 'meteo' (weather), 'hydro' (hydrological), or 'all' for both."
+        }
+      ]
+    },
+    {
+      "name": "nbp_get_rates",
+      "title": "NBP: Kursy walut",
+      "sourceId": "nbp",
+      "sourceName": "NBP — kursy walut i ceny złota",
+      "group": "dane",
+      "description": "Kursy walut NBP w złotych: jednej waluty (id) albo cała tabela. Bez daty zwraca ostatnią publikację. Limity zakresu: 367 dni dla jednej waluty, 93 dni dla całych tabel.",
+      "annotations": {
+        "title": "NBP: Kursy walut",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Kod waluty ISO 4217, np. EUR. Bez kodu zwracana jest cała tabela."
+        },
+        {
+          "name": "table",
+          "type": "string",
+          "required": false,
+          "default": "a",
+          "enum": [
+            "a",
+            "b",
+            "c"
+          ],
+          "description": "a: kursy średnie, b: waluty rzadsze (publikacja w środy), c: kursy kupna i sprzedaży."
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "required": false,
+          "description": "Pojedynczy dzień publikacji (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Początek zakresu (RRRR-MM-DD), razem z date_to."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Koniec zakresu (RRRR-MM-DD), razem z date_from."
+        },
+        {
+          "name": "last",
+          "type": "integer",
+          "required": false,
+          "description": "Liczba ostatnich notowań (1–255)."
+        }
+      ]
+    },
+    {
+      "name": "nbp_get_gold",
+      "title": "NBP: Ceny złota",
+      "sourceId": "nbp",
+      "sourceName": "NBP — kursy walut i ceny złota",
+      "group": "dane",
+      "description": "Cena 1 g złota (próby 1000) wyliczana przez NBP, w złotych; dane od 2013-01-02. Bez daty zwraca ostatnią publikację. Zakres do 367 dni.",
+      "annotations": {
+        "title": "NBP: Ceny złota",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "date",
+          "type": "string",
+          "required": false,
+          "description": "Pojedynczy dzień publikacji (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Początek zakresu (RRRR-MM-DD), razem z date_to."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Koniec zakresu (RRRR-MM-DD), razem z date_from."
+        },
+        {
+          "name": "last",
+          "type": "integer",
+          "required": false,
+          "description": "Liczba ostatnich notowań (1–255)."
+        }
+      ]
+    },
+    {
+      "name": "gios_search_stations",
+      "title": "GIOŚ: Wyszukiwanie stacji pomiarowych",
+      "sourceId": "gios",
+      "sourceName": "GIOŚ — jakość powietrza",
+      "group": "dane",
+      "description": "Wyszukuje stacje pomiaru jakości powietrza GIOŚ po miejscowości, gminie, powiecie, województwie lub ulicy. Zwraca identyfikatory dla gios_get_air_quality.",
+      "annotations": {
+        "title": "GIOŚ: Wyszukiwanie stacji pomiarowych",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Miejscowość lub jej część, np. Kraków. Puste zwraca wszystkie stacje."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Ile stacji zwrócić (najwyżej 50)."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba stacji do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "gios_get_air_quality",
+      "title": "GIOŚ: Jakość powietrza na stacji",
+      "sourceId": "gios",
+      "sourceName": "GIOŚ — jakość powietrza",
+      "group": "dane",
+      "description": "Aktualny indeks jakości powietrza i godzinowe pomiary (µg/m³, czas lokalny, do 3 dób wstecz) dla stacji GIOŚ.",
+      "annotations": {
+        "title": "GIOŚ: Jakość powietrza na stacji",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "Identyfikator stacji z gios_search_stations."
+        },
+        {
+          "name": "hours",
+          "type": "integer",
+          "required": false,
+          "default": 6,
+          "description": "Liczba ostatnich pomiarów godzinowych na stanowisko."
+        }
+      ]
+    },
+    {
+      "name": "eurostat_search_datasets",
+      "title": "Eurostat: Wyszukiwanie zbiorów danych",
+      "sourceId": "eurostat",
+      "sourceName": "Eurostat",
+      "group": "dane",
+      "description": "Wyszukuje zbiory Eurostatu po angielskich słowach z tytułu lub po kodzie. Zwraca kody dla eurostat_get_data.",
+      "annotations": {
+        "title": "Eurostat: Wyszukiwanie zbiorów danych",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowa po angielsku, np. unemployment annual, albo kod zbioru."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba zbiorów."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba zbiorów do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "eurostat_get_data",
+      "title": "Eurostat: Pobranie danych",
+      "sourceId": "eurostat",
+      "sourceName": "Eurostat",
+      "group": "dane",
+      "description": "Pobiera dane zbioru Eurostatu jako wiersze z kodami wymiarów i objaśnieniami po angielsku. Domyślnie Polska i 10 ostatnich okresów. Zawęź wynik parametrem dimensions.",
+      "annotations": {
+        "title": "Eurostat: Pobranie danych",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Kod zbioru zwrócony przez eurostat_search_datasets, np. une_rt_a."
+        },
+        {
+          "name": "geo",
+          "type": "string",
+          "required": false,
+          "default": "PL",
+          "description": "Kody krajów lub regionów po przecinku, np. PL,DE. Pusty napis pomija filtr."
+        },
+        {
+          "name": "last_periods",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba ostatnich okresów."
+        },
+        {
+          "name": "dimensions",
+          "type": "object",
+          "required": false,
+          "description": "Filtry wymiarów, np. {\"sex\":\"T\",\"age\":\"Y15-74\"}; kilka kodów po przecinku."
+        },
+        {
+          "name": "max_rows",
+          "type": "integer",
+          "required": false,
+          "default": 200,
+          "description": "Ile wierszy zwrócić (najwyżej 1000)."
+        }
+      ]
+    },
+    {
+      "name": "nfz_search",
+      "title": "NFZ: Wyszukiwanie w polskich bazach",
+      "sourceId": "nfz",
+      "sourceName": "NFZ — kolejki i umowy",
+      "group": "dane",
+      "description": "Wyszukuje w danych NFZ kolejki do świadczeń (liczba oczekujących, średni czas oczekiwania w dniach) albo umowy ze świadczeniodawcami (kwoty).",
+      "annotations": {
+        "title": "NFZ: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "typ",
+          "type": "string",
+          "required": false,
+          "default": "kolejki",
+          "enum": [
+            "kolejki",
+            "umowy"
+          ],
+          "description": "Co przeszukać."
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Kolejki: fragment nazwy świadczenia, np. ENDOKRYNOLOG. Umowy: fragment nazwy świadczeniodawcy."
+        },
+        {
+          "name": "wojewodztwo",
+          "type": "string",
+          "required": false,
+          "description": "Kod oddziału NFZ: 01 dolnośląskie, 02 kujawsko-pomorskie, 03 lubelskie, 04 lubuskie, 05 łódzkie, 06 małopolskie, 07 mazowieckie, 08 opolskie, 09 podkarpackie, 10 podlaskie, 11 pomorskie, 12 śląskie, 13 świętokrzyskie, 14 warmińsko-mazurskie, 15 wielkopolskie, 16 zachodniopomorskie. Dla umów wymagany."
+        },
+        {
+          "name": "miejscowosc",
+          "type": "string",
+          "required": false,
+          "description": "Miejscowość."
+        },
+        {
+          "name": "pilny",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "Kolejki: przypadek pilny zamiast stabilnego (domyślnie stabilny)."
+        },
+        {
+          "name": "rok",
+          "type": "integer",
+          "required": false,
+          "description": "Umowy: rok, domyślnie bieżący."
+        },
+        {
+          "name": "nip",
+          "type": "string",
+          "required": false,
+          "description": "Umowy: NIP świadczeniodawcy."
+        },
+        {
+          "name": "strona",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników na stronie."
+        }
+      ]
+    },
+    {
+      "name": "nfz_get_record",
+      "title": "NFZ: Pobranie rekordu i pełnego tekstu",
+      "sourceId": "nfz",
+      "sourceName": "NFZ — kolejki i umowy",
+      "group": "dane",
+      "description": "Szczegóły kolejki (kolejka/{id}) albo umowy z planem finansowym (umowa/{id}) z nfz_search.",
+      "annotations": {
+        "title": "NFZ: Pobranie rekordu i pełnego tekstu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator z nfz_search."
+        }
+      ]
+    },
+    {
+      "name": "rpl_search",
+      "title": "Rejestr Produktów Leczniczych: Wyszukiwanie w polskich bazach",
+      "sourceId": "rpl",
+      "sourceName": "Rejestr Produktów Leczniczych",
+      "group": "dane",
+      "description": "Wyszukuje leki w Rejestrze Produktów Leczniczych po nazwie: substancja czynna, dawka, podmiot, kod ATC oraz adresy PDF ulotki i charakterystyki (czytelne przez get_record z url).",
+      "annotations": {
+        "title": "Rejestr Produktów Leczniczych: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Nazwa leku lub substancji, np. apap albo ibuprofen."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "strona",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony."
+        }
+      ]
+    },
+    {
+      "name": "sudop_search",
+      "title": "SUDOP: Wyszukiwanie w polskich bazach",
+      "sourceId": "sudop",
+      "sourceName": "SUDOP — pomoc publiczna (UOKiK)",
+      "group": "dane",
+      "description": "Przypadki pomocy publicznej i de minimis udzielonej przedsiębiorcom (rejestr SUDOP UOKiK): kto, komu, ile i na jakiej podstawie. Trwa kilka sekund.",
+      "annotations": {
+        "title": "SUDOP: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "NIP beneficjenta. Rejestr nie wyszukuje po nazwie firmy."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Dzień udzielenia pomocy od (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Dzień udzielenia pomocy do (RRRR-MM-DD)."
+        },
+        {
+          "name": "gmina",
+          "type": "string",
+          "required": false,
+          "description": "Kod TERYT gminy, w której beneficjent ma siedzibę."
+        },
+        {
+          "name": "strona",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Strona wyników rejestru."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba przypadków do pominięcia na stronie."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 20,
+          "description": "Liczba przypadków."
+        }
+      ]
+    },
+    {
+      "name": "gugik_geocode",
+      "title": "GUGiK: Geokodowanie adresu",
+      "sourceId": "gugik",
+      "sourceName": "GUGiK — adresy i działki",
+      "group": "dane",
+      "description": "Zamienia polski adres na współrzędne (układ PUWG 1992) z kodami TERYT. Wynik prowadzi do działki przez gugik_get_parcel.",
+      "annotations": {
+        "title": "GUGiK: Geokodowanie adresu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Adres lub miejscowość, np. Kraków, Rynek Główny 1."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 5,
+          "description": "Maksymalna liczba dopasowań."
+        }
+      ]
+    },
+    {
+      "name": "gugik_get_parcel",
+      "title": "GUGiK: Pobranie działki ewidencyjnej",
+      "sourceId": "gugik",
+      "sourceName": "GUGiK — adresy i działki",
+      "group": "dane",
+      "description": "Działka ewidencyjna po identyfikatorze albo po punkcie „x,y” (PUWG 1992): województwo, powiat, gmina, obręb i numer.",
+      "annotations": {
+        "title": "GUGiK: Pobranie działki ewidencyjnej",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator działki, np. 126105_9.0001.1, albo punkt x,y z gugik_geocode."
+        }
+      ]
+    },
+    {
+      "name": "gdos_search",
+      "title": "GDOŚ: Wyszukiwanie w polskich bazach",
+      "sourceId": "gdos",
+      "sourceName": "GDOŚ — formy ochrony przyrody",
+      "group": "dane",
+      "description": "Wyszukuje formy ochrony przyrody po nazwie: parki, rezerwaty, obszary Natura 2000, pomniki przyrody i inne (dane GDOŚ).",
+      "annotations": {
+        "title": "GDOŚ: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fragment nazwy, np. tatrzański albo Bartek."
+        },
+        {
+          "name": "typ",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "parki_narodowe",
+            "rezerwaty",
+            "parki_krajobrazowe",
+            "obszary_chronionego_krajobrazu",
+            "natura2000_siedliskowe",
+            "natura2000_ptasie",
+            "pomniki_przyrody",
+            "pomniki_powierzchniowe",
+            "uzytki_ekologiczne",
+            "stanowiska_dokumentacyjne",
+            "zespoly_przyrodniczo_krajobrazowe"
+          ],
+          "description": "Rodzaj formy ochrony; bez niego przeszukiwane są wszystkie."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 20,
+          "description": "Maksymalna liczba wyników."
+        }
+      ]
+    },
+    {
+      "name": "rspo_search",
+      "title": "RSPO: Wyszukiwanie w polskich bazach",
+      "sourceId": "rspo",
+      "sourceName": "RSPO — szkoły i placówki (wymaga dostępu)",
+      "group": "dane",
+      "description": "Szkoły i placówki oświatowe z rejestru RSPO według położenia, numeru RSPO, NIP lub REGON (bez wyszukiwania po nazwie). Wymaga RSPO_USER i RSPO_PASSWORD.",
+      "annotations": {
+        "title": "RSPO: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Pełna nazwa miejscowości."
+        },
+        {
+          "name": "gmina",
+          "type": "string",
+          "required": false,
+          "description": "Pełna nazwa gminy."
+        },
+        {
+          "name": "powiat",
+          "type": "string",
+          "required": false,
+          "description": "Pełna nazwa powiatu."
+        },
+        {
+          "name": "wojewodztwo",
+          "type": "string",
+          "required": false,
+          "description": "Pełna nazwa województwa."
+        },
+        {
+          "name": "rspo",
+          "type": "integer",
+          "required": false,
+          "description": "Numer RSPO placówki."
+        },
+        {
+          "name": "nip",
+          "type": "string",
+          "required": false,
+          "description": "NIP placówki."
+        },
+        {
+          "name": "regon",
+          "type": "string",
+          "required": false,
+          "description": "REGON placówki."
+        },
+        {
+          "name": "typ_id",
+          "type": "integer",
+          "required": false,
+          "description": "Identyfikator typu podmiotu w RSPO."
+        },
+        {
+          "name": "zlikwidowane",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "Uwzględnij placówki zlikwidowane."
+        },
+        {
+          "name": "strona",
+          "type": "integer",
+          "required": false,
+          "description": "Numer strony wyników."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba placówek."
         }
       ]
     },
@@ -4441,12 +6237,174 @@
       ]
     },
     {
+      "name": "eli_search_acts",
+      "title": "ELI: Wyszukiwanie aktów prawnych",
+      "sourceId": "eli",
+      "sourceName": "ELI — akty prawne (eli.gov.pl)",
+      "group": "prawo",
+      "description": "Wyszukiwanie polskich aktów prawnych w serwisie eli.gov.pl: ten sam interfejs ELI i te same parametry co isap_search_acts, pod innym adresem. Użyj, gdy isap zwraca blokadę zapory (Request Rejected). title przeszukuje tytuły, keyword dopasowuje tagi słów kluczowych. Zwraca surowy JSON z items[].ELI, title, displayAddress.",
+      "annotations": {
+        "title": "ELI: Wyszukiwanie aktów prawnych",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "description": "Słowa do znalezienia w tytule aktu."
+        },
+        {
+          "name": "keyword",
+          "type": "string",
+          "required": false,
+          "description": "Tag lub tagi słów kluczowych ISAP rozdzielone przecinkami; dopasowuje tagi kontrolowanego słownika (np. szkolnictwo, podatki), nie tekst swobodny."
+        },
+        {
+          "name": "year",
+          "type": "integer",
+          "required": false,
+          "description": "Rok kalendarzowy aktu w dzienniku (np. 2025)."
+        },
+        {
+          "name": "publisher",
+          "type": "string",
+          "required": false,
+          "description": "Kod wydawcy aktu prawnego, np. \"DU\" (Dziennik Ustaw), \"MP\" (Monitor Polski); parametr typu tekst."
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "required": false,
+          "description": "Typ aktu, np. \"Ustawa\", \"Rozporządzenie\", \"Obwieszczenie\"."
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "required": false,
+          "description": "Numer pozycji w dzienniku (poz.)."
+        },
+        {
+          "name": "volume",
+          "type": "integer",
+          "required": false,
+          "description": "Numer tomu (wolumen dziennika urzędowego)."
+        },
+        {
+          "name": "in_force",
+          "type": "boolean",
+          "required": false,
+          "description": "Gdy true, tylko akty aktualnie obowiązujące (API: inForce=1)."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Data ogłoszenia od (yyyy-MM-dd)."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Data ogłoszenia do (yyyy-MM-dd)."
+        },
+        {
+          "name": "date_effect_from",
+          "type": "string",
+          "required": false,
+          "description": "Data wejścia w życie od (yyyy-MM-dd)."
+        },
+        {
+          "name": "date_effect_to",
+          "type": "string",
+          "required": false,
+          "description": "Data wejścia w życie do (yyyy-MM-dd)."
+        },
+        {
+          "name": "pub_date_from",
+          "type": "string",
+          "required": false,
+          "description": "Data publikacji od (yyyy-MM-dd)."
+        },
+        {
+          "name": "pub_date_to",
+          "type": "string",
+          "required": false,
+          "description": "Data publikacji do (yyyy-MM-dd)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 20,
+          "description": "Maksymalna liczba wyników (domyślnie API 500; ograniczone do 100)."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Przesunięcie liczone od zera dla paginacji."
+        },
+        {
+          "name": "sort_by",
+          "type": "string",
+          "required": false,
+          "default": "publisher",
+          "enum": [
+            "publisher",
+            "position",
+            "title",
+            "change"
+          ],
+          "description": "Pole sortowania (zobacz API ELI)."
+        },
+        {
+          "name": "sort_dir",
+          "type": "string",
+          "required": false,
+          "default": "asc",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "description": "Kierunek sortowania listy wyników (rosnąco lub malejąco)."
+        }
+      ]
+    },
+    {
+      "name": "eli_get_act",
+      "title": "ELI: Pobranie aktu prawnego",
+      "sourceId": "eli",
+      "sourceName": "ELI — akty prawne (eli.gov.pl)",
+      "group": "prawo",
+      "description": "Pobiera jeden akt prawny z serwisu eli.gov.pl po identyfikatorze ELI, np. DU/2026/370 (wydawca/rok/pozycja). Zwraca surowy JSON z metadanymi aktu.",
+      "annotations": {
+        "title": "ELI: Pobranie aktu prawnego",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "eli",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator ELI, np. \"DU/2026/370\" (wydawca/rok/pozycja)."
+        }
+      ]
+    },
+    {
       "name": "saos_search_judgments",
       "title": "SAOS: Wyszukiwanie orzeczeń sądowych",
       "sourceId": "saos",
       "sourceName": "SAOS — orzeczenia sądów",
       "group": "prawo",
-      "description": "Search Polish court judgments in SAOS (System Analizy Orzeczeń Sądowych). Use `all` for full-text / metadata phrase (SAOS query language: https://www.saos.org.pl/help/index.php/search-query-language). Filter by dates, case number (exact full signature), court ids/codes, judge name, legal base text, judgment types (DECISION, SENTENCE, …). Returns JSON with items[].id, href, textContent snippets, court metadata. For full text use saos_get_judgment with id. ponytail: serwis SAOS cyklicznie wchodzi w tryb «Przerwa techniczna». Przy zawieszeniu skorzystaj z saos_dump_judgments.",
+      "description": "Search Polish court judgments in SAOS (System Analizy Orzeczeń Sądowych). Use `all` for full-text / metadata phrase (SAOS query language: https://www.saos.org.pl/help/index.php/search-query-language). Filter by dates, case number (exact full signature), court ids/codes, judge name, legal base text, judgment types (DECISION, SENTENCE, …). Returns JSON with items[].id, href, textContent snippets, court metadata. For full text use saos_get_judgment with id. SAOS bywa wyłączany na przerwy techniczne; orzeczenia zwraca wtedy także saos_dump_judgments.",
       "annotations": {
         "title": "SAOS: Wyszukiwanie orzeczeń sądowych",
         "readOnlyHint": true,
@@ -4848,8 +6806,9 @@
         {
           "name": "local_base",
           "type": "string",
-          "required": true,
-          "description": "Identyfikator bazy lokalnej Aleph — np. bis01, bis05, pos01 (małymi literami jak w URL katalogu)"
+          "required": false,
+          "default": "bis01",
+          "description": "Identyfikator bazy lokalnej Aleph — np. bis01 (domyślnie, katalog główny), bis05, pos01 (małymi literami jak w URL katalogu)"
         },
         {
           "name": "find_code",
@@ -4952,6 +6911,459 @@
           "type": "string",
           "required": true,
           "description": "Numer KRS organizacji, np. 0000030897. Można pominąć zera wiodące."
+        }
+      ]
+    },
+    {
+      "name": "vat_get_entity",
+      "title": "Wykaz podatników VAT (biała lista): Pobranie wpisu",
+      "sourceId": "vat",
+      "sourceName": "Wykaz podatników VAT (biała lista)",
+      "group": "prawo",
+      "description": "Status VAT, nazwa, adresy i rachunki bankowe podatnika z wykazu Ministerstwa Finansów. Limit: 100 wyszukiwań dziennie z adresu IP. Dane jednoosobowych firm to dane osobowe.",
+      "annotations": {
+        "title": "Wykaz podatników VAT (biała lista): Pobranie wpisu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "NIP, 10 cyfr; dopuszczalne spacje, myślniki i prefiks PL."
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "required": false,
+          "description": "Dzień, na który sprawdzić stan (RRRR-MM-DD); domyślnie dziś."
+        }
+      ]
+    },
+    {
+      "name": "vat_check_account",
+      "title": "Wykaz podatników VAT (biała lista): Sprawdzenie rachunku bankowego",
+      "sourceId": "vat",
+      "sourceName": "Wykaz podatników VAT (biała lista)",
+      "group": "prawo",
+      "description": "Sprawdza, czy rachunek bankowy należy do podatnika o podanym NIP (odpowiedź TAK lub NIE oraz requestId jako potwierdzenie). Limit: 5000 sprawdzeń dziennie z adresu IP.",
+      "annotations": {
+        "title": "Wykaz podatników VAT (biała lista): Sprawdzenie rachunku bankowego",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "NIP, 10 cyfr; dopuszczalne spacje, myślniki i prefiks PL."
+        },
+        {
+          "name": "account",
+          "type": "string",
+          "required": true,
+          "description": "Numer rachunku, 26 cyfr; dopuszczalne spacje i prefiks PL."
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "required": false,
+          "description": "Dzień, na który sprawdzić stan (RRRR-MM-DD); domyślnie dziś."
+        }
+      ]
+    },
+    {
+      "name": "sejm_search",
+      "title": "Sejm RP: Wyszukiwanie w polskich bazach",
+      "sourceId": "sejm",
+      "sourceName": "Sejm RP — procesy, interpelacje, głosowania",
+      "group": "prawo",
+      "description": "Wyszukuje w danych Sejmu RP: procesy legislacyjne (od najnowszych druków), interpelacje (od najnowszych), głosowania (od najstarszych) i posłów. Tytuł jest dopasowywany dosłownie, więc podawaj rdzeń słowa, np. akcyz zamiast podatek akcyzowy.",
+      "annotations": {
+        "title": "Sejm RP: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fragment tytułu; dla posłów imię, nazwisko, klub, okręg lub województwo."
+        },
+        {
+          "name": "typ",
+          "type": "string",
+          "required": false,
+          "default": "proces",
+          "enum": [
+            "proces",
+            "interpelacja",
+            "glosowanie",
+            "posel"
+          ],
+          "description": "Rodzaj danych: procesy, interpelacje, głosowania albo posłowie."
+        },
+        {
+          "name": "kadencja",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Numer kadencji Sejmu."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba wyników."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba wyników do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "sejm_get_record",
+      "title": "Sejm RP: Pobranie rekordu i pełnego tekstu",
+      "sourceId": "sejm",
+      "sourceName": "Sejm RP — procesy, interpelacje, głosowania",
+      "group": "prawo",
+      "description": "Pobiera rekord Sejmu po identyfikatorze z sejm_search: proces legislacyjny z etapami, druk z adresami załączników, interpelację z treścią, wynik głosowania w rozbiciu na kluby albo dane posła.",
+      "annotations": {
+        "title": "Sejm RP: Pobranie rekordu i pełnego tekstu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator, np. proces/659, druk/659, interpelacja/48, glosowanie/19/7 lub posel/1."
+        },
+        {
+          "name": "posel",
+          "type": "string",
+          "required": false,
+          "description": "Dla głosowania: nazwisko posła, którego głos pokazać."
+        }
+      ]
+    },
+    {
+      "name": "dzienniki_search",
+      "title": "Wojewódzkie dzienniki urzędowe: Wyszukiwanie w polskich bazach",
+      "sourceId": "dzienniki",
+      "sourceName": "Wojewódzkie dzienniki urzędowe",
+      "group": "prawo",
+      "description": "Wyszukuje akty prawa miejscowego po tytule w dzienniku urzędowym jednego województwa (uchwały, zarządzenia, rozporządzenia) albo w Dzienniku Urzędowym PAA.",
+      "annotations": {
+        "title": "Wojewódzkie dzienniki urzędowe: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Dosłowny fragment tytułu: jedno słowo lub rdzeń, bo odmiana ma znaczenie, np. Iwonicz, uzdrowiskow."
+        },
+        {
+          "name": "wojewodztwo",
+          "type": "string",
+          "required": true,
+          "enum": [
+            "DS",
+            "KP",
+            "LB",
+            "LS",
+            "LD",
+            "MP",
+            "MZ",
+            "OP",
+            "PK",
+            "PL",
+            "PM",
+            "SL",
+            "SK",
+            "WM",
+            "WP",
+            "ZP",
+            "PAA"
+          ],
+          "description": "Kod: DS dolnośląskie, KP kujawsko-pomorskie, LB lubelskie, LS lubuskie, LD łódzkie, MP małopolskie, MZ mazowieckie, OP opolskie, PK podkarpackie, PL podlaskie, PM pomorskie, SL śląskie, SK świętokrzyskie, WM warmińsko-mazurskie, WP wielkopolskie, ZP zachodniopomorskie, PAA Państwowa Agencja Atomistyki."
+        },
+        {
+          "name": "year",
+          "type": "integer",
+          "required": false,
+          "description": "Rok dziennika."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba aktów."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba aktów do pominięcia."
+        }
+      ]
+    },
+    {
+      "name": "dzienniki_get_act",
+      "title": "Wojewódzkie dzienniki urzędowe: Pobranie aktu prawnego",
+      "sourceId": "dzienniki",
+      "sourceName": "Wojewódzkie dzienniki urzędowe",
+      "group": "prawo",
+      "description": "Metadane aktu z dziennika urzędowego po identyfikatorze ELI (np. POL_WOJ_MP/2026/7193) oraz adres PDF z treścią.",
+      "annotations": {
+        "title": "Wojewódzkie dzienniki urzędowe: Pobranie aktu prawnego",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "eli",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator ELI z dzienniki_search."
+        }
+      ]
+    },
+    {
+      "name": "bzp_search",
+      "title": "Biuletyn Zamówień Publicznych: Wyszukiwanie w polskich bazach",
+      "sourceId": "bzp",
+      "sourceName": "Biuletyn Zamówień Publicznych",
+      "group": "prawo",
+      "description": "Wyszukuje ogłoszenia o zamówieniach publicznych w Biuletynie Zamówień Publicznych (od najstarszych w zadanym okresie, domyślnie ostatnie 30 dni).",
+      "annotations": {
+        "title": "Biuletyn Zamówień Publicznych: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Fragment przedmiotu zamówienia. Dopasowanie jest dosłowne, więc lepiej podać rdzeń słowa, np. bibliot."
+        },
+        {
+          "name": "typ",
+          "type": "string",
+          "required": false,
+          "default": "ContractNotice",
+          "enum": [
+            "ContractNotice",
+            "TenderResultNotice",
+            "AgreementIntentionNotice",
+            "CompetitionNotice",
+            "CompetitionResultNotice",
+            "NoticeUpdateNotice",
+            "AgreementUpdateNotice",
+            "SmallContractNotice",
+            "ContractPerformingNotice",
+            "ConcessionNotice",
+            "ConcessionAgreementNotice",
+            "CircumstancesFulfillmentNotice"
+          ],
+          "description": "Rodzaj ogłoszenia: ContractNotice to ogłoszenie o zamówieniu, TenderResultNotice o wyniku postępowania."
+        },
+        {
+          "name": "zamawiajacy",
+          "type": "string",
+          "required": false,
+          "description": "Fragment nazwy zamawiającego."
+        },
+        {
+          "name": "cpv",
+          "type": "string",
+          "required": false,
+          "description": "Kod CPV lub jego początek, np. 22."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Data publikacji od, włącznie (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Data publikacji do, włącznie (RRRR-MM-DD)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba ogłoszeń."
+        },
+        {
+          "name": "search_after",
+          "type": "string",
+          "required": false,
+          "description": "Następna strona: wartość next_search_after z poprzedniej odpowiedzi."
+        }
+      ]
+    },
+    {
+      "name": "bzp_get_notice",
+      "title": "Biuletyn Zamówień Publicznych: Pobranie ogłoszenia",
+      "sourceId": "bzp",
+      "sourceName": "Biuletyn Zamówień Publicznych",
+      "group": "prawo",
+      "description": "Pełna treść ogłoszenia z Biuletynu Zamówień Publicznych jako tekst, z danymi zamawiającego i wykonawców.",
+      "annotations": {
+        "title": "Biuletyn Zamówień Publicznych: Pobranie ogłoszenia",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator z bzp_search: rodzaj i numer ogłoszenia."
+        }
+      ]
+    },
+    {
+      "name": "ceidg_search",
+      "title": "CEIDG: Wyszukiwanie w polskich bazach",
+      "sourceId": "ceidg",
+      "sourceName": "CEIDG — działalności gospodarcze (wymaga klucza)",
+      "group": "prawo",
+      "description": "Wyszukuje jednoosobowe działalności gospodarcze w CEIDG po nazwie, NIP, nazwisku, miejscowości lub kodzie PKD. Wymaga CEIDG_TOKEN; limit 50 zapytań na 3 minuty. Spółki są w KRS, nie tutaj.",
+      "annotations": {
+        "title": "CEIDG: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Nazwa firmy albo 10-cyfrowy NIP."
+        },
+        {
+          "name": "nazwisko",
+          "type": "string",
+          "required": false,
+          "description": "Nazwisko przedsiębiorcy."
+        },
+        {
+          "name": "miasto",
+          "type": "string",
+          "required": false,
+          "description": "Miejscowość działalności."
+        },
+        {
+          "name": "wojewodztwo",
+          "type": "string",
+          "required": false,
+          "description": "Nazwa województwa, np. mazowieckie."
+        },
+        {
+          "name": "pkd",
+          "type": "string",
+          "required": false,
+          "description": "Kod PKD działalności, np. 6201Z."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "AKTYWNY",
+            "WYKRESLONY",
+            "ZAWIESZONY",
+            "OCZEKUJE_NA_ROZPOCZECIE_DZIALANOSCI",
+            "WYLACZNIE_W_FORMIE_SPOLKI"
+          ],
+          "description": "Stan działalności w rejestrze."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Rozpoczęcie działalności od (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Rozpoczęcie działalności do (RRRR-MM-DD)."
+        },
+        {
+          "name": "strona",
+          "type": "integer",
+          "required": false,
+          "description": "Numer strony; następny podaje pole next_strona."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        }
+      ]
+    },
+    {
+      "name": "ceidg_get_company",
+      "title": "CEIDG: Pobranie wpisu o firmie",
+      "sourceId": "ceidg",
+      "sourceName": "CEIDG — działalności gospodarcze (wymaga klucza)",
+      "group": "prawo",
+      "description": "Pełny wpis CEIDG: adresy, kody PKD, status, daty, zakazy i upadłość. Wymaga CEIDG_TOKEN.",
+      "annotations": {
+        "title": "CEIDG: Pobranie wpisu o firmie",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator wpisu z ceidg_search albo 10-cyfrowy NIP."
         }
       ]
     },
@@ -5201,6 +7613,43 @@
       ]
     },
     {
+      "name": "wolnelektury_search_books",
+      "title": "Wolne Lektury: Wyszukiwanie książek",
+      "sourceId": "wolnelektury",
+      "sourceName": "Wolne Lektury",
+      "group": "kultura",
+      "description": "Wyszukuje utwory w Wolnych Lekturach po słowach z tytułu lub nazwiska autora. Zwraca slugi dla wolnelektury_get_book.",
+      "annotations": {
+        "title": "Wolne Lektury: Wyszukiwanie książek",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowa z tytułu lub nazwiska autora, np. lalka."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba wyników."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba wyników do pominięcia."
+        }
+      ]
+    },
+    {
       "name": "wolnelektury_get_book",
       "title": "Wolne Lektury: Pobranie metadanych i plików książki",
       "sourceId": "wolnelektury",
@@ -5252,7 +7701,7 @@
       "sourceId": "wolnelektury",
       "sourceName": "Wolne Lektury",
       "group": "kultura",
-      "description": "List books matching combined filters (AND). API does not expose full-text search; this is the supported way to narrow the catalog. Paths are built as /api/authors/.../epochs/.../genres/.../kinds/.../books/ (see https://wolnelektury.pl/api/). Set parent_only=true to use parent_books/ (top-level works only, no sub-volumes). Requires at least one filter. Filtering only by kind_slug can return a large JSON (~1MB+); prefer adding author or epoch when possible.",
+      "description": "List books matching combined filters (AND). For title or author words use wolnelektury_search_books. Paths are built as /api/authors/.../epochs/.../genres/.../kinds/.../books/ (see https://wolnelektury.pl/api/). Set parent_only=true to use parent_books/ (top-level works only, no sub-volumes). Requires at least one filter. Filtering only by kind_slug can return a large JSON (~1MB+); prefer adding author or epoch when possible.",
       "annotations": {
         "title": "Wolne Lektury: Filtrowanie lektur i książek",
         "readOnlyHint": true,
@@ -7268,6 +9717,384 @@
           "type": "string",
           "required": false,
           "description": "Opcjonalna fraza filtrująca wykaz indeksów lub wyszukiwana na stronie AP Piotrków Trybunalski."
+        }
+      ]
+    },
+    {
+      "name": "polona_search",
+      "title": "Polona: Wyszukiwanie w polskich bazach",
+      "sourceId": "polona",
+      "sourceName": "Polona — Biblioteka Narodowa",
+      "group": "kultura",
+      "description": "Wyszukuje w Polonie (Biblioteka Narodowa): zdigitalizowane książki, czasopisma, rękopisy, mapy, nuty, grafiki i fotografie. Podaje status praw. Zapytanie trwa kilka sekund.",
+      "annotations": {
+        "title": "Polona: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Tytuł, autor, temat lub inna fraza."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników, od 1."
+        }
+      ]
+    },
+    {
+      "name": "polona_get_item",
+      "title": "Polona: Pobranie rekordu",
+      "sourceId": "polona",
+      "sourceName": "Polona — Biblioteka Narodowa",
+      "group": "kultura",
+      "description": "Metadane obiektu Polony po identyfikatorze UUID: opis bibliograficzny, prawa i adres manifestu IIIF ze skanami.",
+      "annotations": {
+        "title": "Polona: Pobranie rekordu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator UUID z polona_search."
+        }
+      ]
+    },
+    {
+      "name": "mnk_search",
+      "title": "Muzeum Narodowe w Krakowie: Wyszukiwanie w polskich bazach",
+      "sourceId": "mnk",
+      "sourceName": "Muzeum Narodowe w Krakowie — zbiory cyfrowe",
+      "group": "kultura",
+      "description": "Wyszukuje obiekty w zbiorach cyfrowych Muzeum Narodowego w Krakowie: malarstwo, grafikę, rzeźbę, fotografie i rzemiosło.",
+      "annotations": {
+        "title": "Muzeum Narodowe w Krakowie: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fraza, np. nazwisko artysty, tytuł lub technika."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników, od 1."
+        }
+      ]
+    },
+    {
+      "name": "mnk_get_object",
+      "title": "Muzeum Narodowe w Krakowie: Pobranie karty obiektu",
+      "sourceId": "mnk",
+      "sourceName": "Muzeum Narodowe w Krakowie — zbiory cyfrowe",
+      "group": "kultura",
+      "description": "Karta obiektu ze zbiorów Muzeum Narodowego w Krakowie: autorzy, datowanie, technika, wymiary, proweniencja i prawa.",
+      "annotations": {
+        "title": "Muzeum Narodowe w Krakowie: Pobranie karty obiektu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "Identyfikator obiektu z mnk_search."
+        }
+      ]
+    },
+    {
+      "name": "mnw_search",
+      "title": "Muzeum Narodowe w Warszawie: Wyszukiwanie w polskich bazach",
+      "sourceId": "mnw",
+      "sourceName": "Muzeum Narodowe w Warszawie — zbiory cyfrowe",
+      "group": "kultura",
+      "description": "Wyszukuje obiekty w zbiorach cyfrowych Muzeum Narodowego w Warszawie: malarstwo, grafikę, rzeźbę, fotografie i rzemiosło.",
+      "annotations": {
+        "title": "Muzeum Narodowe w Warszawie: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fraza, np. nazwisko artysty, tytuł lub technika."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników, od 1."
+        }
+      ]
+    },
+    {
+      "name": "mnw_get_object",
+      "title": "Muzeum Narodowe w Warszawie: Pobranie karty obiektu",
+      "sourceId": "mnw",
+      "sourceName": "Muzeum Narodowe w Warszawie — zbiory cyfrowe",
+      "group": "kultura",
+      "description": "Karta obiektu ze zbiorów Muzeum Narodowego w Warszawie: autorzy, datowanie, technika, wymiary, proweniencja i prawa.",
+      "annotations": {
+        "title": "Muzeum Narodowe w Warszawie: Pobranie karty obiektu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "Identyfikator obiektu z mnw_search."
+        }
+      ]
+    },
+    {
+      "name": "imslp_search",
+      "title": "IMSLP: Wyszukiwanie w polskich bazach",
+      "sourceId": "imslp",
+      "sourceName": "IMSLP — biblioteka nut Petrucciego",
+      "group": "kultura",
+      "description": "Wyszukuje utwory muzyczne w IMSLP (Petrucci Music Library): nuty i nagrania. Nazwy utworów są głównie po angielsku, np. Chopin nocturne.",
+      "annotations": {
+        "title": "IMSLP: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Kompozytor i tytuł, np. Szymanowski mazurka."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Przesunięcie, wartość next_offset z poprzedniej odpowiedzi."
+        }
+      ]
+    },
+    {
+      "name": "imslp_get_work",
+      "title": "IMSLP: Pobranie utworu",
+      "sourceId": "imslp",
+      "sourceName": "IMSLP — biblioteka nut Petrucciego",
+      "group": "kultura",
+      "description": "Strona utworu w IMSLP jako wikitekst: najpierw informacje o dziele, potem lista wydań nut i nagrań z ich prawami.",
+      "annotations": {
+        "title": "IMSLP: Pobranie utworu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Dokładny tytuł strony z imslp_search."
+        }
+      ]
+    },
+    {
+      "name": "europeana_search",
+      "title": "Europeana: Wyszukiwanie w polskich bazach",
+      "sourceId": "europeana",
+      "sourceName": "Europeana (wymaga klucza)",
+      "group": "kultura",
+      "description": "Wyszukuje obiekty dziedzictwa kulturowego z europejskich muzeów, bibliotek i archiwów w Europeanie. Wymaga EUROPEANA_API_KEY.",
+      "annotations": {
+        "title": "Europeana: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fraza lub zapytanie Europeany, np. Chopin."
+        },
+        {
+          "name": "rows",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "start",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer pierwszego wyniku, od 1."
+        },
+        {
+          "name": "reusability",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "open",
+            "restricted",
+            "permission"
+          ],
+          "description": "Filtr praw do ponownego wykorzystania."
+        },
+        {
+          "name": "qf",
+          "type": "string[]",
+          "required": false,
+          "description": "Zawężenia, np. [\"COUNTRY:poland\",\"TYPE:IMAGE\"]."
+        }
+      ]
+    },
+    {
+      "name": "europeana_get_record",
+      "title": "Europeana: Pobranie rekordu i pełnego tekstu",
+      "sourceId": "europeana",
+      "sourceName": "Europeana (wymaga klucza)",
+      "group": "kultura",
+      "description": "Pełne metadane obiektu Europeany (JSON) po identyfikatorze z europeana_search. Wymaga EUROPEANA_API_KEY.",
+      "annotations": {
+        "title": "Europeana: Pobranie rekordu i pełnego tekstu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator w postaci zbiór/obiekt, np. 2021672/resources_document_museumgeo."
+        }
+      ]
+    },
+    {
+      "name": "nid_search",
+      "title": "NID: Wyszukiwanie w polskich bazach",
+      "sourceId": "nid",
+      "sourceName": "NID — rejestr zabytków",
+      "group": "kultura",
+      "description": "Wyszukuje w rejestrze zabytków NID: zabytki nieruchome, archeologiczne i pomniki historii. Pierwsze zapytanie pobiera cały rejestr (do 34 MB).",
+      "annotations": {
+        "title": "NID: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowa z nazwy, funkcji, datowania lub adresu; wszystkie muszą wystąpić."
+        },
+        {
+          "name": "zbior",
+          "type": "string",
+          "required": false,
+          "default": "nieruchome",
+          "enum": [
+            "nieruchome",
+            "archeologiczne",
+            "pomniki_historii"
+          ],
+          "description": "Część rejestru."
+        },
+        {
+          "name": "miejscowosc",
+          "type": "string",
+          "required": false,
+          "description": "Nazwa miejscowości; obejmuje też części z łącznikiem, np. Niedzica i Niedzica-Zamek."
+        },
+        {
+          "name": "wojewodztwo",
+          "type": "string",
+          "required": false,
+          "description": "Nazwa województwa, np. małopolskie."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba wyników."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Liczba wyników do pominięcia."
         }
       ]
     }

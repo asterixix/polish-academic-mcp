@@ -70,6 +70,17 @@ describe("normalizeResearchQuery", () => {
 });
 
 describe("normalizeQueryForSource", () => {
+  it("nie obcina słów z polskimi literami (Łużna to nie Łuż)", () => {
+    assert.equal(normalizeResearchQuery("Gmina Łużna budżet").core, "Gmina Łużna budżet");
+    assert.equal(normalizeResearchQuery("artykułów o wodzie").core, "wodzie");
+  });
+
+  it("dla Sejmu i dzienników zostawia frazę tytułu bez zmian", () => {
+    for (const source of ["sejm", "dzienniki"]) {
+      assert.equal(normalizeQueryForSource("ustawa o podatku od nieruchomości", source, ["query"]).query, "ustawa o podatku od nieruchomości");
+    }
+  });
+
   it("maps year into SAOS judgment_date_from", () => {
     const { query, filters } = normalizeQueryForSource(
       "SAOS kredyty frankowe orzeczenia 2020",

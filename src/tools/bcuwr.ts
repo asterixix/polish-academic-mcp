@@ -30,7 +30,7 @@ const RECORD_SCHEMA = z.object({
   id: z
     .string()
     .trim()
-    .regex(/^(?:oai:bibliotekacyfrowa\.pl:)?[1-9]\d*$/)
+    .regex(/^(?:oai:bibliotekacyfrowa\.pl:)?[1-9]\d*$/, "numer z bcuwr_search, np. 12345")
     .describe(
       "Identyfikator wydania z pola id wyniku wyszukiwania, np. 40549, lub pełny identyfikator OAI oai:bibliotekacyfrowa.pl:40549.",
     ),

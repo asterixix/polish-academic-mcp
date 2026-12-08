@@ -12,11 +12,11 @@
  */
 
 export const SOURCE_GROUPS = {
-  nauka: "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców",
-  dane: "dane publiczne: statystyka GUS (BDL), dane.gov.pl, pogoda i wody (IMGW), Otwarte Dane, MSIP i Strategia Krakowa",
-  prawo: "akty prawne (ISAP), orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej",
+  nauka: "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców, rejestr repozytoriów danych (re3data), katalogi bibliotek (KVK), korpusy językowe (CLARIN-PL), graf wiedzy WikiHum",
+  dane: "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Otwarte Dane, MSIP i Strategia Krakowa",
+  prawo: "akty prawne (ISAP, eli.gov.pl), prawo miejscowe (dzienniki wojewódzkie), prace Sejmu, orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej, KRS, wykaz podatników VAT, zamówienia publiczne (BZP)",
   normy: "normy i Polski Komitet Normalizacyjny",
-  kultura: "literatura, film, fotografia, plakat, archiwa, sztuka",
+  kultura: "literatura, film, fotografia, plakat, archiwa, sztuka, muzea, Polona, nuty (IMSLP), rejestr zabytków (NID)",
 } as const;
 
 export type SourceGroup = keyof typeof SOURCE_GROUPS;
@@ -26,6 +26,8 @@ export interface SourceDescriptor {
   group: SourceGroup;
   name: string;
   requiresAuth?: boolean;
+  /** Not offered by the hosted Worker: per-IP limits or files too big for it. */
+  localOnly?: boolean;
 }
 
 export const SOURCES = [
@@ -36,9 +38,11 @@ export const SOURCES = [
   { id: "agh", group: "nauka", name: "Repozytorium AGH" },
   { id: "amu", group: "nauka", name: "Repozytorium UAM" },
   { id: "uafm", group: "nauka", name: "Repozytorium UAFM" },
+  { id: "dspace", group: "nauka", name: "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź)" },
   { id: "icm", group: "nauka", name: "Otwarte Dane Badawcze ICM UW" },
   { id: "rodbuk", group: "nauka", name: "RODBuK" },
   { id: "repod", group: "nauka", name: "RePOD" },
+  { id: "dvuw", group: "nauka", name: "Dane Badawcze UW" },
   { id: "arxiv", group: "nauka", name: "arXiv — preprinty" },
   { id: "core", group: "nauka", name: "CORE — agregator publikacji open access" },
   { id: "ore", group: "nauka", name: "Open Research Europe (ore.eu)" },
@@ -49,17 +53,38 @@ export const SOURCES = [
   { id: "baztol", group: "nauka", name: "BazTOL (Politechnika Poznańska)" },
   { id: "sum", group: "nauka", name: "Katalog Biblioteki ŚUM" },
   { id: "ppm", group: "nauka", name: "Polska Platforma Medyczna" },
+  { id: "re3data", group: "nauka", name: "re3data — rejestr repozytoriów danych badawczych" },
+  { id: "kvk", group: "nauka", name: "KVK — Karlsruher Virtueller Katalog", localOnly: true },
+  { id: "clarin", group: "nauka", name: "CLARIN-PL — korpusy językowe" },
+  { id: "wikihum", group: "nauka", name: "WikiHum — graf wiedzy DARIAH-PL" },
+  { id: "uprp", group: "nauka", name: "Urząd Patentowy RP (wymaga klucza)", requiresAuth: true, localOnly: true },
   { id: "dane", group: "dane", name: "dane.gov.pl" },
   { id: "niw_opp", group: "dane", name: "NIW — Wykaz OPP uprawnionych do 1,5%" },
   { id: "bdl", group: "dane", name: "Bank Danych Lokalnych GUS" },
+  { id: "dbw", group: "dane", name: "GUS — Dziedzinowe Bazy Wiedzy" },
   { id: "imgw", group: "dane", name: "IMGW-PIB" },
+  { id: "nbp", group: "dane", name: "NBP — kursy walut i ceny złota" },
+  { id: "gios", group: "dane", name: "GIOŚ — jakość powietrza" },
+  { id: "eurostat", group: "dane", name: "Eurostat" },
+  { id: "nfz", group: "dane", name: "NFZ — kolejki i umowy" },
+  { id: "rpl", group: "dane", name: "Rejestr Produktów Leczniczych" },
+  { id: "sudop", group: "dane", name: "SUDOP — pomoc publiczna (UOKiK)" },
+  { id: "gugik", group: "dane", name: "GUGiK — adresy i działki" },
+  { id: "gdos", group: "dane", name: "GDOŚ — formy ochrony przyrody" },
+  { id: "rspo", group: "dane", name: "RSPO — szkoły i placówki (wymaga dostępu)", requiresAuth: true, localOnly: true },
   { id: "krakow_od", group: "dane", name: "Otwarte Dane Miasta Krakowa" },
   { id: "krakow_msip", group: "dane", name: "MSIP Kraków — Miejski System Informacji Przestrzennej" },
   { id: "krakow_strategia", group: "dane", name: "Strategia Krakowa — Bank Informacji o Mieście i Metropolii" },
   { id: "isap", group: "prawo", name: "ISAP / ELI API Sejmu" },
+  { id: "eli", group: "prawo", name: "ELI — akty prawne (eli.gov.pl)" },
   { id: "saos", group: "prawo", name: "SAOS — orzeczenia sądów" },
   { id: "bs_sejm", group: "prawo", name: "Biblioteka Sejmowa" },
   { id: "krs", group: "prawo", name: "KRS — rejestr stowarzyszeń i fundacji" },
+  { id: "vat", group: "prawo", name: "Wykaz podatników VAT (biała lista)", localOnly: true },
+  { id: "sejm", group: "prawo", name: "Sejm RP — procesy, interpelacje, głosowania" },
+  { id: "dzienniki", group: "prawo", name: "Wojewódzkie dzienniki urzędowe" },
+  { id: "bzp", group: "prawo", name: "Biuletyn Zamówień Publicznych" },
+  { id: "ceidg", group: "prawo", name: "CEIDG — działalności gospodarcze (wymaga klucza)", requiresAuth: true, localOnly: true },
   { id: "pkn", group: "normy", name: "PKN — www.pkn.pl" },
   { id: "wiedza", group: "normy", name: "WIEDZA — katalog norm PKN" },
   { id: "wolnelektury", group: "kultura", name: "Wolne Lektury" },
@@ -95,9 +120,18 @@ export const SOURCES = [
   { id: "lublin_ap", group: "kultura", name: "AP Lublin — Księgi Meldunkowe (Lublin, Kock, Radzyń)" },
   { id: "opole_ap", group: "kultura", name: "AP Opole — Baza Danych Archiwalnych" },
   { id: "piotrkow_ap", group: "kultura", name: "AP Piotrków Trybunalski — Indeksy Archiwalne" },
+  { id: "polona", group: "kultura", name: "Polona — Biblioteka Narodowa" },
+  { id: "mnk", group: "kultura", name: "Muzeum Narodowe w Krakowie — zbiory cyfrowe" },
+  { id: "mnw", group: "kultura", name: "Muzeum Narodowe w Warszawie — zbiory cyfrowe" },
+  { id: "imslp", group: "kultura", name: "IMSLP — biblioteka nut Petrucciego" },
+  { id: "europeana", group: "kultura", name: "Europeana (wymaga klucza)", requiresAuth: true },
+  { id: "nid", group: "kultura", name: "NID — rejestr zabytków", localOnly: true },
 ] as const satisfies readonly SourceDescriptor[];
 
 export type SourceId = (typeof SOURCES)[number]["id"];
+
+/** Sources the hosted Worker offers. */
+export const HOSTED_SOURCE_IDS: SourceId[] = SOURCES.filter((s) => !("localOnly" in s)).map((s) => s.id);
 
 /** Env var read when `--sources` is not passed on the command line. */
 export const SOURCES_ENV = "POLISH_ACADEMIC_SOURCES";

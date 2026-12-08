@@ -160,3 +160,82 @@ export async function listActivityLogs(
     retain_until: string;
   }>;
 }
+
+/** Ray ID Cloudflare: ten sam identyfikator jest w Workers Logs i w nagłówku odpowiedzi. */
+export function traceIdOf(request: Request): string {
+  return request.headers.get("cf-ray") ?? crypto.randomUUID();
+}
+
+/**
+ * Status i metadane wywołania narzędzia dla logu aktywności. Przy błędzie, pustym albo
+ * częściowym wyniku zapisuje też argumenty i treść błędu (po redakcji), żeby dało się
+ * odtworzyć wywołanie bez pytania użytkownika.
+ */
+export function describeToolCall(
+  toolName: string,
+  args: unknown,
+  response: unknown,
+  extra: { mode: string; durationMs: number; traceId: string; version: string; exception?: string },
+): { status: ActivityStatus; summary: string; meta: Record<string, unknown> } {
+  const envelope = (response ?? {}) as Record<string, unknown>;
+  const rpcError = envelope.error as { code?: number; message?: string } | undefined;
+  const result = (envelope.result ?? (Array.isArray(envelope.content) ? envelope : {})) as {
+    isError?: boolean;
+    content?: Array<{ text?: string }>;
+  };
+  const text = (result.content ?? []).map((c) => c.text ?? "").join("\n");
+
+  const sourceErrors: Record<string, string> = {};
+  const sections = text.split(/^(?==== \[)/m);
+  for (const section of sections) {
+    const head = /^=== \[([a-z0-9_]+)\] \(([^)\n]*)\) \[BŁĄD\] ===\n?/.exec(section);
+    if (head) sourceErrors[head[1]] = redactSummary(`${head[2]}: ${section.slice(head[0].length)}`, 400);
+  }
+  const late = /^Bez odpowiedzi w (\d+) s: ([a-z0-9_, ]+)\./m.exec(text);
+  for (const id of late?.[2].split(", ") ?? []) sourceErrors[id] = `brak odpowiedzi w ${late?.[1]} s`;
+  const okSections = sections.filter((s) => /^=== \[[a-z0-9_]+\] \([^)\n]*\) ===/.test(s)).length;
+
+  const isError = Boolean(extra.exception || rpcError || result.isError);
+  const status: ActivityStatus = isError
+    ? "error"
+    : Object.keys(sourceErrors).length
+      ? "partial"
+      : /"items"\s*:\s*\[\s*\]|"total(?:Count)?"\s*:\s*0\b|Brak wyników/i.test(text.slice(0, 4000)) && !okSections
+        ? "empty"
+        : "ok";
+  const error = extra.exception ?? rpcError?.message ?? (result.isError ? text : undefined);
+  const meta: Record<string, unknown> = {
+    tool: toolName,
+    mode: extra.mode,
+    version: extra.version,
+    trace_id: extra.traceId,
+    duration_ms: extra.durationMs,
+    response_chars: text.length,
+    ...(rpcError ? { rpc_error: { code: rpcError.code, message: redactSummary(String(rpcError.message ?? ""), 400) } } : {}),
+    ...(error ? { error: redactSummary(error, 1500) } : {}),
+    ...(Object.keys(sourceErrors).length ? { source_errors: sourceErrors } : {}),
+    ...(status !== "ok" ? { args: redactSummary(JSON.stringify(args ?? {}), 1000) } : {}),
+  };
+  // Nagłówek sekcji routera nic nie mówi o błędzie, więc liczy się linia pod nim.
+  const firstLine = error?.split("\n").find((line) => line.trim() && !line.startsWith("=== [")) ?? "";
+  const failed = Object.keys(sourceErrors).join(", ");
+  return {
+    status,
+    summary: firstLine ? `${toolName}: ${firstLine}` : failed ? `${toolName}: błędy źródeł ${failed}` : toolName,
+    meta,
+  };
+}
+
+/** Najczęstsze błędy w oknie czasu: ta sama pierwsza linia błędu to jedna grupa. */
+export async function topErrors(env: CloudEnv, days: number) {
+  const { results } = await env.DB.prepare(
+    `SELECT summary, status, COUNT(*) AS count, MAX(created_at) AS last_seen,
+            MAX(trace_id) AS sample_trace, COUNT(DISTINCT user_id) AS users
+     FROM activity_logs
+     WHERE status IN ('error', 'partial') AND created_at >= datetime('now', ?)
+     GROUP BY summary, status ORDER BY count DESC, last_seen DESC LIMIT 20`,
+  )
+    .bind(`-${days} days`)
+    .all<{ summary: string; status: string; count: number; last_seen: string; sample_trace: string | null; users: number }>();
+  return results ?? [];
+}

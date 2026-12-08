@@ -3,12 +3,12 @@ import { z } from "zod";
 import { cachedFetch, makeCacheKey } from "../cache.js";
 import { decodeHtmlEntities } from "../extract.js";
 import { toToolErrorText } from "../tool-error-handling.js";
+import { isoDate } from "./shared.js";
 import type { Env } from "../types.js";
 
 const OAI_BASE = "https://dlibra.karta.org.pl/oai-pmh-repository.xml";
 const PAGE_CACHE_TTL = 300; // Keep cached pages well within OAI token validity.
 const RECORD_CACHE_TTL = 86_400;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const OAI_PREFIX = "oai:dlibra.karta.org.pl:";
 
 async function fetchMetadata(env: Env, tool: string, params: URLSearchParams, ttl: number) {
@@ -55,14 +55,10 @@ export function registerKartaTools(server: McpServer, env: Env): void {
         .describe(
           "Identyfikator kolekcji z pola setSpec, np. KARTADigitalLibrary:BCOK:AOP (Archiwa Społeczne), KARTADigitalLibrary:BCOK:AW (Archiwum Wschodnie) lub KARTADigitalLibrary:BCOK:AO (Archiwum Opozycji).",
         ),
-      from_date: z
-        .string()
-        .regex(DATE)
+      from_date: isoDate
         .optional()
         .describe("Początek zakresu dat aktualizacji metadanych, włącznie, w formacie RRRR-MM-DD."),
-      until_date: z
-        .string()
-        .regex(DATE)
+      until_date: isoDate
         .optional()
         .describe("Koniec zakresu dat aktualizacji metadanych, włącznie, w formacie RRRR-MM-DD."),
       resumption_token: z
@@ -111,7 +107,7 @@ export function registerKartaTools(server: McpServer, env: Env): void {
       id: z
         .string()
         .trim()
-        .regex(/^(?:oai:dlibra\.karta\.org\.pl:)?[1-9]\d{0,15}$/)
+        .regex(/^(?:oai:dlibra\.karta\.org\.pl:)?[1-9]\d{0,15}$/, "numer obiektu, np. 1234")
         .describe(
           "Pełny identyfikator OAI rekordu, np. oai:dlibra.karta.org.pl:8209, lub sam numer wydania 8209.",
         ),
