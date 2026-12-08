@@ -65,11 +65,18 @@
       "preview_id": "9ab7d644e4fd40bfaf18165023ccfe37"
     }
   ],
-  "triggers": { "crons": ["25 3 * * *"] },
+  // 1: nocne czyszczenie (DAILY_CRON w src/index.ts); 2: sprawdzanie źródeł co 2 godziny.
+  "triggers": { "crons": ["25 3 * * *", "7 */2 * * *"] },
+  // E-mail o awariach źródeł na adresy z ADMIN_EMAILS (nadawca monitor@pamcp.pl). Odkomentuj po
+  // dodaniu pamcp.pl do wysyłki w Cloudflare Email Service (plan Workers Paid):
+  //   "send_email": [{ "name": "EMAIL" }],
   "vars": {
     "APP_NAME": "Polish Academic MCP",
     "PUBLIC_BASE_URL": "https://pamcp.pl",
     "CF_WORKER_SCRIPT_NAME": "polish-academic-mcp",
+    // Te same identyfikatory co w bindingach, dla analityki D1 i KV w panelu admina.
+    "CF_D1_DATABASE_ID": "128b0b4b-7a42-4a66-a3b6-f0e0dd6cf70c",
+    "CF_KV_NAMESPACE_ID": "3a65887199da444388b42a88ee993376",
     "MCP_MONTHLY_LIMIT": "100"
   },
   "previews": {
@@ -99,7 +106,7 @@
   //   npx wrangler secret put CF_ACCOUNT_ID
   //   npx wrangler secret put ORCID_CLIENT_ID / ORCID_CLIENT_SECRET
   //   npx wrangler secret put CF_API_TOKEN
-  //   npx wrangler secret put BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN
+  //   npx wrangler secret put BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN / EUROPEANA_API_KEY
   //   npx wrangler secret put REVIEWER_DEMO_EMAIL / REVIEWER_DEMO_PASSWORD
   // Local: copy .dev.vars.example → .dev.vars (gitignored).
 }

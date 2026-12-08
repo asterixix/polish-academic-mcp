@@ -214,7 +214,7 @@ async function runStep(
       const url = text.match(new RegExp(step.readFromOutput.pattern, "i"))?.[1];
       if (url) read = await readDocument(url, step.readFromOutput.grep, timeoutMs);
     }
-    const authSkip = /PBN_APP_ID/.test(text);
+    const authSkip = /PBN_APP_ID|EUROPEANA_API_KEY|CEIDG_TOKEN|UPRP_API_KEY|RSPO_USER/.test(text);
     const ok = !toolError && !authSkip && (read?.ok ?? true);
     return {
       tool: step.tool,
@@ -223,7 +223,7 @@ async function runStep(
       durationMs: Date.now() - started,
       excerpt: text.slice(0, 360).replace(/\s+/g, " "),
       captured,
-      ...(authSkip ? { error: "brak kluczy PBN_APP_ID i PBN_APP_TOKEN" } : {}),
+      ...(authSkip ? { error: "brak kluczy API" } : {}),
       ...(missingCapture.length > 0 && !toolError
         ? { error: `brak identyfikatora (${missingCapture.join(", ")}) do kolejnego kroku` }
         : {}),
@@ -244,8 +244,8 @@ async function runStep(
 }
 
 function scenarioStatus(steps: StepReport[]): ScenarioReport["status"] {
-  const authOnly = steps.every((step) => step.ok || /PBN_APP_ID|brak kluczy PBN/.test(step.error ?? ""));
-  if (authOnly && steps.some((step) => /brak kluczy PBN/.test(step.error ?? ""))) return "skip";
+  const noKey = (step: StepReport) => step.error === "brak kluczy API";
+  if (steps.some(noKey) && steps.every((step) => step.ok || step.blocked || noKey(step))) return "skip";
   if (steps.every((step) => step.ok)) return "ok";
   if (steps.some((step) => step.ok)) return "partial";
   return "fail";

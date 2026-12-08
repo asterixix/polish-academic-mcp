@@ -7,6 +7,10 @@ import { toToolErrorText } from "../tool-error-handling.js";
  * Tools:
  *   isap_search_acts — GET /eli/acts/search (JSON)
  *   isap_get_act      — GET /eli/acts/{publisher}/{year}/{position}
+ *
+ * Źródło "eli" to ten sam interfejs pod https://eli.gov.pl/api, zarejestrowany jako
+ * eli_search_acts i eli_get_act. Zapora przed api.sejm.gov.pl potrafi odrzucać wyszukiwanie
+ * (2026-12), a eli.gov.pl wtedy odpowiada. Operator nie opisuje go jako adresu API.
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -14,7 +18,6 @@ import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
 
-const ELI_BASE = "https://api.sejm.gov.pl/eli";
 const JSON_HEADERS = { Accept: "application/json" };
 const SEARCH_TTL = 3_600;
 const ACT_TTL = 86_400;
@@ -68,8 +71,18 @@ function buildSearchParams(args: {
   return p;
 }
 
+// Adres ISAP (WDU20170001777) i cytat "Dz.U. 2017 poz. 1777" też wskazują akt.
+export function normalizeEli(eli: string): string {
+  const s = eli.trim();
+  const address = /^W(DU|MP)(\d{4})0*(\d+)$/i.exec(s);
+  if (address) return `${address[1].toUpperCase()}/${address[2]}/${address[3]}`;
+  const citation = /^(Dz\.?\s*U|M\.?\s*P)\.?\s*(?:z\s*)?(\d{4})\s*(?:r\.)?\s*,?\s*poz\.?\s*(\d+)$/i.exec(s);
+  if (citation) return `${/^d/i.test(citation[1]) ? "DU" : "MP"}/${citation[2]}/${citation[3]}`;
+  return s;
+}
+
 function eliToPath(eli: string): string {
-  const trimmed = eli.trim().replace(/^\/+/, "");
+  const trimmed = normalizeEli(eli).replace(/^\/+/, "");
   const segments = trimmed.split("/").filter(Boolean);
   if (segments.length < 3) {
     throw new Error('ELI must look like "DU/2026/370" (publisher/year/position).');
@@ -81,14 +94,41 @@ function eliToPath(eli: string): string {
 }
 
 export function registerIsapTools(server: McpServer, env: Env): void {
-  server.tool(
-    "isap_search_acts",
-    [
+  registerActTools(server, env, "isap", "https://api.sejm.gov.pl/eli", {
+    search: [
       "Wyszukiwanie polskich aktów prawnych indeksowanych w ISAP przez API JSON ELI Sejmu (European Legislation Identifier).",
       "Użyj title do wyszukiwania pełnotekstowego w tytułach; keyword dopasowuje tagi słów kluczowych ISAP (nie dowolny tekst).",
       "Filtruj po wydawcy (np. DU = Dziennik Ustaw), roku, typie (np. Ustawa, Rozporządzenie), obowiązywaniu, datach.",
       "Zwraca surowy JSON z items[].ELI, title, displayAddress, texts, references. Zobacz https://api.sejm.gov.pl/eli/openapi/",
     ].join(" "),
+    get: [
+      "Pobiera jeden akt prawny z ISAP po identyfikatorze ELI (te same numery co w wynikach wyszukiwania).",
+      "Przykład ELI: DU/2026/370 — Dziennik Ustaw, rok 2026, pozycja 370. Zwraca JSON z title, texts (nazwy plików PDF), references.",
+    ].join(" "),
+  });
+}
+
+export function registerEliTools(server: McpServer, env: Env): void {
+  registerActTools(server, env, "eli", "https://eli.gov.pl/api", {
+    search: [
+      "Wyszukiwanie polskich aktów prawnych w serwisie eli.gov.pl: ten sam interfejs ELI i te same parametry co isap_search_acts, pod innym adresem.",
+      "Użyj, gdy isap zwraca blokadę zapory (Request Rejected). title przeszukuje tytuły, keyword dopasowuje tagi słów kluczowych.",
+      "Zwraca surowy JSON z items[].ELI, title, displayAddress.",
+    ].join(" "),
+    get: "Pobiera jeden akt prawny z serwisu eli.gov.pl po identyfikatorze ELI, np. DU/2026/370 (wydawca/rok/pozycja). Zwraca surowy JSON z metadanymi aktu.",
+  });
+}
+
+function registerActTools(
+  server: McpServer,
+  env: Env,
+  source: "isap" | "eli",
+  base: string,
+  description: { search: string; get: string },
+): void {
+  server.tool(
+    `${source}_search_acts`,
+    description.search,
     {
       title: z.string().optional().describe("Słowa do znalezienia w tytule aktu."),
       keyword: z
@@ -191,8 +231,8 @@ export function registerIsapTools(server: McpServer, env: Env): void {
             sort_by,
             sort_dir,
           });
-          const url = `${ELI_BASE}/acts/search?${searchParams}`;
-          const cacheKey = makeCacheKey("isap_search", { url });
+          const url = `${base}/acts/search?${searchParams}`;
+          const cacheKey = makeCacheKey(`${source}_search`, { url });
           const text = await cachedFetch(
             env.CACHE_KV,
             cacheKey,
@@ -204,7 +244,7 @@ export function registerIsapTools(server: McpServer, env: Env): void {
         } catch (err) {
           const msg = toToolErrorText(err);
           return {
-            content: [{ type: "text", text: `Error calling isap_search_acts: ${msg}` }],
+            content: [{ type: "text", text: `Error calling ${source}_search_acts: ${msg}` }],
             isError: true,
           };
         }
@@ -213,11 +253,8 @@ export function registerIsapTools(server: McpServer, env: Env): void {
   );
 
   server.tool(
-    "isap_get_act",
-    [
-      "Pobiera jeden akt prawny z ISAP po identyfikatorze ELI (te same numery co w wynikach wyszukiwania).",
-      "Przykład ELI: DU/2026/370 — Dziennik Ustaw, rok 2026, pozycja 370. Zwraca JSON z title, texts (nazwy plików PDF), references.",
-    ].join(" "),
+    `${source}_get_act`,
+    description.get,
     {
       eli: z.string().min(3).describe('Identyfikator ELI, np. "DU/2026/370" (wydawca/rok/pozycja).'),
     },
@@ -225,8 +262,8 @@ export function registerIsapTools(server: McpServer, env: Env): void {
       return (async () => {
         try {
           const path = eliToPath(eli);
-          const url = `${ELI_BASE}/acts/${path}`;
-          const cacheKey = makeCacheKey("isap_act", { eli });
+          const url = `${base}/acts/${path}`;
+          const cacheKey = makeCacheKey(`${source}_act`, { eli });
           const text = await cachedFetch(
             env.CACHE_KV,
             cacheKey,
@@ -238,7 +275,7 @@ export function registerIsapTools(server: McpServer, env: Env): void {
         } catch (err) {
           const msg = toToolErrorText(err);
           return {
-            content: [{ type: "text", text: `Error calling isap_get_act: ${msg}` }],
+            content: [{ type: "text", text: `Error calling ${source}_get_act: ${msg}` }],
             isError: true,
           };
         }

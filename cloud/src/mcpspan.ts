@@ -1,6 +1,8 @@
 import { PACKAGE_VERSION_FALLBACK } from "../../src/server.js";
+import { HOSTED_SOURCE_IDS } from "../../src/sources.js";
 import type { CloudEnv } from "./env.js";
 
+const HOSTED = new Set<string>(HOSTED_SOURCE_IDS);
 const knownTools = new Set(["search", "get_record", "list_sources"]);
 const families: Array<[RegExp, string]> = [
   [/claude[-_ /]?code/i, "claude-code"],
@@ -30,10 +32,29 @@ type Event = {
   sessionId?: string;
   clientName?: string;
   clientVersion?: string;
+  sources?: Record<string, number>;
 };
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
+}
+
+/** Bazy, których dotyczyło wywołanie, z wynikiem: 1 = odpowiedź, 0 = błąd albo brak odpowiedzi w terminie. */
+export function sourceOutcomes(toolName: string, args: unknown, response: unknown, success: boolean) {
+  const envelope = record(response);
+  const content = record(envelope.result ?? envelope).content;
+  const text = Array.isArray(content) ? content.map((c) => String(record(c).text ?? "")).join("\n") : "";
+  const outcomes: Record<string, number> = {};
+  if (toolName === "search") {
+    for (const m of text.matchAll(/^=== \[([a-z0-9_]+)\] \([^)\n]*\)( \[BŁĄD\])? ===$/gm)) outcomes[m[1]] = m[2] ? 0 : 1;
+    const late = /^Bez odpowiedzi w \d+ s: ([a-z0-9_, ]+)\./m.exec(text)?.[1];
+    for (const id of late?.split(", ") ?? []) outcomes[id] = 0;
+  } else if (toolName === "get_record") {
+    const a = record(args);
+    const id = typeof a.source === "string" ? a.source : /^([a-z0-9_]+):(?!\/\/)/.exec(String(a.id ?? ""))?.[1];
+    if (id && HOSTED.has(id)) outcomes[id] = Number(success);
+  }
+  return Object.keys(outcomes).length ? outcomes : undefined;
 }
 
 function clientFamily(value: unknown): string | undefined {
@@ -61,7 +82,7 @@ export function mcpTelemetry(
     if (name) client = { name, version: safeVersion(identity.version) };
   }
 
-  async function observe<T>(operation: unknown, run: () => Promise<T>): Promise<T> {
+  async function observe<T>(operation: unknown, run: () => Promise<T>, args?: unknown): Promise<T> {
     const start = Date.now();
     const clock = performance.now();
     const knownTool = typeof operation === "string" && knownTools.has(operation);
@@ -90,6 +111,7 @@ export function mcpTelemetry(
         timestamp: new Date(start).toISOString(),
         sdkVersion: "pamcp-worker/1.0.0",
         serverVersion: env.MCPSPAN_SERVER_VERSION ?? PACKAGE_VERSION_FALLBACK,
+        sources: knownTool ? sourceOutcomes(operation, args, response, !errorSource) : undefined,
       });
     }
   }
@@ -123,13 +145,14 @@ export function mcpTelemetry(
     }
     const insert = env.DB.prepare(
       `INSERT INTO mcpspan_events (id, tool_name, duration_ms, success, error_source, response_bytes,
-        started_at, sdk_version, server_version, session_id, client_name, client_version)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
+        started_at, sdk_version, server_version, session_id, client_name, client_version, sources_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
     );
     await env.DB.batch(events.map(event => insert.bind(
       event.id, event.toolName, event.durationMs, Number(event.success), event.errorSource ?? null,
       event.responseBytes ?? null, event.timestamp, event.sdkVersion, event.serverVersion,
       sessionId ?? null, client?.name ?? null, client?.version ?? null,
+      event.sources ? JSON.stringify(event.sources) : null,
     )));
   }
 
@@ -155,7 +178,7 @@ export async function readMcpspanSummary(env: CloudEnv, range: McpAnalyticsRange
   const hours = range === "24h" ? 24 : range === "7d" ? 168 : 720;
   const from = new Date(Date.now() - hours * 3600000).toISOString();
   const bucketLength = range === "24h" ? 13 : 10;
-  const [totals, percentiles, clients, tools, activity] = await env.DB.batch([
+  const [totals, percentiles, clients, tools, activity, sources] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(*) AS calls, COALESCE(SUM(1 - success), 0) AS errors,
       COUNT(DISTINCT tool_name) AS tools FROM mcpspan_events WHERE started_at >= ?`).bind(from),
     env.DB.prepare(`WITH observations AS (
@@ -171,6 +194,10 @@ export async function readMcpspanSummary(env: CloudEnv, range: McpAnalyticsRange
       GROUP BY tool_name ORDER BY calls DESC, tool_name`).bind(from),
     env.DB.prepare(`SELECT substr(started_at, 1, ?) AS period, COUNT(*) AS calls, SUM(1 - success) AS errors
       FROM mcpspan_events WHERE started_at >= ? GROUP BY period ORDER BY period`).bind(bucketLength, from),
+    env.DB.prepare(`SELECT s.key AS source, COUNT(*) AS calls, SUM(1 - s.value) AS errors
+      FROM mcpspan_events AS e, json_each(e.sources_json) AS s
+      WHERE e.started_at >= ? AND e.sources_json IS NOT NULL
+      GROUP BY s.key ORDER BY calls DESC, s.key`).bind(from),
   ]);
   const { calls, errors, tools: distinctTools } = totals.results[0] as { calls: number; errors: number; tools: number };
   return {
@@ -182,5 +209,6 @@ export async function readMcpspanSummary(env: CloudEnv, range: McpAnalyticsRange
     clients: clients.results,
     tools: tools.results,
     activity: activity.results,
+    sources: sources.results,
   };
 }

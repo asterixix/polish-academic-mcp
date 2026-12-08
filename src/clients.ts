@@ -161,8 +161,6 @@ export interface ClientDef {
   detectPath(ctx: HostContext): string | null;
   /** Polish hint shown after the config was written. */
   restart: string;
-  /** Tool cap enforced (Windsurf, VS Code) or warned about (Cursor) by the client. */
-  toolLimit?: number;
 }
 
 const RESTART_GUI =
@@ -193,7 +191,6 @@ export const CLIENTS: readonly ClientDef[] = [
     detectPath: (ctx) => join(ctx, ctx.home, ".cursor"),
     restart:
       "otwórz Settings → MCP i sprawdź, czy serwer ma zielony status (lub uruchom Cursor ponownie)",
-    toolLimit: 40,
   },
   {
     id: "vscode",
@@ -202,7 +199,6 @@ export const CLIENTS: readonly ClientDef[] = [
     configPath: (ctx) => join(ctx, vscodeUserDir(ctx), "mcp.json"),
     detectPath: (ctx) => vscodeUserDir(ctx),
     restart: "w VS Code uruchom polecenie „MCP: List Servers” i włącz polish-academic",
-    toolLimit: 128,
   },
   {
     id: "windsurf",
@@ -211,7 +207,6 @@ export const CLIENTS: readonly ClientDef[] = [
     configPath: (ctx) => join(ctx, ctx.home, ".codeium", "windsurf", "mcp_config.json"),
     detectPath: (ctx) => join(ctx, ctx.home, ".codeium", "windsurf"),
     restart: "w panelu Cascade kliknij ikonę MCP → Refresh (lub uruchom Windsurf ponownie)",
-    toolLimit: 100,
   },
   {
     id: "cline",

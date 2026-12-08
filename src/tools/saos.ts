@@ -109,7 +109,7 @@ export function registerSaosTools(server: McpServer, env: Env): void {
       "Use `all` for full-text / metadata phrase (SAOS query language: https://www.saos.org.pl/help/index.php/search-query-language).",
       "Filter by dates, case number (exact full signature), court ids/codes, judge name, legal base text, judgment types (DECISION, SENTENCE, …).",
       "Returns JSON with items[].id, href, textContent snippets, court metadata. For full text use saos_get_judgment with id.",
-      "ponytail: serwis SAOS cyklicznie wchodzi w tryb «Przerwa techniczna». Przy zawieszeniu skorzystaj z saos_dump_judgments.",
+      "SAOS bywa wyłączany na przerwy techniczne; orzeczenia zwraca wtedy także saos_dump_judgments.",
     ].join(" "),
     {
       all: z

@@ -16,6 +16,7 @@ import {
   type ParsedDocument,
 } from "./content-fetcher.js";
 import { saveDocument } from "./document-store.js";
+import { fold } from "./tools/shared.js";
 
 export async function unreadableDocumentNote(
   parsedDoc: ParsedDocument,
@@ -62,10 +63,38 @@ export interface CapturedTool {
   handler: ToolHandler;
 }
 
-const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
+export const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
   // null marks sources with no keyword search. Native operations remain available explicitly.
   karta: null,
   krs: null,
+  nbp: null,
+  vat: null,
+  re3data: "re3data_search",
+  gios: "gios_search_stations",
+  eurostat: "eurostat_search_datasets",
+  europeana: "europeana_search",
+  polona: "polona_search",
+  mnk: "mnk_search",
+  mnw: "mnw_search",
+  imslp: "imslp_search",
+  kvk: "kvk_search",
+  sejm: "sejm_search",
+  dzienniki: "dzienniki_search",
+  dspace: "dspace_search",
+  dvuw: "dvuw_search",
+  dbw: "dbw_search_variables",
+  bzp: "bzp_search",
+  nfz: "nfz_search",
+  sudop: "sudop_search",
+  rpl: "rpl_search",
+  gugik: "gugik_geocode",
+  gdos: "gdos_search",
+  nid: "nid_search",
+  clarin: "clarin_search",
+  wikihum: "wikihum_search",
+  ceidg: "ceidg_search",
+  uprp: "uprp_search",
+  rspo: "rspo_search",
   bn: "bn_search_publications",
   katalog_bn: "katalog_bn_search",
   ruj: "ruj_search",
@@ -95,9 +124,10 @@ const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = 
   ludzie: "ludzie_search",
   pauart: "pauart_search",
   isap: "isap_search_acts",
+  eli: "eli_search_acts",
   bs_sejm: "bs_sejm_search",
   saos: "saos_search_judgments",
-  wolnelektury: "wolnelektury_filter_books",
+  wolnelektury: "wolnelektury_search_books",
   ninateka: "ninateka_search",
   gapla: "gapla_search",
   fototeka: "fototeka_search",
@@ -132,8 +162,36 @@ const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = 
   krakow_strategia: "krakow_strategia_search",
 };
 
-const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
+export const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
   niw_opp: null,
+  nbp: "nbp_get_rates",
+  vat: "vat_get_entity",
+  re3data: "re3data_get_repository",
+  gios: "gios_get_air_quality",
+  eurostat: "eurostat_get_data",
+  europeana: "europeana_get_record",
+  polona: "polona_get_item",
+  mnk: "mnk_get_object",
+  mnw: "mnw_get_object",
+  imslp: "imslp_get_work",
+  kvk: null,
+  sejm: "sejm_get_record",
+  dzienniki: "dzienniki_get_act",
+  dspace: "dspace_get_item",
+  dvuw: "dvuw_get_dataset",
+  dbw: "dbw_get_data",
+  bzp: "bzp_get_notice",
+  nfz: "nfz_get_record",
+  sudop: null,
+  rpl: null,
+  gugik: "gugik_get_parcel",
+  gdos: null,
+  nid: null,
+  clarin: null,
+  wikihum: "wikihum_get_entity",
+  ceidg: "ceidg_get_company",
+  uprp: "uprp_get_record",
+  rspo: null,
   bn: "bn_get_article",
   katalog_bn: "katalog_bn_get_record",
   ruj: "ruj_get_item",
@@ -158,6 +216,7 @@ const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
   ludzie: "ludzie_get_scientist",
   pauart: "pauart_get_artwork",
   isap: "isap_get_act",
+  eli: "eli_get_act",
   bs_sejm: "bs_sejm_get_item",
   saos: "saos_get_judgment",
   wolnelektury: "wolnelektury_get_book",
@@ -199,6 +258,25 @@ const SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT: ReadonlySet<SourceId> = new Set<Sou
   "dokumenty_slaska", // static page/catalog fetch without keyword query
   "plock_genea", // 12.7MB GENEA.xlsx download on first cold call — query explicitly via sources=['plock_genea']
   "imgw", // synop/hydro zwraca wszystkie stacje pogodowe — zaśmieca fan-out kategorii dane; wołaj sources=['imgw']
+  "gios", // pasuje do nazw miejscowości, więc zaśmiecałby fan-out kategorii dane
+  "eurostat", // 2 MB katalogu, wyszukiwanie po angielsku
+  "re3data", // rejestr repozytoriów, a nie treści
+  "imslp", // tylko nuty i nagrania, tytuły po angielsku
+  "kvk", // kilka obcych katalogów w jednym zapytaniu
+  "dzienniki", // wymaga wskazania województwa
+  "dbw", // kilka zapytań o katalog zmiennych przy limicie 100 na 15 minut
+  "bzp", // limit 30 zapytań na minutę, a dopasowanie jest dosłowne
+  "nfz", // nazwy świadczeń, nie ogólne frazy
+  "sudop", // tylko NIP lub gmina, odpowiedź po kilku sekundach
+  "rpl", // tylko nazwy leków
+  "gugik", // geokoder, nie wyszukiwarka
+  "gdos", // nazwy form ochrony przyrody
+  "nid", // pierwsze zapytanie pobiera do 34 MB
+  "clarin", // zdania z korpusów, a nie rekordy o temacie
+  "wikihum", // nazwy własne
+  "ceidg", // limit 50 zapytań na 3 minuty
+  "uprp", // tylko tytuły i numery zgłoszeń
+  "rspo", // wyszukuje po miejscowości, nie po temacie
 ]);
 
 const QUERY_PARAM_CANDIDATES = [
@@ -346,10 +424,66 @@ function buildSearchArgs(
   // shortcut: pola z błędem zostają surowe, reszta dostaje domyślne wartości Zod (page, lang); pełna walidacja tylko w handlerze narzędzia
   const out: Record<string, unknown> = { ...raw };
   for (const [key, field] of Object.entries(tool.schema)) {
-    const res = (field as z.ZodTypeAny).safeParse(raw[key]);
+    let res = (field as z.ZodTypeAny).safeParse(raw[key]);
+    if (!res.success && typeof raw[key] === "number") {
+      // Liczba poza zakresem (np. limit 100 przy maksimum 50) dostaje najbliższą dozwoloną wartość.
+      const issue = res.error.issues[0] as { code: string; maximum?: unknown; minimum?: unknown };
+      const bound = issue.code === "too_big" ? issue.maximum : issue.code === "too_small" ? issue.minimum : undefined;
+      if (typeof bound === "number" || typeof bound === "bigint") res = (field as z.ZodTypeAny).safeParse(Number(bound));
+    }
     if (res.success) out[key] = res.data;
   }
   return out;
+}
+
+/**
+ * Router woła handler z pominięciem walidacji SDK. Filtr tekstowy w złym formacie (np. data)
+ * dostaje własny komunikat zamiast trafić do źródła.
+ */
+async function callAdapter(
+  tool: CapturedTool,
+  query: string | undefined,
+  limitPerSource: number,
+  filters: Record<string, unknown> | undefined,
+) {
+  const args = buildSearchArgs(tool, query, limitPerSource, filters);
+  const issues = Object.keys(filters ?? {}).flatMap((key) => {
+    if (!(key in tool.schema) || typeof args[key] !== "string") return [];
+    const res = (tool.schema[key] as z.ZodTypeAny).safeParse(args[key]);
+    const format = res.success ? undefined : res.error.issues.find((i) => /^invalid_(format|string)$/.test(i.code));
+    return format ? [`${key}: ${format.message}`] : [];
+  });
+  if (issues.length) {
+    return {
+      content: [{ type: "text" as const, text: `Błędne parametry ${tool.name} w filters: ${issues.join("; ")}` }],
+      isError: true,
+    };
+  }
+  return tool.handler(args);
+}
+
+function acceptsQuery(tool: CapturedTool): boolean {
+  return ["surname", "full_query", ...QUERY_PARAM_CANDIDATES].some((k) => k in tool.schema);
+}
+
+/** Mówi, które filtry i czy query nie trafią do operacji, bo z.object() pomija je po cichu. */
+function ignoredInputNote(
+  tools: CapturedTool[],
+  query: string | undefined,
+  filters: Record<string, unknown> | undefined,
+): string {
+  const unknown = Object.keys(filters ?? {}).filter((k) => !tools.some((t) => k in t.schema));
+  const noQuery = query?.trim() ? tools.filter((t) => !acceptsQuery(t)).map((t) => t.name) : [];
+  if (unknown.length === 0 && noQuery.length === 0) return "";
+  return [
+    unknown.length ? `Pominięte nieznane filtry: ${unknown.join(", ")}.` : "",
+    noQuery.length ? `Bez pola tekstowego, query pominięte: ${noQuery.join(", ")}.` : "",
+    tools.length === 1
+      ? `Parametry ${tools[0].name}: ${Object.keys(tools[0].schema).join(", ")}.`
+      : "Parametry: list_sources z source=<id>.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function coerceFieldValue(schemaField: z.ZodTypeAny | undefined, val: string): unknown {
@@ -481,6 +615,39 @@ export function formatDeepenFooter(candidates: DeepenCandidate[]): string {
   ].join("\n");
 }
 
+/** Ucina wynik wyszukiwania i mówi, jak zdobyć resztę (search nie ma parametru offset). */
+function cutSearchOutput(text: string, max: number, advice: string): string {
+  if (text.length <= max) return text;
+  return `${text.slice(0, max)}\n--- [Przycięto: ${max} z ${text.length} znaków. ${advice}] ---`;
+}
+
+const NARROW_ONE_SOURCE =
+  "Zwiększ max_chars (do 100000), zmniejsz limit_per_source albo przejdź dalej paginacją źródła w filters.";
+
+/** Równy udział w budżecie; to, czego nie zużyją krótkie odpowiedzi, dostają dłuższe. */
+function fairShares(lengths: number[], total: number): number[] {
+  const shares = lengths.map(() => 0);
+  const shortestFirst = lengths.map((length, i) => ({ length, i })).sort((a, b) => a.length - b.length);
+  let left = total;
+  shortestFirst.forEach(({ length, i }, done) => {
+    shares[i] = Math.max(300, Math.min(length, Math.floor(left / (lengths.length - done))));
+    left -= shares[i];
+  });
+  return shares;
+}
+
+// Pojedyncze źródło ma pełne 30 s z cachedFetch; przy wielu najwolniejsze nie wstrzymuje reszty.
+const FANOUT_DEADLINE_MS = 8_000;
+
+/** Wynik pracy albo null po terminie. Praca biegnie dalej, więc jej odpowiedź trafia do cache. */
+function withDeadline<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 function describeToolSchema(schema: Record<string, z.ZodTypeAny>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, field] of Object.entries(schema)) {
@@ -504,8 +671,9 @@ export function registerRouterTools(
   server: McpServer,
   capturedTools: Map<string, CapturedTool>,
   enabledSources: ReadonlySet<SourceId>,
-  hasPbnCredentials: boolean,
+  missingCredentials: ReadonlySet<SourceId>,
   saveDocuments = true,
+  defer?: (task: Promise<unknown>) => void,
 ): void {
   const toolsBySource = new Map<SourceId, CapturedTool[]>();
   for (const tool of capturedTools.values()) {
@@ -520,6 +688,29 @@ export function registerRouterTools(
     return name ? capturedTools.get(name) : toolsBySource.get(sourceId)?.[0];
   }
 
+  const alnum = (s: string) => fold(s).replace(/[^a-z0-9]/g, "");
+  // Model podaje czasem nazwę bazy ("Biblioteka Nauki", "dane.gov.pl") albo operacji zamiast id.
+  function resolveSource(raw: string): SourceId | undefined {
+    const clean = raw.trim().toLowerCase();
+    if (enabledSources.has(clean as SourceId)) return clean as SourceId;
+    const op = capturedTools.get(clean);
+    if (op && enabledSources.has(op.sourceId)) return op.sourceId;
+    const key = alnum(clean);
+    if (key.length < 5) return undefined;
+    const hits = SOURCES.filter((s) => enabledSources.has(s.id) && alnum(s.name).startsWith(key));
+    return hits.length === 1 ? hits[0].id : undefined;
+  }
+
+  function categorySources(category: SourceGroup): SourceId[] {
+    return SOURCES.filter(
+      (s) =>
+        enabledSources.has(s.id) &&
+        s.group === category &&
+        !SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT.has(s.id) &&
+        !missingCredentials.has(s.id),
+    ).map((s) => s.id);
+  }
+
   // ---------------------------------------------------------------------------
   // 1. list_sources
   // ---------------------------------------------------------------------------
@@ -527,8 +718,8 @@ export function registerRouterTools(
     "list_sources",
     [
       "Wyświetla katalog dostępnych polskich baz naukowych, prawnych, statystycznych, normalizacyjnych i kulturalnych (operacja tylko do odczytu — read-only).",
-      "Pozwala sprawdzić identyfikatory źródeł, podział na kategorie tematyczne (nauka, dane, prawo, normy, kultura) oraz szczegółowe operacje i schematy parametrów każdej bazy przed wywołaniem wyszukiwania (search) lub pobrania rekordu (get_record).",
-      "Dokumentacja API konektora i docelowych interfejsów API (Target API Docs): https://pamcp.pl/connectors oraz https://pamcp.pl/openapi.json.",
+      "Bez argumentów zwraca krótki spis (id, kategoria, nazwa); category dodaje nazwy operacji, a source pełne schematy parametrów jednej bazy.",
+      "Dokumentacja API źródeł: https://pamcp.pl/connectors.",
     ].join(" "),
     {
       category: z
@@ -547,7 +738,7 @@ export function registerRouterTools(
         .boolean()
         .default(false)
         .describe(
-          "Czy dołączyć pełną listę operacji natywnych wraz z opisami ich parametrów dla każdego źródła.",
+          "Razem z category: nazwy parametrów każdej operacji. Opisy parametrów jednej bazy: source.",
         ),
     },
     {
@@ -555,10 +746,11 @@ export function registerRouterTools(
       ...ROUTER_READ_ONLY_ANNOTATIONS,
     },
     async ({ category, source, include_operations }) => {
+      const sourceId = source ? (resolveSource(source) ?? source.trim()) : undefined;
       const selectedSources = SOURCES.filter((s) => {
         if (!enabledSources.has(s.id)) return false;
         if (category && s.group !== category) return false;
-        if (source && s.id !== source.trim()) return false;
+        if (sourceId && s.id !== sourceId) return false;
         return true;
       });
 
@@ -567,14 +759,34 @@ export function registerRouterTools(
           content: [
             {
               type: "text",
-              text: `Brak źródeł spełniających podane kryteria (category=${category ?? "wszystkie"}, source=${source ?? "wszystkie"}). Dostępne kategorie: ${CATEGORY_KEYS.join(", ")}.`,
+              text: `Brak źródeł spełniających podane kryteria (category=${category ?? "wszystkie"}, source=${source ?? "wszystkie"}). Dostępne kategorie: ${CATEGORY_KEYS.join(", ")}. Identyfikatory źródeł: list_sources bez argumentów.`,
             },
           ],
           isError: true,
         };
       }
 
-      const showDetailedOps = include_operations || Boolean(source);
+      if (!category && !source) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                totalSources: selectedSources.length,
+                categories: SOURCE_GROUPS,
+                next: "Operacje i parametry bazy: list_sources z source=<id>. Operacje w kategorii: category=<nazwa>.",
+                sources: selectedSources.map((s) => ({
+                  id: s.id,
+                  group: s.group,
+                  name: s.name,
+                  ...("requiresAuth" in s && s.requiresAuth ? { requiresAuth: true } : {}),
+                })),
+              }),
+            },
+          ],
+        };
+      }
+
       const catalogue = selectedSources.map((s) => {
         const srcId = s.id as SourceId;
         const sourceTools = toolsBySource.get(srcId) ?? [];
@@ -584,18 +796,20 @@ export function registerRouterTools(
           id: s.id,
           group: s.group,
           name: s.name,
-          description: SOURCE_GROUPS[s.group],
           requiresAuth: "requiresAuth" in s ? Boolean(s.requiresAuth) : false,
           primarySearchOperation: primarySearch ?? null,
           primaryGetOperation: primaryGet ?? null,
           operationsCount: sourceTools.length,
         };
-        if (showDetailedOps) {
+        // Pełne opisy tylko dla jednej bazy; dla kategorii same sygnatury, bo opisy całej kategorii to 20–45 KB.
+        if (source) {
           baseInfo.operations = sourceTools.map((t) => ({
             operation: t.name,
             description: t.description,
             parameters: describeToolSchema(t.schema),
           }));
+        } else if (include_operations) {
+          baseInfo.operations = sourceTools.map((t) => `${t.name}(${Object.keys(t.schema).join(", ")})`);
         } else {
           baseInfo.operations = sourceTools.map((t) => t.name);
         }
@@ -606,15 +820,7 @@ export function registerRouterTools(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
-              {
-                totalSources: catalogue.length,
-                categories: SOURCE_GROUPS,
-                sources: catalogue,
-              },
-              null,
-              2,
-            ),
+            text: JSON.stringify({ totalSources: catalogue.length, sources: catalogue }),
           },
         ],
       };
@@ -627,10 +833,11 @@ export function registerRouterTools(
   server.tool(
     "search",
     [
-      "Uniwersalne narzędzie do wyszukiwania informacji w polskich bazach akademickich, katalogach bibliotecznych, rejestrach publicznych, bazach aktów prawnych, orzeczeń, norm oraz archiwach kultury (operacja tylko do odczytu — read-only).",
-      "Obsługuje trzy tryby pracy: (1) równoległe przeszukiwanie całej kategorii tematycznej (parametr category), (2) równoległe przeszukiwanie wskazanych baz (parametr sources) oraz (3) wywołanie konkretnej operacji natywnej (parametr operation) z własnymi parametrami w obiekcie filters.",
-      "Automatycznie oczyszcza odpowiedzi HTML i XML z szumu znaczników oraz ogranicza rozmiar zwracanych danych.",
-      "Schemat operacji konkretnej bazy zwraca list_sources z include_operations=true. Dokumentacja źródeł: https://pamcp.pl/connectors.",
+      "Wyszukuje w polskich bazach akademickich, katalogach bibliotek, rejestrach publicznych, aktach prawnych, orzeczeniach, normach i archiwach kultury (tylko odczyt).",
+      "Trzy sposoby: category (cała kategoria), sources (wskazane bazy) albo operation z parametrami w filters; bez nich przeszukuje bazy ogólne (BN, repozytoria, dane.gov.pl, ISAP, SAOS).",
+      'Przykład: {"query":"smog","sources":["isap","saos"]}.',
+      "Obejmuje tylko te bazy: nie jest wyszukiwarką internetową ani encyklopedią i nie służy do objaśniania ogólnych pojęć.",
+      "Parametry operacji: list_sources z source=<id>. Dokumentacja: https://pamcp.pl/connectors.",
     ].join(" "),
     {
       query: z
@@ -681,8 +888,8 @@ export function registerRouterTools(
         .int()
         .min(1000)
         .max(100000)
-        .default(100000)
-        .describe("Maksymalna łączna liczba znaków w zwracanej odpowiedzi (1000–100000; domyślnie 100000 — pełna jakość wyszukiwania)."),
+        .default(20000)
+        .describe("Maksymalna łączna liczba znaków w zwracanej odpowiedzi (1000–100000; domyślnie 20000). Budżet dzieli się między źródła."),
     },
     {
       title: "Wyszukiwanie w polskich bazach — Polish Academic",
@@ -707,14 +914,13 @@ export function registerRouterTools(
             content: [
               {
                 type: "text",
-                text: `Nieznana lub wyłączona operacja "${operation}". Wywołaj narzędzie list_sources z parametrem include_operations=true, aby sprawdzić dostępne nazwy operacji.`,
+                text: `Nieznana lub wyłączona operacja "${operation}". Nazwy operacji: list_sources z category=<nazwa> albo source=<id>.`,
               },
             ],
             isError: true,
           };
         }
-        const args = buildSearchArgs(target, query, limit_per_source, filters);
-        const res = await target.handler(args);
+        const res = await callAdapter(target, query, limit_per_source, filters);
         const rawText = res.content
           .filter((c): c is { type: "text"; text: string } => c.type === "text")
           .map((c) => c.text)
@@ -722,26 +928,35 @@ export function registerRouterTools(
         const imageBlocks = res.content.filter(
           (c): c is { type: "image"; data: string; mimeType: string } => c.type === "image",
         );
-        const formatted = formatAndSliceOutput(rawText, {
-          format: format === "concise" ? "detailed" : format,
-          maxChars: max_chars,
-          maxItems: limit_per_source,
-        });
+        const formatted = cutSearchOutput(
+          formatAndSliceOutput(rawText, {
+            format: format === "concise" ? "detailed" : format,
+            maxChars: Number.MAX_SAFE_INTEGER,
+            maxItems: limit_per_source,
+          }),
+          max_chars,
+          NARROW_ONE_SOURCE,
+        );
         const footer = res.isError ? "" : formatDeepenFooter(extractDeepenCandidates(target.sourceId, rawText));
+        const note = ignoredInputNote([target], query, filters);
+        const text = [note, formatted, footer].filter(Boolean).join("\n\n");
         return {
-          content: [{ type: "text" as const, text: footer ? `${formatted}\n\n${footer}` : formatted }, ...imageBlocks],
+          content: [{ type: "text" as const, text }, ...imageBlocks],
           ...(res.isError ? { isError: true } : {}),
         };
       }
 
       // Case 2: Determine target sources from `sources` array or `category`
       let targetSourceIds: SourceId[] = [];
+      const invalid: string[] = [];
       if (sources && sources.length > 0) {
-        const invalid: string[] = [];
         for (const rawId of sources) {
-          const clean = rawId.trim() as SourceId;
-          if (enabledSources.has(clean)) {
-            targetSourceIds.push(clean);
+          const group = rawId.trim().toLowerCase() as SourceGroup;
+          const resolved = resolveSource(rawId);
+          if (resolved) {
+            targetSourceIds.push(resolved);
+          } else if ((CATEGORY_KEYS as readonly string[]).includes(group)) {
+            targetSourceIds.push(...categorySources(group));
           } else {
             invalid.push(rawId);
           }
@@ -751,20 +966,14 @@ export function registerRouterTools(
             content: [
               {
                 type: "text",
-                text: `Żadne ze wskazanych źródeł (${invalid.join(", ")}) nie jest aktywne. Sprawdź dostępne bazy za pomocą narzędzia list_sources.`,
+                text: `Żadne ze wskazanych źródeł (${invalid.join(", ")}) nie jest aktywne. Identyfikatory (np. "ruj", "bn", "isap"): list_sources bez argumentów.`,
               },
             ],
             isError: true,
           };
         }
       } else if (category) {
-        targetSourceIds = SOURCES.filter(
-          (s) =>
-            enabledSources.has(s.id) &&
-            s.group === category &&
-            !SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT.has(s.id) &&
-            !(("requiresAuth" in s && s.requiresAuth) && !hasPbnCredentials),
-        ).map((s) => s.id);
+        targetSourceIds = categorySources(category);
       } else {
         // Default fast cross-category core selection if neither category nor sources given
         const coreDefaults: SourceId[] = ["bn", "ruj", "rodbuk", "repod", "dane", "isap", "saos"];
@@ -776,89 +985,119 @@ export function registerRouterTools(
       }
 
       const targetTools: CapturedTool[] = [];
+      const withoutSearch: SourceId[] = [];
       for (const sourceId of new Set(targetSourceIds)) {
         const toolName = PRIMARY_SEARCH_TOOL_BY_SOURCE[sourceId];
-        if (toolName === null) continue;
+        if (toolName === null) {
+          withoutSearch.push(sourceId);
+          continue;
+        }
         const tool = toolName ? capturedTools.get(toolName) : (toolsBySource.get(sourceId) ?? [])[0];
         if (tool) targetTools.push(tool);
       }
+
+      const skipped = [
+        invalid.length ? `Pominięte nieznane lub wyłączone źródła: ${invalid.join(", ")} (identyfikatory: list_sources).` : "",
+        // Przy fan-oucie po kategorii brak wyszukiwania to norma; zgłaszaj tylko źródła podane z nazwy.
+        sources?.length && withoutSearch.length
+          ? `Bez wyszukiwania: ${withoutSearch.join(", ")}. Użyj get_record z source i id albo operation: ${withoutSearch
+              .flatMap((id) => toolsBySource.get(id) ?? [])
+              .map((t) => `${t.name}(${Object.keys(t.schema).join(", ")})`)
+              .join("; ")}.`
+          : "",
+        targetTools.length ? ignoredInputNote(targetTools, query, filters) : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
 
       if (targetTools.length === 0) {
         return {
           content: [
             {
               type: "text",
-              text: "Brak skonfigurowanych narzędzi wyszukiwania dla wybranych źródeł.",
+              text: skipped || "Brak skonfigurowanych narzędzi wyszukiwania dla wybranych źródeł.",
             },
           ],
           isError: true,
         };
       }
 
-      // Nie ścinaj agresywnie per źródło: minimum 12k, a przy małej liczbie źródeł dziel budżet po równo.
-      const perSourceCharBudget = Math.max(
-        12_000,
-        Math.floor(max_chars / Math.max(1, targetTools.length)),
-      );
-
+      const run = async (tool: CapturedTool) => {
+        const result = await callAdapter(tool, query, limit_per_source, filters);
+        const rawText = result.content
+          .filter((c): c is { type: "text"; text: string } => c.type === "text")
+          .map((c) => c.text)
+          .join("\n");
+        const compacted = formatAndSliceOutput(rawText, {
+          format,
+          maxChars: Number.MAX_SAFE_INTEGER,
+          maxItems: limit_per_source,
+        });
+        return {
+          source: tool.sourceId,
+          operation: tool.name,
+          isError: Boolean(result.isError),
+          output: compacted,
+          candidates: result.isError ? [] : extractDeepenCandidates(tool.sourceId, rawText),
+        };
+      };
       const settled = await Promise.allSettled(
         targetTools.map(async (tool) => {
-          const args = buildSearchArgs(tool, query, limit_per_source, filters);
-          const result = await tool.handler(args);
-          const rawText = result.content
-            .filter((c): c is { type: "text"; text: string } => c.type === "text")
-            .map((c) => c.text)
-            .join("\n");
-          const compacted = formatAndSliceOutput(rawText, {
-            format,
-            maxChars: perSourceCharBudget,
-            maxItems: limit_per_source,
-          });
-          return {
-            source: tool.sourceId,
-            operation: tool.name,
-            isError: Boolean(result.isError),
-            output: compacted,
-            candidates: result.isError ? [] : extractDeepenCandidates(tool.sourceId, rawText),
-          };
+          const work = run(tool);
+          if (targetTools.length === 1) return work;
+          const result = await withDeadline(work, FANOUT_DEADLINE_MS);
+          // Bez tego Worker przerywa spóźnione zapytanie po wysłaniu odpowiedzi i ponowienie pyta od nowa.
+          if (result === null) defer?.(work);
+          return result;
         }),
       );
 
-      const sections: string[] = [];
-      let anySuccess = false;
-      for (let i = 0; i < settled.length; i++) {
-        const item = settled[i];
-        const tool = targetTools[i];
-        if (item.status === "fulfilled") {
-          if (!item.value.isError) anySuccess = true;
-          sections.push(
-            `=== [${item.value.source}] (${item.value.operation})${item.value.isError ? " [BŁĄD]" : ""} ===\n${item.value.output}`,
-          );
-        } else {
-          const reason =
-            item.reason instanceof Error ? item.reason.message : String(item.reason);
-          sections.push(`=== [${tool.sourceId}] (${tool.name}) [BŁĄD] ===\n${reason}`);
-        }
-      }
-
+      // Kandydaci na przemian ze źródeł, żeby pierwsze bazy nie zajęły całej listy.
       const allCandidates: DeepenCandidate[] = [];
-      const candSeen = new Set<string>();
-      for (const item of settled) {
-        if (item.status !== "fulfilled") continue;
-        for (const c of item.value.candidates) {
-          const key = `${c.source}:${c.id}`;
-          if (candSeen.has(key) || allCandidates.length >= 24) continue;
-          candSeen.add(key);
-          allCandidates.push(c);
+      for (let round = 0; round < 8 && allCandidates.length < 24; round++) {
+        for (const item of settled) {
+          const candidate = item.status === "fulfilled" ? item.value?.candidates[round] : undefined;
+          if (candidate && allCandidates.length < 24) allCandidates.push(candidate);
         }
       }
       const footer = formatDeepenFooter(allCandidates);
-      const combined = formatAndSliceOutput(
-        [footer, ...sections].filter(Boolean).join("\n\n"),
-        {
-          format: "raw",
-          maxChars: max_chars,
-        },
+
+      let anySuccess = false;
+      const late: SourceId[] = [];
+      const parts = settled.flatMap((item, i) => {
+        const tool = targetTools[i];
+        if (item.status === "fulfilled" && !item.value) {
+          late.push(tool.sourceId);
+          return [];
+        }
+        const value = item.status === "fulfilled" ? item.value : null;
+        const ok = value !== null && !value.isError;
+        anySuccess ||= ok;
+        const reason = item.status === "rejected" ? item.reason : undefined;
+        return {
+          source: tool.sourceId,
+          header: `=== [${tool.sourceId}] (${tool.name})${ok ? "" : " [BŁĄD]"} ===`,
+          body: value ? value.output : reason instanceof Error ? reason.message : String(reason),
+        };
+      });
+      // Ponowienie po jednym źródle, bo dwa naraz znów dostałyby krótki termin.
+      const lateNote = late.length
+        ? `Bez odpowiedzi w ${FANOUT_DEADLINE_MS / 1000} s: ${late.join(", ")}. Ponów po jednym źródle na wywołanie (wtedy limit to 30 s), np. search ${JSON.stringify({ query, sources: [late[0]], filters })}.`
+        : "";
+      const notes = [skipped, lateNote].filter(Boolean).join("\n");
+      // 160 znaków na źródło to nagłówek i wskazówka o przycięciu.
+      const shares = fairShares(
+        parts.map((p) => p.body.length),
+        max_chars - footer.length - notes.length - parts.length * 160,
+      );
+      const sections = parts.map((p, i) => {
+        const advice = parts.length === 1 ? NARROW_ONE_SOURCE : `Pełniej: sources=["${p.source}"].`;
+        return `${p.header}\n${cutSearchOutput(p.body, shares[i], advice)}`;
+      });
+      const combined = cutSearchOutput(
+        [notes, footer, ...sections].filter(Boolean).join("\n\n"),
+        max_chars,
+        "Zawęź: sources=[…] albo większe max_chars.",
       );
 
       return {
@@ -877,7 +1116,7 @@ export function registerRouterTools(
       "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo z adresu dokumentu w obsługiwanej bazie. Operacja tylko do odczytu.",
       'Przyjmuje identyfikator złożony w formacie "źródło:id" (np. "ruj:207985", "isap:DU/2023/123", "saos:12345", "wolnelektury:lalka", "ppm:1234"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https).',
       "Automatycznie wykrywa powiązane pliki (PDF, CSV/XLSX, manifesty IIIF), odczytuje warstwę tekstową PDF i dane z arkuszy XLSX, wspiera wyszukiwanie w dokumencie (grep) i stronicowanie (offset i max_chars). Dla skanu wymagającego OCR podaje ścieżkę do pobranego pliku lub jego adres URL.",
-      "Schemat operacji konkretnej bazy zwraca list_sources z include_operations=true. Dokumentacja źródeł: https://pamcp.pl/connectors.",
+      "Parametry operacji: list_sources z source=<id>. Dokumentacja: https://pamcp.pl/connectors.",
     ].join(" "),
     {
       id: z
@@ -937,8 +1176,8 @@ export function registerRouterTools(
         .int()
         .min(1000)
         .max(100000)
-        .default(80000)
-        .describe("Maksymalna liczba znaków zwracana w jednym wywołaniu (1000–100000; domyślnie 80000)."),
+        .default(30000)
+        .describe("Maksymalna liczba znaków zwracana w jednym wywołaniu (1000–100000; domyślnie 30000). Dalsza część: offset."),
       format: z
         .enum(["concise", "detailed", "raw"])
         .default("detailed")
@@ -1018,8 +1257,13 @@ export function registerRouterTools(
         }
       }
 
-      let resolvedSource = source?.trim();
+      let resolvedSource = source ? (resolveSource(source) ?? source.trim()) : undefined;
       let resolvedId = id?.trim();
+
+      // Identyfikator skopiowany z wyników ("saos:123") razem z source="saos".
+      if (resolvedSource && resolvedId?.toLowerCase().startsWith(`${resolvedSource.toLowerCase()}:`)) {
+        resolvedId = resolvedId.slice(resolvedSource.length + 1).trim();
+      }
 
       if (!resolvedSource && resolvedId && resolvedId.includes(":")) {
         const colonIdx = resolvedId.indexOf(":");
@@ -1039,7 +1283,7 @@ export function registerRouterTools(
             content: [
               {
                 type: "text",
-                text: `Nieznana lub wyłączona operacja "${operation}". Użyj narzędzia list_sources z parametrem include_operations=true, aby sprawdzić poprawne nazwy operacji.`,
+                text: `Nieznana lub wyłączona operacja "${operation}". Nazwy operacji: list_sources z category=<nazwa> albo source=<id>.`,
               },
             ],
             isError: true,

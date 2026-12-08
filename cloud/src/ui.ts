@@ -232,7 +232,7 @@ export function docsPageHtml(origin: string): string {
       <p>Pełna, interaktywna dokumentacja serwera MCP Polish Academic jest dostępna w aplikacji webowej pod adresem <a href="${escapeHtml(origin)}/docs">${escapeHtml(origin)}/docs</a> (także <a href="${escapeHtml(origin)}/connectors/docs">${escapeHtml(origin)}/connectors/docs</a> z poziomu strony konektorów <a href="${escapeHtml(origin)}/connectors">${escapeHtml(origin)}/connectors</a>).</p>
       <h2>Zakres dokumentacji</h2>
       <ul>
-        <li>Architektura: zdalny konektor chmurowy <code>${escapeHtml(origin)}/mcp</code> (OAuth 2.1, tryb Meta-Router: 3 narzędzia) oraz lokalny serwer stdio <code>npx -y polish-academic-mcp</code> (tryb granularny).</li>
+        <li>Architektura: zdalny konektor chmurowy <code>${escapeHtml(origin)}/mcp</code> (OAuth 2.1, tryb Meta-Router: 3 narzędzia) oraz lokalny serwer stdio <code>npx -y polish-academic-mcp</code> (domyślnie te same 3 narzędzia).</li>
         <li>Instrukcje podłączenia Claude, ChatGPT (Connectors, Deep Research, Custom GPT Actions) i Perplexity oraz własne klienty HTTP/SSE.</li>
         <li>Instalacja lokalna CLI (<code>setup</code>, <code>uninstall</code>, <code>doctor</code>) i konfiguracja aplikacji AI ze snippetami dla Windows oraz macOS/Linux.</li>
         <li>Specyfikacja narzędzi <code>list_sources</code>, <code>search</code>, <code>get_record</code>, ekstrakcja pełnego tekstu (PDF, OCR/HTR, XLSX, CSV/TSV, XML/OAI-PMH, HTML) i szablon zasobu <code>polish-academic://record/{source}/{id}</code>.</li>

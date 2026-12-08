@@ -5,7 +5,7 @@ export function PrivacyPage() {
         Polityka prywatności (Privacy Policy)
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Stan na listopad 2026 · RODO / GDPR · Wymogi katalogów Claude, ChatGPT i Perplexity
+        Stan na grudzień 2026 · RODO / GDPR
       </p>
 
       <section className="mt-6 space-y-3 text-[15px] leading-relaxed text-muted-foreground">
@@ -69,16 +69,20 @@ export function PrivacyPage() {
           zasobów, diagnozowania jakości odpowiedzi i ochrony przed nadużyciami (art. 6 ust. 1 lit. b
           oraz f RODO). Nie prowadzimy profilowania behawioralnego, reklamowego ani śledzenia
           międzywitrynowego. Dane kont i skróty tokenów są przechowywane w bazie Cloudflare D1
-          (SQLite), a tymczasowy cache publicznych odpowiedzi API (TTL 1–24 h) w Cloudflare KV.
+          (SQLite). Odpowiedzi baz źródłowych trzymamy tymczasowo (od 5 minut do 24 godzin) w pamięci
+          Workera i w Cloudflare Cache API w centrum danych, które obsłużyło zapytanie, a wybrane
+          katalogi pobierane bez parametrów także w Cloudflare KV. Nazwa wpisu w Cache API to skrót
+          SHA-256 klucza i nie zawiera treści zapytania.
         </p>
         <p>
           <strong>Logi aktywności (diagnostyka).</strong> Aby poprawiać jakość wyszukiwania, zapisujemy
-          skrócone zdarzenia wywołań MCP obejmujące status, identyfikator śladu, nazwy narzędzi i metadane techniczne. Logi aktywności MCP zapisują nazwy narzędzi bez parametrów zapytania. Zdarzenia mogą być powiązane z ID użytkownika. Nie
+          skrócone zdarzenia wywołań MCP obejmujące status, identyfikator śladu, nazwy narzędzi i metadane techniczne. Przy udanym wywołaniu log zawiera nazwę narzędzia bez parametrów zapytania. Gdy wywołanie kończy się błędem, pustym albo częściowym wynikiem, zapisujemy też jego argumenty i treść błędu (najwyżej 1000 i 1500 znaków, z usuniętymi adresami e-mail i długimi tokenami), żeby naprawić usterkę bez kontaktu z użytkownikiem. Zdarzenia mogą być powiązane z ID użytkownika. Nie
           zapisujemy adresu IP.
         </p>
         <p>
           W systemie mcpspan zapisujemy statystyki wywołań narzędzi: rodzinę i wersję aplikacji
-          klienckiej, pseudonim sesji, nazwę znanego narzędzia, status, czas oraz rozmiar odpowiedzi.
+          klienckiej, pseudonim sesji, nazwę znanego narzędzia, status, czas, rozmiar odpowiedzi oraz
+          identyfikatory baz, których dotyczyło wywołanie, bez treści zapytania.
           Zdarzenia zapisujemy w Cloudflare D1 i usuwamy po 30 dniach podczas codziennego czyszczenia.
           Statystyki są dostępne dla administratorów.
         </p>

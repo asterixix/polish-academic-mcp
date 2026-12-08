@@ -27,6 +27,7 @@ cloud/.wrangler/
 /logs
 /eval-results
 /scripts/out/
+/scripts/evals/results/
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*

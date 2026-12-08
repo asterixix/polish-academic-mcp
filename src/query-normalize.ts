@@ -28,7 +28,7 @@ export type NormalizedQuery = {
 
 /** Source / product names that poison full-text search when left in the query. */
 const SOURCE_META =
-  /\b(saos|isap|bdl|gus|pbn|polon|ruj|repod|rodbuk|ppm|rcin|agh|amu|uafm|icm|pkn|baztol|blz|nac|pauart|ninateka|gapla|fototeka|filmpolski|filmoteka|wolne\s*lektury|biblioteka\s*nauki|biblioteka\s*sejmowa|bs\s*sejm|dane\.gov(?:\.pl)?|radon|eli\b|mcp|meta[- ]?router)\b/gi;
+  /(?<![\p{L}\p{N}_])(saos|isap|bdl|gus|pbn|polon|ruj|repod|rodbuk|ppm|rcin|agh|amu|uafm|icm|pkn|baztol|blz|nac|pauart|ninateka|gapla|fototeka|filmpolski|filmoteka|wolne\s*lektury|biblioteka\s*nauki|biblioteka\s*sejmowa|bs\s*sejm|dane\.gov(?:\.pl)?|radon|eli|europeana|eurostat|re3data|polona|imslp|kvk|mnk|mnw|mcp|meta[- ]?router)(?![\p{L}\p{N}_])/giu;
 
 /** Conversational fluff and task verbs (PL + EN). */
 const CONVERSATIONAL =
@@ -36,10 +36,10 @@ const CONVERSATIONAL =
 
 /** Generic result-type / meta nouns that rarely help APIs. */
 const META_NOUNS =
-  /\b(orzeczeni\w*|wyrok\w*|ustaw\w*|rozporządzeni\w*|publikacj\w*|artykuł\w*|rekord\w*|wynik\w*|danych|dane|informacj\w*|baza|bazy|bazie|api|search|judgment\w*|ruling\w*|dataset\w*|źródł\w*|źródeł|dokument\w*|plik\w*|pdf)\b/gi;
+  /(?<![\p{L}\p{N}_])(orzeczeni\p{L}*|wyrok\p{L}*|ustaw\p{L}*|rozporządzeni\p{L}*|publikacj\p{L}*|artykuł\p{L}*|rekord\p{L}*|wynik\p{L}*|danych|dane|informacj\p{L}*|baza|bazy|bazie|api|search|judgment\p{L}*|ruling\p{L}*|dataset\p{L}*|źródł\p{L}*|źródeł|dokument\p{L}*|plik\p{L}*|pdf)(?![\p{L}\p{N}_])/giu;
 
 /** Prepositions / fillers around years. */
-const YEAR_FILLERS = /\b(po|od|do|sprzed|przed|na(?:\s+rok)?|w\s+roku|after|since|from|until|before|year|rok(?:u|iem)?|lata(?:ch)?)\b/gi;
+const YEAR_FILLERS = /(?<![\p{L}\p{N}_])(po|od|do|sprzed|przed|na(?:\s+rok)?|w\s+roku|after|since|from|until|before|year|rok(?:u|iem)?|lata(?:ch)?)(?![\p{L}\p{N}_])/giu;
 
 const PLURAL_FIXES: Array<[RegExp, string]> = [
   [/\bkredyty\b/gi, "kredyt"],
@@ -214,6 +214,11 @@ export function dateFiltersForSchema(
 const BDL_GEO_ADMIN =
   /\b(województw\w*|powiat\w*|gmin\w*|miast\w*|miasto|metropoli\w*|region\w*|według|wg|poziomie?|terytorialn\w*|w\s+podziale|na\s+poziomie|dla\s+obszaru|małopolsk\w*|mazowieck\w*|śląsk\w*|slask\w*|wielkopolsk\w*|dolnośląsk\w*|dolnoslask\w*|pomorsk\w*|łódzk\w*|lodzk\w*|lubelsk\w*|podkarpack\w*|świętokrzysk\w*|swietokrzysk\w*|podlask\w*|warmińsk\w*|warminsk\w*|mazursk\w*|kujawsk\w*|zachodniopomorsk\w*|opolsk\w*|lubusk\w*|kraków|krakow|warszawa|wrocław|wroclaw|poznań|poznan|gdańsk|gdansk|łódź|lodz|szczecin|lublin|bydgoszcz|białystok|bialystok|katowice|gdynia)\b/gi;
 
+const LITERAL_SOURCES = new Set([
+  "katalog_bn", "ank", "sejm", "dzienniki",
+  "bzp", "nfz", "sudop", "rpl", "gugik", "gdos", "nid", "clarin", "wikihum", "ceidg", "uprp", "rspo",
+]);
+
 /**
  * Rewrite a free-text query field for a given source tool.
  * Returns the cleaned string (and optional date filters to merge).
@@ -223,8 +228,10 @@ export function normalizeQueryForSource(
   sourceId: string,
   schemaKeys: string[],
 ): { query: string; filters: Record<string, string> } {
-  // Catalogue titles and archival references can contain year-like numbers or slashes.
-  if (sourceId === "katalog_bn" || sourceId === "ank") return { query: query.trim(), filters: {} };
+  // Catalogue titles and archival references can contain year-like numbers or slashes;
+  // the Sejm and the official journals match the title literally, prepositions included.
+  // Registers, addresses and corpora are asked for exact names and words.
+  if (LITERAL_SOURCES.has(sourceId)) return { query: query.trim(), filters: {} };
   const norm = normalizeResearchQuery(query);
   let q = norm.core;
   // SAOS-specific light lemma already in plural fixes

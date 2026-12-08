@@ -19,7 +19,7 @@ import {
 } from "./router.js";
 
 /** Fallback when package.json is unavailable (e.g. Cloudflare Workers bundle). */
-export const PACKAGE_VERSION_FALLBACK = "1.4.1";
+export const PACKAGE_VERSION_FALLBACK = "1.5.0";
 
 // Mirror src/index.ts: read the version from package.json so the handshake
 // value cannot drift from the published package. On Workers the filesystem
@@ -63,7 +63,7 @@ import { registerBaztolTools } from "./tools/baztol.js";
 import { registerNacTools } from "./tools/nac.js";
 import { registerSumTools } from "./tools/sum.js";
 import { registerPpmTools } from "./tools/ppm.js";
-import { registerIsapTools } from "./tools/isap.js";
+import { registerEliTools, registerIsapTools } from "./tools/isap.js";
 import { registerSejmBsTools } from "./tools/sejm-bs.js";
 import { registerSaosTools } from "./tools/saos.js";
 import { registerWolneLekturyTools } from "./tools/wolne-lektury.js";
@@ -101,6 +101,33 @@ import {
 } from "./tools/warszawa-lublin-ap.js";
 import { registerAgadTools, registerPostdiplomaTools } from "./tools/agad-postdiploma.js";
 import { registerKrakowMsipTools, registerKrakowOdTools, registerKrakowStrategiaTools } from "./tools/krakow.js";
+import { registerNbpTools } from "./tools/nbp.js";
+import { registerGiosTools } from "./tools/gios.js";
+import { registerEurostatTools } from "./tools/eurostat.js";
+import { registerVatTools } from "./tools/vat.js";
+import { registerRe3dataTools } from "./tools/re3data.js";
+import { registerEuropeanaTools } from "./tools/europeana.js";
+import { registerCeidgTools } from "./tools/ceidg.js";
+import { registerUprpTools } from "./tools/uprp.js";
+import { registerRspoTools } from "./tools/rspo.js";
+import { registerPolonaTools } from "./tools/polona.js";
+import { registerMnkTools, registerMnwTools } from "./tools/muza.js";
+import { registerImslpTools } from "./tools/imslp.js";
+import { registerKvkTools } from "./tools/kvk.js";
+import { registerSejmTools } from "./tools/sejm.js";
+import { registerDziennikiTools } from "./tools/dzienniki.js";
+import { registerDspaceTools } from "./tools/dspace.js";
+import { registerDvuwTools } from "./tools/dvuw.js";
+import { registerDbwTools } from "./tools/dbw.js";
+import { registerBzpTools } from "./tools/bzp.js";
+import { registerNfzTools } from "./tools/nfz.js";
+import { registerSudopTools } from "./tools/sudop.js";
+import { registerRplTools } from "./tools/rpl.js";
+import { registerGugikTools } from "./tools/gugik.js";
+import { registerGdosTools } from "./tools/gdos.js";
+import { registerNidTools } from "./tools/nid.js";
+import { registerClarinTools } from "./tools/clarin.js";
+import { registerWikihumTools } from "./tools/wikihum.js";
 
 type RegisterFn = (server: McpServer, env: Env) => void;
 
@@ -133,6 +160,7 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   krakow_msip: registerKrakowMsipTools,
   krakow_strategia: registerKrakowStrategiaTools,
   isap: registerIsapTools,
+  eli: registerEliTools,
   saos: registerSaosTools,
   bs_sejm: registerSejmBsTools,
   pkn: registerPknTools,
@@ -172,6 +200,34 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   lublin_ap: registerLublinApTools,
   opole_ap: registerOpoleApTools,
   piotrkow_ap: registerPiotrkowApTools,
+  nbp: registerNbpTools,
+  gios: registerGiosTools,
+  eurostat: registerEurostatTools,
+  vat: registerVatTools,
+  re3data: registerRe3dataTools,
+  europeana: registerEuropeanaTools,
+  ceidg: registerCeidgTools,
+  uprp: registerUprpTools,
+  rspo: registerRspoTools,
+  polona: registerPolonaTools,
+  mnk: registerMnkTools,
+  mnw: registerMnwTools,
+  imslp: registerImslpTools,
+  kvk: registerKvkTools,
+  sejm: registerSejmTools,
+  dzienniki: registerDziennikiTools,
+  dspace: registerDspaceTools,
+  dvuw: registerDvuwTools,
+  dbw: registerDbwTools,
+  bzp: registerBzpTools,
+  nfz: registerNfzTools,
+  sudop: registerSudopTools,
+  rpl: registerRplTools,
+  gugik: registerGugikTools,
+  gdos: registerGdosTools,
+  nid: registerNidTools,
+  clarin: registerClarinTools,
+  wikihum: registerWikihumTools,
 };
 
 export type ServerMode = "router" | "granular";
@@ -195,20 +251,47 @@ export interface ServerOptions {
   saveDocuments?: boolean;
 }
 
-function buildInstructions(ids: readonly SourceId[], mode: ServerMode = "granular"): string {
+const KEY_SOURCES: Partial<Record<SourceId, string>> = {
+  europeana: "EUROPEANA_API_KEY",
+  ceidg: "CEIDG_TOKEN",
+  uprp: "UPRP_API_KEY",
+  rspo: "RSPO_USER i RSPO_PASSWORD",
+};
+
+/** Źródła, które bez klucza w środowisku nie mogą działać. */
+export function missingCredentialSources(env: Env): Set<SourceId> {
+  const missing = new Set<SourceId>();
+  if (!(env.PBN_APP_ID && env.PBN_APP_TOKEN)) missing.add("pbn");
+  if (!env.EUROPEANA_API_KEY) missing.add("europeana");
+  if (!env.CEIDG_TOKEN) missing.add("ceidg");
+  if (!env.UPRP_API_KEY) missing.add("uprp");
+  if (!(env.RSPO_USER && env.RSPO_PASSWORD)) missing.add("rspo");
+  return missing;
+}
+
+function keyNotes(ids: readonly SourceId[], noun: string): string[] {
+  return ids.flatMap((id) => (KEY_SOURCES[id] ? [`${noun} ${id}_* działają tylko po ustawieniu ${KEY_SOURCES[id]}.`] : []));
+}
+
+function buildInstructions(ids: readonly SourceId[], mode: ServerMode): string {
   const groups = groupsOf(ids)
     .map((group) => `${group} (${SOURCE_GROUPS[group]})`)
     .join("; ");
   if (mode === "router") {
     return [
       "Serwer udostępnia 3 skonsolidowane narzędzia (Meta-Router): list_sources, search oraz get_record.",
-      "1. Użyj list_sources, aby poznać dostępne bazy w poszczególnych kategoriach (nauka, dane, prawo, normy, kultura) oraz ich operacje natywne.",
-      "2. Użyj search z parametrem category (np. category='nauka') lub sources (np. sources=['ruj','bn']), aby równolegle przeszukać wiele baz jednocześnie, albo podaj operation, aby wywołać konkretną operację natywną.",
+      "1. Gdy znasz bazę, od razu wywołaj search z sources (np. sources=['isap','saos']) albo category (np. category='nauka'). list_sources tylko wtedy, gdy nie wiesz, która baza ma dane, albo potrzebujesz parametrów operacji (source=<id>).",
+      "2. Konkretną operację natywną wywołasz przez search z operation i parametrami w filters; nieznane filtry są pomijane.",
       "3. Użyj get_record z identyfikatorem 'źródło:id' (np. 'ruj:207985', 'isap:DU/2023/123') lub parametrami source + id, aby pobrać pełne metadane i treść rekordu.",
+      ...(ids.includes("bn") && ids.includes("katalog_bn")
+        ? ["Uwaga na nazwy: bn to Biblioteka Nauki (artykuły), katalog_bn to katalog Biblioteki Narodowej (książki, kartoteki wzorcowe)."]
+        : []),
+      ...(ids.includes("dzienniki") ? ["dzienniki (prawo miejscowe) wymagają filters.wojewodztwo."] : []),
       "Odpowiedzi są automatycznie oczyszczane z szumu HTML/XML; długie dokumenty możesz stronicować parametrami offset i max_chars.",
       ...(ids.includes("pbn")
         ? ["Operacje pbn_* działają tylko po ustawieniu PBN_APP_ID i PBN_APP_TOKEN."]
         : []),
+      ...keyNotes(ids, "Operacje"),
       `Włączone grupy: ${groups}.`,
     ].join("\n");
   }
@@ -221,6 +304,7 @@ function buildInstructions(ids: readonly SourceId[], mode: ServerMode = "granula
     ...(ids.includes("pbn")
       ? ["Narzędzia pbn_* działają tylko po ustawieniu PBN_APP_ID i PBN_APP_TOKEN."]
       : []),
+    ...keyNotes(ids, "Narzędzia"),
     `Włączone grupy: ${groups}.`,
   ].join("\n");
 }
@@ -237,7 +321,7 @@ const READ_ONLY_ANNOTATIONS = {
 } as const;
 
 const SOURCE_NAME_BY_ID = new Map<SourceId, string>(
-  SOURCES.map((s) => [s.id, s.name.split(" — ")[0].replace(/\s*\(wymaga kluczy\)/, "").trim()]),
+  SOURCES.map((s) => [s.id, s.name.split(" — ")[0].replace(/\s*\(wymaga klucz[a-z]*\)/, "").trim()]),
 );
 
 const ACTION_TITLE_LABELS: Record<string, string> = {
@@ -278,6 +362,8 @@ const ACTION_TITLE_LABELS: Record<string, string> = {
   semantic_search: "Wyszukiwanie semantyczne",
   get_scientist: "Pobranie profilu naukowca",
   get_artwork: "Pobranie metadanych dzieła",
+  get_object: "Pobranie karty obiektu",
+  get_work: "Pobranie utworu",
   search_acts: "Wyszukiwanie aktów prawnych",
   get_act: "Pobranie aktu prawnego",
   search_judgments: "Wyszukiwanie orzeczeń sądowych",
@@ -307,6 +393,22 @@ const ACTION_TITLE_LABELS: Record<string, string> = {
   query_layer: "Zapytanie do warstwy ArcGIS",
   list_bank: "Bank Informacji — spis raportów i badań",
   get_dataset_krakow: "Pobranie zbioru danych",
+  search_books: "Wyszukiwanie książek",
+  get_rates: "Kursy walut",
+  get_gold: "Ceny złota",
+  search_stations: "Wyszukiwanie stacji pomiarowych",
+  get_air_quality: "Jakość powietrza na stacji",
+  search_datasets: "Wyszukiwanie zbiorów danych",
+  get_data: "Pobranie danych",
+  get_entity: "Pobranie wpisu",
+  check_account: "Sprawdzenie rachunku bankowego",
+  get_repository: "Pobranie opisu repozytorium",
+  authorities: "Rekordy wzorcowe",
+  get_notice: "Pobranie ogłoszenia",
+  geocode: "Geokodowanie adresu",
+  get_parcel: "Pobranie działki ewidencyjnej",
+  list_corpora: "Lista korpusów",
+  get_company: "Pobranie wpisu o firmie",
 };
 
 /** Build a human-readable Polish title for any MCP tool (required by Claude & ChatGPT directories). */
@@ -340,7 +442,7 @@ const GROUP_BY_SOURCE = new Map<SourceId, SourceGroup>(
 
 export function createServer(env: Env, options: ServerOptions = {}): McpServer {
   const ids = options.sources ?? SOURCES.map((s) => s.id);
-  const mode: ServerMode = options.mode ?? "granular";
+  const mode: ServerMode = options.mode ?? "router";
   const server = new McpServer(
     { name: "Polish Academic", version: readPackageVersion() },
     { instructions: buildInstructions(ids, mode) },
@@ -413,8 +515,15 @@ export function createServer(env: Env, options: ServerOptions = {}): McpServer {
       return tool;
     }) as McpServer["tool"];
 
-    const hasPbnCredentials = Boolean(env.PBN_APP_ID && env.PBN_APP_TOKEN);
-    registerRouterTools(server, capturedTools, enabled, hasPbnCredentials, options.saveDocuments ?? true);
+    // Left out of category fan-out; naming the source still returns the setup instructions.
+    registerRouterTools(
+      server,
+      capturedTools,
+      enabled,
+      missingCredentialSources(env),
+      options.saveDocuments ?? true,
+      env.waitUntil,
+    );
   }
 
   return server;

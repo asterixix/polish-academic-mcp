@@ -66,10 +66,11 @@ function selectSources(argv: readonly string[]): SourceId[] {
 
 function selectMode(argv: readonly string[]): ServerMode {
   const raw = (readOption(argv, "--mode") ?? process.env[MODE_ENV] ?? "").trim().toLowerCase();
-  if (raw === "router" || raw === "meta" || raw === "compact") return "router";
-  if (raw === "granular" || raw === "full" || raw === "all" || raw === "") return "granular";
-  console.error(`Ignoring unknown mode "${raw}"; using "granular" (supported: router, granular)`);
-  return "granular";
+  if (raw === "granular" || raw === "full" || raw === "all") return "granular";
+  if (raw && raw !== "router" && raw !== "meta" && raw !== "compact") {
+    console.error(`Ignoring unknown mode "${raw}"; using "router" (supported: router, granular)`);
+  }
+  return "router";
 }
 
 function installProcessDiagnostics(): void {
@@ -118,6 +119,11 @@ function buildEnv(): Env {
     PBN_APP_TOKEN: process.env.PBN_APP_TOKEN,
     PBN_USER_TOKEN: process.env.PBN_USER_TOKEN,
     CORE_API_KEY: process.env.CORE_API_KEY,
+    EUROPEANA_API_KEY: process.env.EUROPEANA_API_KEY,
+    CEIDG_TOKEN: process.env.CEIDG_TOKEN,
+    UPRP_API_KEY: process.env.UPRP_API_KEY,
+    RSPO_USER: process.env.RSPO_USER,
+    RSPO_PASSWORD: process.env.RSPO_PASSWORD,
   };
 }
 

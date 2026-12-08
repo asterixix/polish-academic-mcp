@@ -42,7 +42,7 @@ type Tool = {
 const client = new Client({ name: "router-tests", version: "1.0.0" }, { capabilities: {} });
 const transport = new StdioClientTransport({
   command: process.execPath,
-  args: ["--import", "tsx", "src/index.ts", "--mode=router"],
+  args: ["--import", "tsx", "src/index.ts"],
   cwd: root,
   stderr: "pipe",
 });
@@ -59,7 +59,7 @@ after(async () => {
   await client.close();
 });
 
-test("tryb --mode=router wystawia dokładnie 3 skonsolidowane narzędzia Meta-Routera", () => {
+test("tryb domyślny (router) wystawia dokładnie 3 skonsolidowane narzędzia Meta-Routera", () => {
   assert.deepEqual(
     tools.map((t) => t.name).sort(),
     ["get_record", "list_sources", "search"],
@@ -92,10 +92,10 @@ test("list_sources zwraca katalog źródeł, kategorii oraz szczegółowe operac
     totalSources: number;
     sources: Array<{ id: string; group: string; operations: unknown[] }>;
   };
-  assert.equal(parsed.totalSources, 4);
+  assert.equal(parsed.totalSources, 10);
   assert.deepEqual(
     parsed.sources.map((s) => s.id),
-    ["isap", "saos", "bs_sejm", "krs"],
+    ["isap", "eli", "saos", "bs_sejm", "krs", "vat", "sejm", "dzienniki", "bzp", "ceidg"],
   );
 
   const detailResult = await client.callTool({
@@ -116,6 +116,138 @@ test("list_sources zwraca katalog źródeł, kategorii oraz szczegółowe operac
     detailParsed.sources[0].operations.map((o) => o.operation),
     ["isap_search_acts", "isap_get_act"],
   );
+});
+
+// Opisy trafiają do kontekstu każdej rozmowy; podniesienie limitu to świadoma decyzja.
+test("tools/list i instrukcje routera mieszczą się w limicie bajtów, w stałej kolejności", () => {
+  assert.deepEqual(tools.map((t) => t.name), ["list_sources", "search", "get_record"]);
+  const listBytes = Buffer.byteLength(JSON.stringify(tools));
+  assert.ok(listBytes <= 8192, `tools/list: ${listBytes} B`);
+  const instructionBytes = Buffer.byteLength(client.getInstructions() ?? "");
+  assert.ok(instructionBytes <= 2560, `instrukcje: ${instructionBytes} B`);
+});
+
+test("błędy mówią, co poprawić: przykład wartości i pominięte źródła", async (t) => {
+  const upstream = t.mock.method(globalThis, "fetch", async () => new Response("{}"));
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const routerClient = new Client({ name: "errors-test", version: "1.0.0" });
+  const router = createServer({ CACHE_KV: createMemoryCacheStore() }, {
+    sources: parseSourceSelection("bzp,nbp").ids,
+  });
+  t.after(async () => {
+    await routerClient.close();
+    await router.close();
+  });
+  await router.connect(serverTransport);
+  await routerClient.connect(clientTransport);
+  const text = async (args: Record<string, unknown>) =>
+    ((await routerClient.callTool({ name: "search", arguments: args })).content as Array<{ text: string }>)[0].text;
+
+  const badDate = await text({ query: "most", sources: ["bzp"], filters: { date_from: "15.01.2026" } });
+  assert.match(badDate, /date_from: data w formacie RRRR-MM-DD, np\. 2026-01-15/);
+
+  const noSearch = await text({ query: "euro", sources: ["nbp", "nbpp"] });
+  assert.match(noSearch, /Pominięte nieznane lub wyłączone źródła: nbpp/);
+  assert.match(noSearch, /Bez wyszukiwania: nbp\. Użyj get_record/);
+  assert.equal(upstream.mock.callCount(), 0);
+});
+
+test("search mieści się w budżecie, dzieli go między źródła i mówi, jak dostać resztę", async (t) => {
+  const long = "Kopernik ".repeat(10_000);
+  t.mock.method(globalThis, "fetch", async () =>
+    new Response(JSON.stringify({ bibs: [{ id: 1, title: long }], items: [{ title: long }], nextPage: null })));
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const routerClient = new Client({ name: "budget-test", version: "1.0.0" });
+  const router = createServer({ CACHE_KV: createMemoryCacheStore() }, {
+    sources: parseSourceSelection("katalog_bn,isap").ids,
+  });
+  t.after(async () => {
+    await routerClient.close();
+    await router.close();
+  });
+  await router.connect(serverTransport);
+  await routerClient.connect(clientTransport);
+  const text = async (name: string, args: Record<string, unknown>) =>
+    ((await routerClient.callTool({ name, arguments: args })).content as Array<{ text: string }>)[0].text;
+
+  const both = await text("search", { query: "Kopernik", sources: ["katalog_bn", "isap"], format: "raw" });
+  assert.ok(both.length <= 20_000, String(both.length));
+  assert.match(both, /=== \[katalog_bn\]/);
+  assert.match(both, /=== \[isap\]/);
+  assert.match(both, /Pełniej: sources=\["isap"\]/);
+  assert.doesNotMatch(both, /offset=/);
+
+  const record = await text("get_record", { id: "katalog_bn:1", format: "raw" });
+  assert.match(record, /offset=30000/);
+
+  const list = await text("list_sources", {});
+  assert.doesNotMatch(list, /isap_search_acts|operations/);
+  assert.match(list, /"id":"isap"/);
+});
+
+test("search nie czeka na spóźnione źródło i podaje wywołanie do ponowienia", async (t) => {
+  t.mock.method(globalThis, "fetch", (url: string) =>
+    String(url).includes("bn.org.pl")
+      ? new Promise<Response>(() => {})
+      : Promise.resolve(Response.json({ items: [{ title: "Kopernik" }] })));
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const routerClient = new Client({ name: "deadline-test", version: "1.0.0" });
+  const deferred: Promise<unknown>[] = [];
+  const router = createServer({ CACHE_KV: createMemoryCacheStore(), waitUntil: (task) => deferred.push(task) }, {
+    sources: parseSourceSelection("katalog_bn,isap").ids,
+  });
+  t.after(async () => {
+    await routerClient.close();
+    await router.close();
+  });
+  await router.connect(serverTransport);
+  await routerClient.connect(clientTransport);
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const pending = routerClient.callTool({
+    name: "search",
+    arguments: { query: "Kopernik", sources: ["katalog_bn", "isap"] },
+  });
+  for (let turn = 0; turn < 5; turn++) await new Promise((done) => setImmediate(done));
+  t.mock.timers.tick(8_000);
+  const result = await pending;
+  const text = (result.content as Array<{ text: string }>)[0].text;
+
+  assert.match(text, /Bez odpowiedzi w 8 s: katalog_bn\./);
+  assert.match(text, /search \{"query":"Kopernik","sources":\["katalog_bn"\]\}/);
+  assert.match(text, /=== \[isap\]/);
+  assert.doesNotMatch(text, /=== \[katalog_bn\]/);
+  assert.ok(!result.isError);
+  assert.equal(deferred.length, 1, "spóźnione zapytanie przekazane do waitUntil");
+});
+
+test("filtr daty w złym formacie nie trafia do źródła", async (t) => {
+  let fetched = 0;
+  t.mock.method(globalThis, "fetch", () => {
+    fetched++;
+    return Promise.resolve(new Response("<OAI-PMH/>"));
+  });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const routerClient = new Client({ name: "date-test", version: "1.0.0" });
+  const router = createServer({ CACHE_KV: createMemoryCacheStore() }, {
+    sources: parseSourceSelection("rcin").ids,
+  });
+  t.after(async () => {
+    await routerClient.close();
+    await router.close();
+  });
+  await router.connect(serverTransport);
+  await routerClient.connect(clientTransport);
+
+  for (const args of [
+    { operation: "rcin_search", filters: { from_date: "marzec 2024" } },
+    { sources: ["rcin"], filters: { from_date: "2024" } },
+  ]) {
+    const result = await routerClient.callTool({ name: "search", arguments: args });
+    assert.equal(result.isError, true);
+    assert.match((result.content as Array<{ text: string }>)[0].text, /from_date: data w formacie RRRR-MM-DD/);
+  }
+  assert.equal(fetched, 0);
 });
 
 test("router przeszukuje katalog BN z kursorem i pobiera rekord pod jego identyfikatorem", async (t) => {
@@ -174,10 +306,53 @@ test("router przeszukuje katalog BN z kursorem i pobiera rekord pod jego identyf
 
   const tooMany = await routerClient.callTool({
     name: "search",
-    arguments: { operation: "katalog_bn_search", query: "Dziady", filters: { limit: 101 } },
+    arguments: { operation: "katalog_bn_search", query: "Dziady", filters: { limit: 101, rok: 1999 } },
   });
-  assert.equal(tooMany.isError, true);
-  assert.equal(requested.length, 3);
+  assert.notEqual(tooMany.isError, true);
+  assert.equal(requested[3].searchParams.get("limit"), "100");
+  assert.match(JSON.stringify(tooMany.content), /Pominięte nieznane filtry: rok\..*Parametry katalog_bn_search: .*year/);
+
+  // Nazwa bazy zamiast id i id z prefiksem razem z source.
+  const byName = await routerClient.callTool({
+    name: "search",
+    arguments: { query: "Dziady", sources: ["Katalog Biblioteki Narodowej"] },
+  });
+  assert.doesNotMatch(JSON.stringify(byName.content), /Pominięte nieznane/);
+  const before = requested.length;
+  const prefixed = await routerClient.callTool({
+    name: "get_record",
+    arguments: { source: "katalog_bn", id: "katalog_bn:1010600" },
+  });
+  assert.notEqual(prefixed.isError, true, JSON.stringify(prefixed.content));
+  // Ten sam rekord co wyżej: trafienie w cache, bez nowego zapytania.
+  assert.equal(requested.length, before);
+});
+
+test("teksty aktu ze źródła eli wskazują eli.gov.pl, a host jest dozwolony", async () => {
+  const { discoverBitstreamsInText } = await import("../src/content-fetcher.js");
+  const { isDocumentHost } = await import("../src/source-url.js");
+  const urls = discoverBitstreamsInText('{"ELI":"DU/2015/478"}', "eli").map((f) => f.url);
+  assert.ok(urls.length > 0 && urls.every((u) => u.startsWith("https://eli.gov.pl/api/acts/DU/2015/478/")));
+  assert.ok(isDocumentHost("eli.gov.pl"));
+});
+
+test("adres i cytat ISAP wskazują ten sam akt; HTML z wiodącym komentarzem jest rozpoznany", async () => {
+  const { normalizeEli } = await import("../src/tools/isap.js");
+  assert.equal(normalizeEli("WDU20170001777"), "DU/2017/1777");
+  assert.equal(normalizeEli("Dz.U. 2017 poz. 1777"), "DU/2017/1777");
+  assert.equal(normalizeEli("M.P. z 2019 r. poz. 500"), "MP/2019/500");
+  assert.equal(normalizeEli("DU/2026/370"), "DU/2026/370");
+  const { looksLikeHtml } = await import("../src/extract.js");
+  assert.equal(looksLikeHtml("<!-- base-list -->\n<div>x</div>"), true);
+});
+
+test("strona zapory z kodem 200 jest błędem i nie trafia do cache", async (t) => {
+  const { cachedFetch } = await import("../src/cache.js");
+  t.mock.method(globalThis, "fetch", async () =>
+    new Response("<html><head><title>Request Rejected</title></head><body>id 123</body></html>"));
+  const kv = createMemoryCacheStore();
+  await assert.rejects(cachedFetch(kv, "k", "https://api.sejm.gov.pl/x"), { status: 503 });
+  assert.equal(await kv.get("k"), null);
 });
 
 test("router wyszukuje zbiory online ANK po numerze i odczytuje wszystkie pozycje zespołu", async (t) => {

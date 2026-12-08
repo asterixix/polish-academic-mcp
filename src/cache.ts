@@ -146,6 +146,19 @@ function buildNetworkError(url: string, networkErr: Error): CacheError {
   return customErr;
 }
 
+// 404 pamiętane 5 minut w pamięci, żeby powtórki nie wracały do źródła; 5xx i błędy sieci nigdy.
+// Osobno od kv, bo część adapterów czyta ten sam klucz bezpośrednio.
+const NOT_FOUND_TTL_MS = 300_000;
+const NOT_FOUND_MAX_ENTRIES = 200;
+const notFound = new WeakMap<CacheStore, Map<string, { until: number; error: CacheError }>>();
+
+function rememberNotFound(kv: CacheStore, cacheKey: string, error: CacheError): void {
+  const misses = notFound.get(kv) ?? new Map<string, { until: number; error: CacheError }>();
+  notFound.set(kv, misses);
+  if (misses.size >= NOT_FOUND_MAX_ENTRIES) misses.delete(misses.keys().next().value as string);
+  misses.set(cacheKey, { until: Date.now() + NOT_FOUND_TTL_MS, error });
+}
+
 export async function cachedFetch(
   kv: CacheStore,
   cacheKey: string,
@@ -160,6 +173,8 @@ export async function cachedFetch(
     debugLog(`cache ${redactUrl(url)}`);
     return cached;
   }
+  const miss = notFound.get(kv)?.get(cacheKey);
+  if (miss && miss.until > Date.now()) throw miss.error;
   const method = (options.method ?? "GET").toUpperCase();
   const startedAt = Date.now();
 
@@ -219,11 +234,26 @@ export async function cachedFetch(
     customErr.url = url;
     customErr.headers = headers;
     customErr.responseBody = responseBody;
+    if (response.status === 404) rememberNotFound(kv, cacheKey, customErr);
 
     throw customErr;
   }
 
   const text = await response.text();
+
+  // Zapory (F5 ASM, WEDOS) odpowiadają 200 ze stroną blokady: to błąd, nie treść, i nie trafia do cache.
+  const head = text.slice(0, 4096);
+  if (/<title>\s*Request Rejected|WEDOS\.protection|Security verification required/i.test(head)) {
+    const blocked = new Error(
+      `Źródło zablokowało zapytanie zaporą (${new URL(url).hostname}); spróbuj później albo innym źródłem.`,
+    ) as CacheError;
+    // 503, nie 403: blokada bywa chwilowa i nie dotyczy kluczy API.
+    blocked.status = 503;
+    blocked.statusText = "Request Rejected";
+    blocked.url = url;
+    blocked.headers = {};
+    throw blocked;
+  }
 
   // Non-blocking write — don't let a KV failure abort the response.
   kv.put(cacheKey, text, { expirationTtl: ttlSeconds }).catch(() => {});

@@ -65,17 +65,26 @@ test("każde żądanie używa AbortSignal z 30-sekundowym timeoutem", async () =
   assert.equal(FETCH_TIMEOUT_MS, 30_000);
 });
 
-test("HTTP 4xx nie wywołuje ponownej próby", async () => {
+test("HTTP 4xx nie wywołuje ponownej próby, a 404 jest pamiętane", async () => {
   installFetchStub(stubSequence([makeErrorResponse(404, "Not Found")]));
   const kv = createMemoryCacheStore();
-  await assert.rejects(
-    () => cachedFetch(kv, "k2", "https://example.test/missing"),
-    (err: unknown) => {
-      const e = err as { status?: number };
-      return e.status === 404;
-    },
-  );
-  assert.equal(recordedCalls.length, 1, "no retry on 4xx");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await assert.rejects(
+      () => cachedFetch(kv, "k2", "https://example.test/missing"),
+      (err: unknown) => {
+        const e = err as { status?: number };
+        return e.status === 404;
+      },
+    );
+  }
+  assert.equal(recordedCalls.length, 1, "no retry on 4xx, second call served from memory");
+});
+
+test("błąd 5xx nie jest pamiętany", async () => {
+  installFetchStub(stubSequence([makeErrorResponse(503, "Unavailable"), makeOkResponse("wrocilo")]));
+  const kv = createMemoryCacheStore();
+  await assert.rejects(() => cachedFetch(kv, "k6", "https://example.test/busy"));
+  assert.equal(await cachedFetch(kv, "k6", "https://example.test/busy"), "wrocilo");
 });
 
 test("błąd przejściowy sieci kończy się pojedynczą ponowną próbą i zwraca wynik", async () => {

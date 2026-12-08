@@ -103,7 +103,7 @@ export function registerAnkTools(server: McpServer, env: Env): void {
       id: z
         .string()
         .trim()
-        .regex(FONDS_NUMBER)
+        .regex(FONDS_NUMBER, "numer zespołu, np. 29/5")
         .describe("Pełny numer zespołu zwrócony przez ank_search, np. 29/33."),
     },
     async ({ id }) => {

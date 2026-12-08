@@ -1,0 +1,438 @@
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createMemoryCacheStore } from "../src/cache.js";
+import { createServer } from "../src/server.js";
+import { parseSourceSelection } from "../src/sources.js";
+import type { Env } from "../src/types.js";
+
+/** Router client with every outbound request answered by `reply`. */
+async function router(t: TestContext, sources: string, reply: (url: string, init?: RequestInit) => Response, env: Partial<Env> = {}) {
+  const upstream = t.mock.method(globalThis, "fetch", async (url: string | URL, init?: RequestInit) => reply(String(url), init));
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "public-apis-test", version: "1.0.0" });
+  const server = createServer({ CACHE_KV: createMemoryCacheStore(), ...env }, { sources: parseSourceSelection(sources).ids, mode: "router" });
+  t.after(async () => {
+    await client.close();
+    await server.close();
+  });
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const result = await client.callTool({ name, arguments: args });
+    const text = (result.content as { text: string }[]).map((c) => c.text).join("\n");
+    return { error: result.isError === true, text };
+  };
+  return { call, upstream };
+}
+
+const json = (value: unknown) => new Response(JSON.stringify(value));
+
+test("NBP: get_record po kodzie waluty, a złe parametry nie trafiają do źródła", async (t) => {
+  const { call, upstream } = await router(t, "nbp", (url) => {
+    assert.equal(url, "https://api.nbp.pl/api/exchangerates/rates/a/eur/last/2/?format=json");
+    return json({ code: "EUR", rates: [] });
+  });
+  const ok = await call("get_record", { id: "nbp:EUR", params: { last: 2 } });
+  assert.equal(ok.error, false, ok.text);
+  for (const params of [{ last: "../x" }, { date: "2026-01-01", last: 2 }, { date_from: "2026-01-01" }]) {
+    assert.equal((await call("get_record", { id: "nbp:EUR", params })).error, true, JSON.stringify(params));
+  }
+  assert.equal((await call("get_record", { id: "nbp:EUR/../a" })).error, true);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("GIOŚ: polskie klucze JSON-LD są spłaszczane, a miasto wyprzedza powiat", async (t) => {
+  const station = (id: number, city: string, county: string) => ({
+    "Identyfikator stacji": id, "Nazwa stacji": `Stacja ${id}`, "Nazwa miasta": city, Gmina: city, Powiat: county,
+    "Województwo": "MAŁOPOLSKIE", Ulica: null, "WGS84 φ N": "50.0", "WGS84 λ E": "19.9",
+  });
+  const { call } = await router(t, "gios", (url) => {
+    if (url.includes("findAll")) return json({ "Lista stacji pomiarowych": [station(1, "Skawina", "krakowski"), station(2, "Kraków", "Kraków")] });
+    if (url.includes("sensors")) return json({ "Lista stanowisk": [{ "Identyfikator stanowiska": 7, "Wskaźnik - wzór": "PM10" }] });
+    if (url.includes("getIndex")) return json({ AqIndex: { "Nazwa kategorii indeksu": "Dobry", "Nazwa kategorii indeksu dla wskażnika PM10": "Dobry" } });
+    return json({ "Lista danych pomiarowych": [{ Data: "2026-12-07 10:00:00", "Wartość": 33.7 }] });
+  });
+  const search = await call("search", { query: "krakow", sources: ["gios"] });
+  assert.ok(search.text.indexOf("gios:2") < search.text.indexOf("gios:1"), search.text);
+  const record = await call("get_record", { id: "gios:2" });
+  assert.match(record.text, /"PM10":\s*"Dobry"/);
+  assert.match(record.text, /33\.7/);
+});
+
+test("Eurostat: katalog bez duplikatów i JSON-stat zamieniony na wiersze", async (t) => {
+  const toc = ['"title"\t"code"\t"type"\t"u"\t"s"\t"start"\t"end"\t"values"',
+    '"    Unemployment annual"\t"une_a"\t"dataset"\t"1"\t"1"\t"2000"\t"2025"\t10',
+    '"Unemployment annual"\t"une_a"\t"dataset"\t"1"\t"1"\t"2000"\t"2025"\t10',
+    '"Unemployment"\t"une"\t"folder"\t" "\t" "\t" "\t" "\t'].join("\n");
+  const { call } = await router(t, "eurostat", (url) => {
+    if (url.includes("/toc/")) return new Response(toc);
+    assert.match(url, /geo=PL&geo=DE&lastTimePeriod=10$/);
+    return json({
+      id: ["freq", "geo", "time"], size: [1, 2, 2], value: { 1: 2.9, 2: 3.4 }, status: { 2: "p" },
+      dimension: {
+        freq: { category: { index: { A: 0 } } },
+        geo: { category: { index: { DE: 1, PL: 0 } } },
+        time: { category: { index: { 2024: 0, 2025: 1 } } },
+      },
+    });
+  });
+  const search = await call("search", { query: "unemployment", sources: ["eurostat"] });
+  assert.match(search.text, /"total":\s*1\b/);
+  const record = await call("get_record", { id: "eurostat:une_a", params: { geo: "PL,DE" }, format: "raw" });
+  assert.deepEqual((JSON.parse(record.text) as { rows: unknown }).rows, [
+    { time: "2025", geo: "PL", value: 2.9 },
+    { time: "2024", geo: "DE", value: 3.4, status: "p" },
+  ]);
+});
+
+test("Wykaz VAT: numery są czyszczone, a PESEL nie opuszcza adaptera", async (t) => {
+  const { call } = await router(t, "vat", (url) => {
+    assert.match(url, /\/search\/nip\/5260250274\?date=2026-01-02$/);
+    return json({ result: { subject: { name: "X", pesel: "PESEL_TESTOWY", partners: [{ pesel: "PESEL_TESTOWY" }] } } });
+  });
+  const record = await call("get_record", { id: "vat:PL 526-025-02-74", params: { date: "2026-01-02" } });
+  assert.equal(record.error, false, record.text);
+  assert.doesNotMatch(record.text, /PESEL_TESTOWY/);
+  assert.equal((await call("get_record", { id: "vat:123" })).error, true);
+});
+
+test("re3data: lista XML daje identyfikatory dla get_record", async (t) => {
+  const { call } = await router(t, "re3data", (url) => {
+    assert.equal(url, "https://www.re3data.org/api/beta/repositories?query=ocean&countries%5B%5D=POL");
+    return new Response("<list><repository><id>r3d100014410</id><name>A &amp; B</name></repository></list>");
+  });
+  const search = await call("search", { query: "ocean", sources: ["re3data"] });
+  assert.match(search.text, /re3data:r3d100014410/);
+  assert.match(search.text, /A & B/);
+});
+
+test("Europeana: klucz idzie w nagłówku i nie wraca w odpowiedzi", async (t) => {
+  const { call } = await router(t, "europeana", (url, init) => {
+    assert.doesNotMatch(url, /SEKRET/);
+    assert.equal(new Headers(init?.headers).get("x-api-key"), "SEKRET");
+    if (url.includes("search.json")) return json({ totalResults: 1, items: [{ id: "/1/abc", title: ["T"], guid: "https://e/?utm_campaign=SEKRET" }] });
+    return json({ object: { link: "https://e/?wskey=SEKRET" } });
+  }, { EUROPEANA_API_KEY: "SEKRET" });
+  const search = await call("search", { query: "chopin", sources: ["europeana"] });
+  assert.match(search.text, /europeana:1\/abc/);
+  const record = await call("get_record", { id: "europeana:1/abc" });
+  assert.equal(record.error, false, record.text);
+  assert.doesNotMatch(search.text + record.text, /SEKRET/);
+});
+
+test("fan-out kategorii pomija tylko źródła, którym brakuje klucza", async (t) => {
+  const reply = () => json({ totalResults: 0, items: [] });
+  const withKey = await router(t, "europeana", reply, { EUROPEANA_API_KEY: "k" });
+  assert.equal((await withKey.call("search", { query: "chopin", category: "kultura" })).error, false);
+  const without = await router(t, "europeana", reply);
+  const skipped = await without.call("search", { query: "chopin", category: "kultura" });
+  assert.match(skipped.text, /Brak skonfigurowanych narzędzi/);
+  const named = await without.call("search", { query: "chopin", sources: ["europeana"] });
+  assert.match(named.text, /EUROPEANA_API_KEY/);
+});
+
+test("Worker nie udostępnia źródeł tylko lokalnych, także na wyraźną prośbę", async () => {
+  const { callMcpTool } = await import("../cloud/src/tool-bridge.js");
+  const { memoryKv } = await import("../cloud/src/db-memory.js");
+  const env = { DB: {} as D1Database, CACHE_KV: memoryKv() };
+  const text = async (sources?: Parameters<typeof callMcpTool>[3]) =>
+    JSON.stringify((await callMcpTool(env, "list_sources", {}, sources)).content);
+  const all = await text();
+  assert.match(all, /nbp/);
+  assert.doesNotMatch(all, /\\"(vat|kvk)\\"/);
+  const onlyLocal = await text(parseSourceSelection("vat").ids);
+  assert.match(onlyLocal, /Brak źródeł/);
+});
+
+test("Polona: rekord to dokładne trafienie po UUID, z licencją", async (t) => {
+  const uuid = "0bdc8a25-f536-4e69-957e-376820b09164";
+  const hit = (objectId: string, title: string) => ({
+    objectId, basicFields: { title: { values: [title] } }, expandedFields: {},
+    attributes: { licenseName: { stringValue: "Domena Publiczna" }, copyrightProtected: { boolValue: false } },
+  });
+  const { call } = await router(t, "polona", () => json({ totalElements: 2, hits: [hit("inny", "Obcy"), hit(uuid, "Lalka")] }));
+  const record = await call("get_record", { id: `polona:${uuid}` });
+  assert.match(record.text, /Lalka/);
+  assert.match(record.text, /Domena Publiczna/);
+  assert.doesNotMatch(record.text, /Obcy/);
+  assert.equal((await call("get_record", { id: "polona:00000000-0000-4000-8000-000000000000" })).error, true);
+});
+
+test("Muzea Narodowe: fraza idzie w filter[phrase], a nazwiska redaktorów kart nie wychodzą", async (t) => {
+  const { call } = await router(t, "mnk", (url) => {
+    if (url.includes("/search/")) {
+      assert.equal(new URL(url).searchParams.get("filter[phrase]"), "Matejko");
+      return json({ data: { paginatorDetails: { totalItemsCount: 1, totalPagesCount: 1 }, items: [{ id: 7, title: "Szkic" }] } });
+    }
+    return json({ data: { id: 7, title: "Szkic", redactors: [{ name: "Kowalska Anna" }], history: "dar<br />\r\nrodziny" } });
+  });
+  assert.match((await call("search", { query: "Matejko", sources: ["mnk"] })).text, /mnk:7/);
+  const record = await call("get_record", { id: "mnk:7" });
+  assert.match(record.text, /dar rodziny/);
+  assert.doesNotMatch(record.text, /Kowalska/);
+});
+
+test("IMSLP: bez przekierowań w wynikach, opis dzieła przed listą plików, jedna strona na wywołanie", async (t) => {
+  const { call, upstream } = await router(t, "imslp", (url) => {
+    if (url.includes("list=search")) {
+      return json({ query: { search: [{ title: "Utwór", snippet: "x" }, { title: "Alias", snippet: "#REDIRECT [[Utwór]]" }] } });
+    }
+    return json({ query: { pages: { 1: { title: "Utwór", revisions: [{ "*": "| *****FILES*****\nplik\n| *****WORK INFO*****\n|Key=C" }] } } } });
+  });
+  const search = await call("search", { query: "utwór", sources: ["imslp"] });
+  assert.doesNotMatch(search.text, /Alias/);
+  const record = await call("get_record", { id: "imslp:Utwór" });
+  assert.ok(record.text.indexOf("WORK INFO") < record.text.indexOf("FILES"), record.text);
+  assert.equal((await call("get_record", { id: "imslp:Utwór|Inny" })).error, true);
+  assert.equal(upstream.mock.callCount(), 2);
+});
+
+test("KVK: odpowiedź po jednym obiekcie JSON w wierszu, błędne katalogi nie psują reszty", async (t) => {
+  const lines = [
+    "", JSON.stringify({ type: "catalog", data: { name: "BN", results: 5, items: [{ title: "Lalka", author: "Prus", year: "1890", digital: false, url: "u" }] } }),
+    JSON.stringify({ type: "error", data: [{ name: "X", message: "brak katalogu" }] }), "",
+  ].join("\r\n");
+  const { call, upstream } = await router(t, "kvk", (url) => {
+    assert.deepEqual(new URL(url).searchParams.getAll("kataloge"), ["K10PLUS", "NB_POLEN"]);
+    return new Response(lines);
+  });
+  const found = await call("search", { query: "lalka", sources: ["kvk"] });
+  assert.match(found.text, /Lalka/);
+  assert.match(found.text, /brak katalogu/);
+  assert.equal((await call("search", { operation: "kvk_search", filters: { catalogs: ["BVB"] } })).error, true);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("Dzienniki: klucze wielką literą, puste daty i brak aktu (204)", async (t) => {
+  const { call } = await router(t, "dzienniki", (url) => {
+    if (url.includes("/search?")) {
+      assert.match(url, /^https:\/\/edzienniki\.bydgoszcz\.uw\.gov\.pl\//);
+      return json({ TotalCount: 1, Items: [{ Eli: "POL_WOJ_KP/2026/1", Title: "Uchwała" }] });
+    }
+    if (url.endsWith("/9999")) return new Response(null, { status: 204 });
+    return json({ Title: "Uchwała", RepealDate: "0001-01-01T00:00:00", TextPDF: true });
+  });
+  const search = await call("search", { query: "uchwała", sources: ["dzienniki"], filters: { wojewodztwo: "KP" } });
+  assert.match(search.text, /dzienniki:POL_WOJ_KP\/2026\/1\b/);
+  const act = await call("get_record", { id: "dzienniki:POL_WOJ_KP/2026/1" });
+  assert.match(act.text, /text\.pdf/);
+  assert.doesNotMatch(act.text, /0001-01-01/);
+  assert.equal((await call("get_record", { id: "dzienniki:POL_WOJ_KP/2026/9999" })).error, true);
+});
+
+test("DSpace: niedostępne repozytorium nie psuje reszty, a proweniencja nie wychodzi", async (t) => {
+  const uuid = "0bdc8a25-f536-4e69-957e-376820b09164";
+  const item = { uuid, handle: "1/2", metadata: { "dc.title": [{ value: "Praca" }], "dc.description.provenance": [{ value: "dodał jan@example.org" }] } };
+  const { call } = await router(t, "dspace", (url) => {
+    if (url.includes("repozytorium.uw.edu.pl/server/api/discover")) return new Response("", { status: 503 });
+    if (url.includes("/discover/")) {
+      return json({ _embedded: { searchResult: { page: { totalElements: 1 }, _embedded: { objects: [{ _embedded: { indexableObject: item } }] } } } });
+    }
+    if (url.includes("/bundles")) return json({ _embedded: { bundles: [] } });
+    return json(item);
+  });
+  const search = await call("search", { query: "praca", sources: ["dspace"] });
+  assert.equal(search.error, false, search.text);
+  assert.match(search.text, /"uw":/);
+  assert.match(search.text, new RegExp(`dspace:kul/${uuid}`));
+  const record = await call("get_record", { id: `dspace:kul/${uuid}` });
+  assert.match(record.text, /Praca/);
+  assert.doesNotMatch(record.text, /example\.org/);
+});
+
+test("Sejm: głosowanie liczone po klubach, autorzy z nazwiska, e-mail posła nie wychodzi", async (t) => {
+  const vote = (firstName: string, club: string, value: string) => ({ firstName, lastName: "Nowak", club, vote: value });
+  const { call } = await router(t, "sejm", (url) => {
+    if (url.includes("/votings/")) return json({ title: "G", votes: [vote("Anna", "A", "YES"), vote("Jan", "A", "YES"), vote("Ewa", "B", "NO")] });
+    if (url.endsWith("/MP")) return json([{ id: 3, firstLastName: "Ewa Nowak" }]);
+    if (url.includes("/MP/3")) return json({ id: 3, firstLastName: "Ewa Nowak", email: "ewa@example.org" });
+    assert.match(url, /interpellations\?title=podatek\+od\+psa&.*sort_by=-num/);
+    return json([{ num: 5, title: "I", from: ["003"] }]);
+  });
+  const found = await call("search", { query: "podatek od psa", sources: ["sejm"], filters: { typ: "interpelacja" } });
+  assert.match(found.text, /Ewa Nowak/);
+  const voting = await call("get_record", { id: "sejm:glosowanie/1/2", params: { posel: "ewa" } });
+  const parsed = JSON.parse(voting.text) as { by_club: unknown; member_votes: unknown[] };
+  assert.deepEqual(parsed.by_club, { A: { YES: 2 }, B: { NO: 1 } });
+  assert.equal(parsed.member_votes.length, 1);
+  assert.doesNotMatch((await call("get_record", { id: "sejm:posel/3" })).text, /example\.org/);
+  assert.equal((await call("get_record", { id: "sejm:proces/../MP" })).error, true);
+});
+
+test("DBW: katalog razem z ostatnią stroną, braki jako null, filtr po nazwach pozycji", async (t) => {
+  const row = (id: number, name: string) => ({ "id-zmienna": id, "nazwa-zmienna": name, "id-przekroj": 2, "nazwa-przekroj": "Polska", "id-okres": 282 });
+  const value = (position: number, wartosc: number, missing: number) => ({
+    "id-wymiar-1": 9, "id-pozycja-1": position, "id-sposob-prezentacji-miara": 1, "id-brak-wartosci": missing, "id-tajnosci": 43, "id-flaga": 36, wartosc,
+  });
+  const { call } = await router(t, "dbw", (url) => {
+    if (url.includes("section-periods")) {
+      return json(url.includes("numer-strony=0") ? { "page-count": 1, data: [row(1, "Inna")] } : { "page-count": 1, data: [row(7, "Ludność")] });
+    }
+    if (url.includes("periods-dictionary")) return json({ data: [{ "id-okres": 282, opis: "rok" }] });
+    if (url.includes("way-of-presentation")) return json({ data: [{ "id-sposob-prezentacji-miara": 1, nazwa: "[osoba]", "nazwa-sposob-prezentacji": "wartość" }] });
+    if (url.includes("section-position")) {
+      return json([{ "id-wymiar": 9, "nazwa-wymiar": "Region", "id-pozycja": 1, "nazwa-pozycja": "Łódzkie" }, { "id-wymiar": 9, "nazwa-wymiar": "Region", "id-pozycja": 2, "nazwa-pozycja": "Opolskie" }]);
+    }
+    return json({ "page-count": 0, data: [value(1, 0, 42), value(2, 5, 253)] });
+  });
+  assert.match((await call("search", { query: "ludnosc", sources: ["dbw"] })).text, /dbw:7\/2/);
+  const record = await call("get_record", { id: "dbw:7/2", params: { rok: 2024, filtr: "lodzkie" }, format: "raw" });
+  assert.deepEqual((JSON.parse(record.text) as { rows: unknown }).rows, [
+    { Region: "Łódzkie", value: null, measure: "wartość [osoba]", note: "zjawisko nie wystąpiło" },
+  ]);
+});
+
+test("Dane Badawcze UW i wzorce BN: bez kontaktów, identyfikator wzorca nie nazywa się id", async (t) => {
+  const field = (typeName: string, value: unknown) => ({ typeName, value });
+  const uw = await router(t, "dvuw", () =>
+    json({ data: { persistentUrl: "u", latestVersion: { metadataBlocks: { citation: { fields: [
+      field("title", "Zbiór"), field("datasetContact", [{ datasetContactEmail: field("e", "x@example.org") }]),
+    ] } }, files: [{ label: "a.csv", restricted: false, dataFile: { id: 5 } }] } } }));
+  const dataset = await uw.call("get_record", { id: "dvuw:doi:10.58132/ABC" });
+  assert.match(dataset.text, /api\/access\/datafile\/5/);
+  assert.doesNotMatch(dataset.text, /example\.org/);
+
+  const bn = await router(t, "katalog_bn", () => json({ nextPage: "https://data.bn.org.pl/x?sinceId=9", authorities: [{ id: 3, name: "Prus", title: "", marc: { big: 1 } }] }));
+  const found = await bn.call("search", { operation: "katalog_bn_authorities", filters: { name: "Prus" } });
+  assert.deepEqual(JSON.parse(found.text), { authorities: [{ authority_id: 3, name: "Prus" }], next_since_id: 9 });
+});
+
+test("BZP: lista bez treści HTML, rekord pyta o rok z numeru ogłoszenia", async (t) => {
+  const notice = { noticeType: "ContractNotice", noticeNumber: "2025/BZP 00000001/01", objectId: "o", orderObject: "Regały", htmlBody: "<p>Treść</p>" };
+  const asked: URL[] = [];
+  const { call } = await router(t, "bzp", (url) => {
+    asked.push(new URL(url));
+    return json([notice]);
+  });
+  const search = await call("search", { query: "po remoncie 2025", sources: ["bzp"] });
+  assert.equal(asked[0].searchParams.get("OrderObject"), "po remoncie 2025");
+  assert.doesNotMatch(search.text, /Treść/);
+  const record = await call("get_record", { id: "bzp:ContractNotice/2025/BZP 00000001/01" });
+  assert.match(record.text, /Treść/);
+  assert.equal(asked[1].searchParams.get("PublicationDateFrom"), "2025-01-01");
+  assert.equal(asked[1].searchParams.get("NoticeNumber"), "2025/BZP 00000001/01");
+});
+
+test("SUDOP: czeka na wynik z kolejki i buforuje tylko gotowy", async (t) => {
+  const asked: string[] = [];
+  const { call } = await router(t, "sudop", (url) => {
+    asked.push(url);
+    if (url.includes("bez-kolejki")) return new Response(null, { status: 303, headers: { location: "/sudop-api/api/wynik/1" } });
+    return asked.length === 2
+      ? new Response("jeszcze nie", { status: 404 })
+      : json({ "liczba-wynikow": 1, wyniki: [{ "nazwa-beneficjenta": "Firma" }] });
+  });
+  for (let i = 0; i < 2; i++) {
+    assert.match((await call("search", { query: "5260250995", sources: ["sudop"] })).text, /Firma/);
+  }
+  assert.equal(asked.length, 3);
+  assert.equal(asked[2], "https://api-sudop.uokik.gov.pl/sudop-api/api/wynik/1");
+
+  const foreign = await router(t, "sudop", () => new Response(null, { status: 303, headers: { location: "https://example.org/x" } }));
+  assert.equal((await foreign.call("search", { query: "5260250995", sources: ["sudop"] })).error, true);
+  assert.equal(foreign.upstream.mock.calls.some((c) => String(c.arguments[0]).includes("example.org")), false);
+});
+
+test("NFZ: rodzaj rekordu wynika z identyfikatora", async (t) => {
+  const uuid = "62058585-1ded-ad59-e063-b4200a0ae5c9";
+  const { call } = await router(t, "nfz", (url) =>
+    url.includes("app-umw-api") ? json({ data: { agreement: "umowa" } }) : json({ data: { attributes: { benefit: "kolejka" } } }));
+  assert.match((await call("get_record", { id: `nfz:umowa/${uuid}` })).text, /agreement/);
+  assert.match((await call("get_record", { id: `nfz:kolejka/${uuid}` })).text, /benefit/);
+  assert.equal((await call("get_record", { id: "nfz:umowa/../queues" })).error, true);
+});
+
+test("GUGiK: punkt z geokodera prowadzi do działki, a odpowiedzi tekstowe są błędami", async (t) => {
+  const { call } = await router(t, "gugik", (url) => {
+    if (url.includes("uug")) return url.includes("zzz") ? new Response("Blad zapytania.") : json({ results: { 1: { city: "Kraków", x: "567009.37", y: "244218.48" } } });
+    return new Response(url.includes("GetParcelByXY") ? "0\n126105_9.0001.312|małopolskie|Kraków|Kraków|S-1|312\n" : "-1 brak wyników\n");
+  });
+  assert.match((await call("search", { query: "Kraków, Rynek Główny 1", sources: ["gugik"] })).text, /gugik:567009\.37,244218\.48/);
+  assert.match((await call("get_record", { id: "gugik:567009.37,244218.48" })).text, /"parcel":\s*"312"/);
+  assert.equal((await call("get_record", { id: "gugik:000000_0.0000.1" })).error, true);
+  assert.equal((await call("search", { query: "zzz", sources: ["gugik"] })).error, true);
+});
+
+test("GDOŚ: apostrof w CQL jest podwajany, a własne pole typ pomnika zostaje", async (t) => {
+  let filter = "";
+  const { call } = await router(t, "gdos", (url) => {
+    filter = new URL(url).searchParams.get("CQL_FILTER") ?? "";
+    return json({ features: [{ id: "PomnikiPrzyrodyPunktowe.fid-1", properties: { nazwa: "Dąb", typ: "jednoobiektowy", link: null } }] });
+  });
+  const found = await call("search", { query: "O'Brien", sources: ["gdos"], filters: { typ: "pomniki_przyrody" } });
+  assert.equal(filter, "nazwa ILIKE '%O''Brien%'");
+  assert.match(found.text, /"forma":\s*"pomniki_przyrody"/);
+  assert.match(found.text, /"typ":\s*"jednoobiektowy"/);
+});
+
+test("NID i CLARIN: części miejscowości, XML korpusu i numer następnej strony", async (t) => {
+  const nid = await router(t, "nid", () => json({ data: [
+    { nazwa: "zamek", miejscowosc: "Niedzica-Zamek" }, { nazwa: "zamek", miejscowosc: "Niedzicki Dwór" },
+  ] }));
+  const monuments = await nid.call("search", { query: "zamek", sources: ["nid"], filters: { miejscowosc: "Niedzica" } });
+  assert.match(monuments.text, /"total":\s*1/);
+
+  const clarin = await router(t, "clarin", () => new Response(
+    "<sruResponse:numberOfRecords>7</sruResponse:numberOfRecords>" +
+    '<fcs:Resource xmlns:fcs="x" pid="https://kontext.clarin-pl.eu/query?corpname=kpwr"><fcs:ResourceFragment ref="u?a=1&amp;b=2">' +
+    '<hits:Result xmlns:hits="y">w <hits:Hit>bibliotece</hits:Hit> .</hits:Result></fcs:ResourceFragment></fcs:Resource>' +
+    "<sruResponse:nextRecordPosition>2</sruResponse:nextRecordPosition>",
+  ));
+  const hits = await clarin.call("search", { query: "biblioteka", sources: ["clarin"] });
+  assert.match(hits.text, /w «bibliotece» \./);
+  assert.match(hits.text, /"corpus":\s*"kpwr"/);
+  assert.match(hits.text, /"next_offset":\s*1/);
+  assert.match(hits.text, /u\?a=1&b=2/);
+});
+
+test("CEIDG: NIP z zapytania trafia do parametru nip, token do nagłówka, 204 to pusty wynik", async (t) => {
+  const { call } = await router(t, "ceidg", (url, init) => {
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer SEKRET");
+    if (url.includes("/firma?nip=")) return new Response(null, { status: 204 });
+    assert.match(url, /\/firmy\?limit=5&nip=3563457932$/);
+    return json({ count: 1, firmy: [{ id: "9D2531B1-6DED-4538-95EA-22FF2C7D2E20", nazwa: "Firma", link: "https://x" }] });
+  }, { CEIDG_TOKEN: "SEKRET" });
+  const search = await call("search", { query: "PL 356-345-79-32", sources: ["ceidg"], limit_per_source: 5 });
+  assert.match(search.text, /ceidg:9D2531B1-6DED-4538-95EA-22FF2C7D2E20/);
+  const missing = await call("get_record", { id: "ceidg:3563457932" });
+  assert.match(missing.text, /brak takiego wpisu/);
+  assert.equal((await call("get_record", { id: "ceidg:../raporty" })).error, true);
+});
+
+test("UPRP: klucz wymienia się na JWT, kryteria na wynik XML", async (t) => {
+  const criteria = "1d712880-5336-4cee-b8ba-cb55568aa86c";
+  const seen: string[] = [];
+  const { call } = await router(t, "uprp", (url, init) => {
+    seen.push(url);
+    if (url.endsWith("/auth/token")) {
+      assert.deepEqual(JSON.parse(String(init?.body)), { access_token: "SEKRET" });
+      return json({ token: "JWT" });
+    }
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer JWT");
+    if (url.endsWith("/v2/deterministic-search")) {
+      const body = JSON.parse(String(init?.body)) as { attributes: { conditions: { value: string[] }[] } };
+      assert.deepEqual(body.attributes.conditions[0]?.value, ["rower"]);
+      return new Response(JSON.stringify(criteria));
+    }
+    assert.match(url, new RegExp(`/search-results/${criteria}\\?page=1&limit=5$`));
+    return new Response("<root><total>1</total></root>");
+  }, { UPRP_API_KEY: "SEKRET" });
+  const search = await call("search", { query: "rower", sources: ["uprp"], limit_per_source: 5, format: "raw" });
+  assert.equal(search.error, false, search.text);
+  assert.match(search.text, /<total>1<\/total>/);
+  assert.equal(seen.length, 3);
+});
+
+test("RSPO: Basic auth z nazwą miejscowości, bez danych dostępowych instrukcja", async (t) => {
+  const { call } = await router(t, "rspo", (url, init) => {
+    assert.equal(new Headers(init?.headers).get("authorization"), `Basic ${btoa("u:p")}`);
+    assert.match(url, /\/placowki\/\?miejscowosc_nazwa=Niedzica&pageSize=5$/);
+    return json([{ nazwa: "Szkoła Podstawowa" }]);
+  }, { RSPO_USER: "u", RSPO_PASSWORD: "p" });
+  const search = await call("search", { query: "Niedzica", sources: ["rspo"], limit_per_source: 5 });
+  assert.match(search.text, /Szkoła Podstawowa/);
+  const without = await router(t, "rspo", () => json([]));
+  assert.match((await without.call("search", { query: "Niedzica", sources: ["rspo"] })).text, /RSPO_USER/);
+});

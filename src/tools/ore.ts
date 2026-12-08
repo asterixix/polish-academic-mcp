@@ -71,7 +71,7 @@ export function registerOreTools(server: McpServer, env: Env): void {
     "ore_get_article",
     "Pobiera metadane i streszczenie artykułu z Open Research Europe po numerze (pole 'id' z ore_search).",
     {
-      id: z.string().regex(/^\d+$/).describe("Numer artykułu ORE, np. 1416 (adres ore.eu/article/view/1416)."),
+      id: z.string().regex(/^\d+$/, "numer artykułu, np. 1416").describe("Numer artykułu ORE, np. 1416 (adres ore.eu/article/view/1416)."),
     },
     async ({ id }) => {
       try {

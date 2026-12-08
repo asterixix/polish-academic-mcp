@@ -42,8 +42,9 @@ export function registerSejmBsTools(server: McpServer, env: Env): void {
       local_base: z
         .string()
         .min(1)
+        .default("bis01")
         .describe(
-          "Identyfikator bazy lokalnej Aleph — np. bis01, bis05, pos01 (małymi literami jak w URL katalogu)",
+          "Identyfikator bazy lokalnej Aleph — np. bis01 (domyślnie, katalog główny), bis05, pos01 (małymi literami jak w URL katalogu)",
         ),
       find_code: z
         .enum(["WRD", "WST", "WHF", "WNW", "WMW", "WSE", "WHP", "WTE", "TXT", "SYS", "WOB"])

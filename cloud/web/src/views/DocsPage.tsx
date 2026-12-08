@@ -3,7 +3,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { GROUP_TITLES, MCP_URL, operations, ORIGIN, REPO_URL } from "@/lib/site";
+import { apps, databases, GROUP_TITLES, MCP_URL, operations, ORIGIN, REPO_URL } from "@/lib/site";
 import type { ReactNode } from "react";
 
 type Param = {
@@ -30,6 +30,7 @@ type Source = {
   group: string;
   name: string;
   requiresAuth: boolean;
+  localOnly: boolean;
   portalUrl: string;
   apiUrl: string;
   protocol: string;
@@ -197,11 +198,12 @@ export function DocsPage() {
         <p className="font-mono text-sm text-muted-foreground">wersja {data.version}</p>
         <h1 className="page-title mt-2">Dokumentacja serwera MCP</h1>
         <p className="lead mt-4">
-          Zdalny konektor <strong className="text-foreground">{MCP_URL}</strong> i lokalny serwer{" "}
-          <code>npx -y polish-academic-mcp</code> udostępniają {data.stats.sourcesCount} polskich baz w{" "}
-          {data.stats.groupsCount} kategoriach. W chmurze działają {data.stats.routerToolsCount} narzędzia
-          Meta-Routera, lokalnie możesz włączyć wszystkie {data.stats.granularToolsCount} operacje natywne.
-          Wszystkie operacje są wyłącznie do odczytu.
+          Serwer działa zdalnie pod adresem <strong className="text-foreground">{MCP_URL}</strong> i lokalnie przez{" "}
+          <code>npx -y polish-academic-mcp</code>. Katalog liczy {databases(data.stats.sourcesCount)} w{" "}
+          {data.stats.groupsCount} kategoriach, a zdalnie działa{" "}
+          {databases(data.sources.filter((s) => !s.localOnly).length)}. Domyślnie serwer ma{" "}
+          {data.stats.routerToolsCount} narzędzia routera. Lokalnie możesz zamiast nich włączyć{" "}
+          {operations(data.stats.granularToolsCount)} jako osobne narzędzia. Serwer tylko odczytuje dane.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <CopyButton text={MCP_URL} label="Kopiuj URL MCP" />
@@ -232,7 +234,7 @@ export function DocsPage() {
             <h3 className="font-semibold text-primary">Zdalny konektor chmurowy: {origin}/mcp</h3>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
               <li>Streamable HTTP z autoryzacją OAuth 2.1, dynamiczną rejestracją klientów i PKCE S256.</li>
-              <li>Domyślnie tryb <strong>Meta-Router</strong>: tylko 3 narzędzia. Pasuje do Claude.ai, ChatGPT, Perplexity i małych okien kontekstu.</li>
+              <li>Tryb <strong>router</strong>: tylko 3 narzędzia. Pasuje do Claude.ai, ChatGPT, Perplexity i małych okien kontekstu.</li>
               <li>Limit konta: 100 wywołań narzędzi / miesiąc; logowanie przez ORCID, e-mail lub passkey.</li>
               <li>Bez instalacji i bez Node.js: wystarczy adres i logowanie.</li>
             </ul>
@@ -241,9 +243,9 @@ export function DocsPage() {
             <h3 className="font-semibold text-primary">Lokalny serwer CLI (stdio)</h3>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
               <li>Uruchamiany przez <code>npx -y polish-academic-mcp</code> (Node.js ≥ 18.17), komunikacja stdio.</li>
-              <li>Domyślnie tryb <strong>granularny</strong>: {data.stats.granularToolsCount} narzędzi natywnych; przełącznik <code>--mode=router</code> daje 3 narzędzia routera.</li>
+              <li>Domyślnie tryb <strong>router</strong>: 3 narzędzia; przełącznik <code>--mode=granular</code> daje {data.stats.granularToolsCount} narzędzi natywnych.</li>
               <li>Brak konta i limitów chmurowych; zapytania idą z Twojego komputera bezpośrednio do baz źródłowych.</li>
-              <li>Kreator <code>setup</code> konfiguruje {data.stats.autoClientsCount} aplikacji automatycznie i wypisuje instrukcje dla {data.stats.manualClientsCount} kolejnych.</li>
+              <li>Kreator <code>setup</code> sam konfiguruje {apps(data.stats.autoClientsCount)}. Dla pozostałych ({data.stats.manualClientsCount}) wypisuje instrukcje.</li>
               <li>Wybór baz: <code>--sources=nauka,prawo</code> lub <code>POLISH_ACADEMIC_SOURCES</code>.</li>
             </ul>
           </Card>
@@ -253,9 +255,9 @@ export function DocsPage() {
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Każde narzędzie (router i natywne) nosi adnotacje <code>readOnlyHint: true</code>,{" "}
             <code>destructiveHint: false</code>, <code>idempotentHint: true</code>, <code>openWorldHint: true</code>{" "}
-            oraz polski tytuł (<code>title</code>). Serwer nigdy nie zapisuje, nie usuwa i nie modyfikuje danych w bazach
-            źródłowych. Jedyny wyjątek konfiguracyjny: trzy narzędzia <code>pbn_*</code> wymagają własnych kluczy{" "}
-            <code>PBN_APP_ID</code> + <code>PBN_APP_TOKEN</code> (patrz sekcja „Zmienne środowiskowe”).
+            oraz polski tytuł (<code>title</code>). Serwer nie zapisuje, nie usuwa i nie zmienia danych w bazach
+            źródłowych. Własnych kluczy wymagają tylko narzędzia PBN, Europeany, CEIDG, Urzędu Patentowego i RSPO
+            (sekcja „Zmienne środowiskowe”).
           </p>
         </Card>
       </Section>
@@ -313,7 +315,7 @@ export function DocsPage() {
           </p>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             <CodeBlock title="Kreator (zalecane)" code={"npx -y polish-academic-mcp setup\nnpx -y polish-academic-mcp doctor"} />
-            <CodeBlock title="Ręczne uruchomienie / weryfikacja" code={"npx -y polish-academic-mcp --version\nnpx -y polish-academic-mcp --list-sources\nnpx -y polish-academic-mcp --mode=router --sources=nauka,prawo"} />
+            <CodeBlock title="Ręczne uruchomienie / weryfikacja" code={"npx -y polish-academic-mcp --version\nnpx -y polish-academic-mcp --list-sources\nnpx -y polish-academic-mcp --mode=granular --sources=nauka,prawo"} />
           </div>
         </Card>
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
@@ -331,7 +333,7 @@ export function DocsPage() {
               <tr><td>doctor [--no-network]</td><td>Diagnostyka: Node, npx, zmienne PBN/BDL, skonfigurowane aplikacje, łączność z bazami.</td></tr>
               <tr><td>--list-sources</td><td>Wypisuje wszystkie bazy ({data.stats.sourcesCount}) w {data.stats.groupsCount} grupach wraz z liczbą operacji.</td></tr>
               <tr><td>--sources=… / POLISH_ACADEMIC_SOURCES</td><td>Wybór grup (<code>nauka,dane,prawo,normy,kultura</code>) lub id baz; prefiks <code>-</code> wyklucza, np. <code>all,-saos</code>.</td></tr>
-              <tr><td>--mode=router|granular / POLISH_ACADEMIC_MODE</td><td>3 narzędzia Meta-Routera albo {operations(data.stats.granularToolsCount)}.</td></tr>
+              <tr><td>--mode=router|granular / POLISH_ACADEMIC_MODE</td><td>3 narzędzia routera albo {operations(data.stats.granularToolsCount)}.</td></tr>
               <tr><td>--help / --version</td><td>Pomoc i numer wersji.</td></tr>
             </tbody>
           </table>
@@ -421,7 +423,7 @@ export function DocsPage() {
                   <span className="font-semibold text-primary">{s.name}</span>
                   <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-primary">{s.group}</span>
                 </span>
-                <span className="mt-1 block font-mono text-xs text-muted-foreground">id: {s.id} · {operations(s.operations.length)}{s.requiresAuth ? " · wymaga kluczy API" : ""}</span>
+                <span className="mt-1 block font-mono text-xs text-muted-foreground">id: {s.id} · {operations(s.operations.length)}{s.requiresAuth ? " · wymaga kluczy API" : ""}{s.localOnly ? " · tylko lokalnie" : ""}</span>
                 <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">{s.notes}</span>
                 <span className="mt-2 block text-xs font-semibold text-primary group-open:hidden">Pokaż operacje i API</span>
                 <span className="mt-2 hidden text-xs font-semibold text-primary group-open:block">Zwiń</span>
@@ -470,7 +472,7 @@ export function DocsPage() {
       </Section>
 
       {/* KLIENCI */}
-      <Section id="klienci" title={`${data.stats.clientsCount} aplikacji: konfiguracja automatyczna i ręczna`}>
+      <Section id="klienci" title={`${apps(data.stats.clientsCount)}: konfiguracja automatyczna i ręczna`}>
         <div data-filter className="group/os space-y-4">
         <div className="flex flex-wrap items-center gap-4">
           <fieldset className="flex gap-4 text-sm">
@@ -479,13 +481,13 @@ export function DocsPage() {
             <label className="flex min-h-10 items-center gap-2"><input type="radio" name="os" value="windows" className="accent-primary" /> Windows (cmd /c)</label>
           </fieldset>
           <Input type="search" data-filter-query className="max-w-xs" placeholder="Szukaj aplikacji (np. Cursor)" aria-label="Szukaj aplikacji AI" />
-          <span className="text-sm text-muted-foreground" role="status"><span data-filter-count>{data.stats.clientsCount}</span> aplikacji</span>
+          <span className="text-sm text-muted-foreground" role="status">Widocznych aplikacji: <span data-filter-count>{data.stats.clientsCount}</span></span>
         </div>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           Aplikacje oznaczone <strong>setup automatyczny</strong> skonfigurujesz jedną komendą{" "}
           <code>npx -y polish-academic-mcp setup --client &lt;id&gt;</code>. Pozostałe mają gotową instrukcję ze snippetem
-          do wklejenia (<code>setup --print &lt;id&gt;</code>). Limity narzędzi klientów (Cursor ~40, Windsurf 100, VS Code 128)
-          obejdziesz wyborem grup: <code>--sources=nauka</code>.
+          do wklejenia (<code>setup --print &lt;id&gt;</code>). Limity liczby narzędzi (Cursor ok. 40, Windsurf 100, VS Code 128)
+          mają znaczenie tylko w trybie <code>granular</code>. Zmniejszysz wtedy liczbę narzędzi wyborem grup, np. <code>--sources=nauka</code>.
         </p>
         <div className="grid items-start gap-4 lg:grid-cols-2">
           {data.clients.map((c) => (
@@ -528,7 +530,12 @@ export function DocsPage() {
               <tr><td>POLISH_ACADEMIC_MODE</td><td>nie</td><td><code>router</code> (3 narzędzia) lub <code>granular</code> ({operations(data.stats.granularToolsCount)}); flaga <code>--mode</code> ma pierwszeństwo.</td></tr>
               <tr><td>PBN_APP_ID + PBN_APP_TOKEN</td><td>tylko dla <code>pbn_*</code></td><td>Klucze aplikacji PBN (nagłówki X-App-Id / X-App-Token). Bez nich tylko narzędzia PBN zwracają instrukcję uzyskania dostępu.</td></tr>
               <tr><td>PBN_USER_TOKEN</td><td>nie</td><td>Opcjonalny token użytkownika PBN dla zakresów wymagających kontekstu osoby.</td></tr>
+              <tr><td>EUROPEANA_API_KEY</td><td>tylko dla <code>europeana_*</code></td><td>Bezpłatny klucz API Europeany z konta na europeana.eu.</td></tr>
               <tr><td>BDL_CLIENT_ID</td><td>nie</td><td>Opcjonalny identyfikator klienta API GUS BDL (wyższe limity); bez niego działa limit anonimowy.</td></tr>
+              <tr><td>CORE_API_KEY</td><td>nie</td><td>Klucz API CORE: wyższe limity zapytań dla <code>core_*</code>.</td></tr>
+              <tr><td>CEIDG_TOKEN</td><td>tylko dla <code>ceidg_*</code></td><td>Token Hurtowni danych CEIDG.</td></tr>
+              <tr><td>UPRP_API_KEY</td><td>tylko dla <code>uprp_*</code></td><td>Token API z e-Profilu Urzędu Patentowego RP.</td></tr>
+              <tr><td>RSPO_USER + RSPO_PASSWORD</td><td>tylko dla <code>rspo_search</code></td><td>Dane dostępowe do API RSPO (wniosek do CIE).</td></tr>
               <tr><td>POLISH_ACADEMIC_DEBUG</td><td>nie</td><td><code>1</code>: log każdego zapytania HTTP (adres bez sekretów, status, czas) na stderr / do logu klienta MCP.</td></tr>
             </tbody>
           </table>
@@ -566,11 +573,11 @@ export function DocsPage() {
           <table className="min-w-full text-left text-sm">
             <thead><tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground"><th className="px-4 py-3">Objaw</th><th className="px-4 py-3">Przyczyna i rozwiązanie</th></tr></thead>
             <tbody className="[&_td]:px-4 [&_td]:py-2.5 [&_tr]:border-b [&_tr]:border-border [&_td]:align-top">
-              <tr><td><code>spawn npx ENOENT</code> (Windows)</td><td>Użyj <code>cmd /c npx …</code> albo uruchom ponownie <code>setup</code> , który zapisze właściwy wariant.</td></tr>
+              <tr><td><code>spawn npx ENOENT</code> (Windows)</td><td>Użyj <code>cmd /c npx …</code> albo uruchom ponownie <code>setup</code>, który zapisze właściwy wariant.</td></tr>
               <tr><td>Serwer nie startuje w aplikacji z Docka (macOS)</td><td>Node z nvm/fnm/volta niewidoczny w GUI: podaj pełną ścieżkę <code>which npx</code> i <code>PATH</code> w <code>env</code>.</td></tr>
               <tr><td>Timeout przy pierwszym uruchomieniu</td><td>Pierwszy <code>npx</code> pobiera pakiet. Zwiększ timeout klienta (Codex: kreator ustawia 60 s / 120 s) i spróbuj ponownie.</td></tr>
-              <tr><td>Za dużo narzędzi / model się gubi</td><td>Ogranicz bazy: <code>--sources=nauka</code> lub tryb <code>--mode=router</code> (3 narzędzia zamiast {data.stats.granularToolsCount}).</td></tr>
-              <tr><td>Narzędzia <code>pbn_*</code> zwracają błąd kluczy</td><td>Dodaj <code>PBN_APP_ID</code> i <code>PBN_APP_TOKEN</code> do <code>env</code>; pozostałe bazy działają bez kluczy.</td></tr>
+              <tr><td>Za dużo narzędzi / model się gubi</td><td>Usuń <code>--mode=granular</code> (router ma 3 narzędzia zamiast {data.stats.granularToolsCount}) albo ogranicz bazy: <code>--sources=nauka</code>.</td></tr>
+              <tr><td>Narzędzia <code>pbn_*</code> zwracają błąd kluczy</td><td>Dodaj <code>PBN_APP_ID</code> i <code>PBN_APP_TOKEN</code> do <code>env</code>. Brak tych kluczy nie wpływa na inne bazy.</td></tr>
               <tr><td>Baza źródłowa zwraca 404 / pustą listę</td><td>Część portali zmienia API (np. Vaadin, dLibra PoW). Sprawdź tę samą frazę w portalu bazy z katalogu powyżej i zgłoś regresję na GitHub Issues.</td></tr>
               <tr><td>OAuth wraca na /login, token wygasł</td><td>Access token żyje 1 h (refresh 30 dni). Usuń konektor i dodaj ponownie; sprawdź, czy klient obsługuje PKCE S256 i DCR.</td></tr>
               <tr><td>Limit 100/mies. wyczerpany (chmura)</td><td>Sprawdź <code>/api/quota</code> na koncie albo przejdź na serwer lokalny przez stdio (bez limitu chmury).</td></tr>

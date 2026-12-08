@@ -4,13 +4,14 @@ import { toToolErrorText } from "../tool-error-handling.js";
  * Docs: https://wolnelektury.pl/api/
  *
  * The flat /api/books/ catalog returns a multi-megabyte JSON array — do not call it.
- * Use taxonomy lists to find slugs, then filter_books or get_book / get_collection.
+ * Search with search_books, or use taxonomy slugs with filter_books, get_book and get_collection.
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
+import { readTool } from "./shared.js";
 
 const API_BASE = "https://wolnelektury.pl/api";
 const JSON_HEADERS = { Accept: "application/json" };
@@ -47,6 +48,35 @@ function buildFilteredBooksPath(args: {
 const taxonomyKind = z.enum(["authors", "epochs", "genres", "kinds", "themes", "collections"]);
 
 export function registerWolneLekturyTools(server: McpServer, env: Env): void {
+  readTool(
+    server,
+    "wolnelektury_search_books",
+    "Wyszukuje utwory w Wolnych Lekturach po słowach z tytułu lub nazwiska autora. Zwraca slugi dla wolnelektury_get_book.",
+    {
+      query: z.string().trim().min(2).max(200).describe("Słowa z tytułu lub nazwiska autora, np. lalka."),
+      limit: z.number().int().min(1).max(50).default(10).describe("Maksymalna liczba wyników."),
+      offset: z.number().int().min(0).default(0).describe("Liczba wyników do pominięcia."),
+    },
+    async ({ query, limit, offset }) => {
+      const url = `${API_BASE}/2/books/?${new URLSearchParams({ search: query, limit: String(limit), offset: String(offset) })}`;
+      const key = makeCacheKey("wolnelektury_search", { query, limit, offset });
+      const data = JSON.parse(await cachedFetch(env.CACHE_KV, key, url, { headers: JSON_HEADERS }, FILTER_TTL)) as {
+        totalItems: number;
+        member: { slug: string; title: string; url: string; authors?: { name: string }[] }[];
+      };
+      return {
+        total: data.totalItems,
+        next_offset: offset + data.member.length < data.totalItems ? offset + data.member.length : null,
+        items: data.member.map((b) => ({
+          get_record: `wolnelektury:${b.slug}`,
+          title: b.title,
+          authors: b.authors?.map((a) => a.name),
+          url: b.url,
+        })),
+      };
+    },
+  );
+
   server.tool(
     "wolnelektury_get_book",
     [
@@ -120,7 +150,7 @@ export function registerWolneLekturyTools(server: McpServer, env: Env): void {
   server.tool(
     "wolnelektury_filter_books",
     [
-      "List books matching combined filters (AND). API does not expose full-text search; this is the supported way to narrow the catalog.",
+      "List books matching combined filters (AND). For title or author words use wolnelektury_search_books.",
       "Paths are built as /api/authors/.../epochs/.../genres/.../kinds/.../books/ (see https://wolnelektury.pl/api/).",
       "Set parent_only=true to use parent_books/ (top-level works only, no sub-volumes).",
       "Requires at least one filter. Filtering only by kind_slug can return a large JSON (~1MB+); prefer adding author or epoch when possible.",
