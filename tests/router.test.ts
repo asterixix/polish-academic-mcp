@@ -185,7 +185,10 @@ test("search mieści się w budżecie, dzieli go między źródła i mówi, jak 
   assert.match(list, /"id":"isap"/);
 });
 
-test("search nie czeka na spóźnione źródło i podaje wywołanie do ponowienia", async (t) => {
+for (const [sources, seconds] of [
+  [["katalog_bn", "isap"], 8],
+  [["katalog_bn", "isap", "eli", "saos", "bn", "ruj", "amu"], 15],
+] as const) test(`search nie czeka na spóźnione źródło (${sources.length} źródeł, ${seconds} s) i podaje wywołanie do ponowienia`, async (t) => {
   t.mock.method(globalThis, "fetch", (url: string) =>
     String(url).includes("bn.org.pl")
       ? new Promise<Response>(() => {})
@@ -194,7 +197,7 @@ test("search nie czeka na spóźnione źródło i podaje wywołanie do ponowieni
   const routerClient = new Client({ name: "deadline-test", version: "1.0.0" });
   const deferred: Promise<unknown>[] = [];
   const router = createServer({ CACHE_KV: createMemoryCacheStore(), waitUntil: (task) => deferred.push(task) }, {
-    sources: parseSourceSelection("katalog_bn,isap").ids,
+    sources: parseSourceSelection(sources.join(",")).ids,
   });
   t.after(async () => {
     await routerClient.close();
@@ -203,17 +206,17 @@ test("search nie czeka na spóźnione źródło i podaje wywołanie do ponowieni
   await router.connect(serverTransport);
   await routerClient.connect(clientTransport);
 
-  // Skraca termin 8 s. t.mock.timers ma inny podpis w Node 18 niż w 20+.
+  // Skraca termin. t.mock.timers ma inny podpis w Node 18 niż w 20+.
   const realSetTimeout = globalThis.setTimeout;
   t.mock.method(globalThis, "setTimeout", (fn: () => void, ms?: number) =>
-    realSetTimeout(fn, ms === 8_000 ? 200 : ms));
+    realSetTimeout(fn, ms === seconds * 1000 ? 200 : ms));
   const result = await routerClient.callTool({
     name: "search",
-    arguments: { query: "Kopernik", sources: ["katalog_bn", "isap"] },
+    arguments: { query: "Kopernik", sources },
   });
   const text = (result.content as Array<{ text: string }>)[0].text;
 
-  assert.match(text, /Bez odpowiedzi w 8 s: katalog_bn\./);
+  assert.match(text, new RegExp(`Bez odpowiedzi w ${seconds} s: katalog_bn\\.`));
   assert.match(text, /search \{"query":"Kopernik","sources":\["katalog_bn"\]\}/);
   assert.match(text, /=== \[isap\]/);
   assert.doesNotMatch(text, /=== \[katalog_bn\]/);
@@ -353,6 +356,10 @@ test("strona zapory z kodem 200 jest błędem i nie trafia do cache", async (t) 
   const kv = createMemoryCacheStore();
   await assert.rejects(cachedFetch(kv, "k", "https://api.sejm.gov.pl/x"), { status: 503 });
   assert.equal(await kv.get("k"), null);
+  t.mock.method(globalThis, "fetch", async () =>
+    new Response("<!doctype html><html><head><title>Making sure you&#39;re not a bot!</title></head></html>"));
+  await assert.rejects(cachedFetch(kv, "a", "https://repod.icm.edu.pl/api/search"), { status: 503 });
+  assert.equal(await kv.get("a"), null);
 });
 
 test("router wyszukuje zbiory online ANK po numerze i odczytuje wszystkie pozycje zespołu", async (t) => {

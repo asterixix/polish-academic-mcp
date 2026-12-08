@@ -241,9 +241,9 @@ export async function cachedFetch(
 
   const text = await response.text();
 
-  // Zapory (F5 ASM, WEDOS) odpowiadają 200 ze stroną blokady: to błąd, nie treść, i nie trafia do cache.
+  // Zapory (F5 ASM, WEDOS, Anubis) odpowiadają 200 ze stroną blokady: to błąd, nie treść, i nie trafia do cache.
   const head = text.slice(0, 4096);
-  if (/<title>\s*Request Rejected|WEDOS\.protection|Security verification required/i.test(head)) {
+  if (/<title>\s*(Request Rejected|Making sure you)|WEDOS\.protection|Security verification required|\/x\/cmd\/anubis\//i.test(head)) {
     const blocked = new Error(
       `Źródło zablokowało zapytanie zaporą (${new URL(url).hostname}); spróbuj później albo innym źródłem.`,
     ) as CacheError;

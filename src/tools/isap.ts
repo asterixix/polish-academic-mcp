@@ -242,7 +242,8 @@ function registerActTools(
           );
           return { content: [{ type: "text", text }] };
         } catch (err) {
-          const msg = toToolErrorText(err);
+          let msg = toToolErrorText(err);
+          if (source === "isap" && msg.includes("zaporą")) msg += ' Te same akty: search z sources=["eli"].';
           return {
             content: [{ type: "text", text: `Error calling ${source}_search_acts: ${msg}` }],
             isError: true,
