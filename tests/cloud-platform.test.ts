@@ -706,7 +706,7 @@ test("zgodność z katalogami Claude, ChatGPT i Perplexity: adnotacje narzędzi,
   assert.equal(metaJson.repository_url, "https://github.com/asterixix/polish-academic-mcp");
   assert.ok(metaJson.example_prompts.length >= 4);
   assert.equal(metaJson.annotations_summary.router_tool_count, 3);
-  assert.equal(metaJson.annotations_summary.granular_tool_count, 188); // 197 bez lokalnych: vat (2), kvk (1), nid (1), ceidg (2), uprp (2), rspo (1)
+  assert.equal(metaJson.annotations_summary.granular_tool_count, 187); // 197 bez lokalnych: vat (2), kvk (1), nid (1), ceidg (2), uprp (2), rspo (1), plock_genea (1)
 });
 
 test("UI zawiera strony privacy/terms/connectors i logo w markupie", async () => {

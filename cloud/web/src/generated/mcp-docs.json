@@ -1563,11 +1563,11 @@
       "group": "kultura",
       "name": "AP Płock: Baza GENEA",
       "requiresAuth": false,
-      "localOnly": false,
+      "localOnly": true,
       "portalUrl": "https://archiwum.plock.ap.gov.pl",
       "apiUrl": "https://archiwum.plock.ap.gov.pl/wp-content/uploads/2021/03/GENEA.xlsx",
       "protocol": "XLSX Parser (in-memory)",
-      "notes": "Indeks genealogiczny GENEA Archiwum Państwowego w Płocku (automatyczna ekstrakcja arkusza XLSX).",
+      "notes": "Indeks genealogiczny GENEA Archiwum Państwowego w Płocku (automatyczna ekstrakcja arkusza XLSX). Działa tylko lokalnie, bo arkusz przekracza limit pamięci serwera zdalnego.",
       "primarySearch": "plock_genea_search",
       "primaryGet": "plock_genea_search",
       "operations": [

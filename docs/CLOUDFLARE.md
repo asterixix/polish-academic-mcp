@@ -50,7 +50,7 @@ Przed wdrożeniem na koncie Cloudflare powiązanym z pamcp.pl:
 6. Dla narzędzi `europeana_*` ustaw sekret `EUROPEANA_API_KEY` (dla usługi publicznej klucz projektowy).
 7. Jeśli potrzebujesz konta recenzenckiego, ustaw sekrety `REVIEWER_DEMO_EMAIL` i `REVIEWER_DEMO_PASSWORD`.
 
-Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp` i `rspo`) nie działają w Workerze.
+Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp`, `rspo` i `plock_genea`) nie działają w Workerze.
 
 Po wydaniu przetestuj w każdym kliencie, po zalogowaniu:
 
