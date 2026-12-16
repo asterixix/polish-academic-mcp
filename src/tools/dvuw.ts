@@ -6,10 +6,12 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { cachedFetch, makeCacheKey } from "../cache.js";
 import type { Env } from "../types.js";
+import { dataciteRecord, dataciteSearch } from "./open-metadata.js";
 import { readTool, upstreamError } from "./shared.js";
 
 const API = "https://danebadawcze.uw.edu.pl/api";
 const TTL = 86_400;
+const DATACITE_CLIENT = "repod.dbuw";
 const DOI = /^(?:doi:)?10\.\d{4,9}\/[A-Za-z0-9._/-]+$/;
 
 type Field = { typeName: string; value: unknown };
@@ -55,6 +57,10 @@ export function registerDvuwTools(server: McpServer, env: Env): void {
       offset: z.number().int().min(0).default(0).describe("Liczba wyników do pominięcia."),
     },
     async ({ query, limit, offset }) => {
+      if (env.HOSTED) {
+        const found = await dataciteSearch(env, DATACITE_CLIENT, query, limit, offset);
+        return { ...found, items: found.items.map((d) => ({ get_record: `dvuw:doi:${d.doi}`, ...d })) };
+      }
       const params = new URLSearchParams({ q: query, type: "dataset", per_page: String(limit), start: String(offset) });
       const data = await get<{
         total_count: number;
@@ -79,6 +85,7 @@ export function registerDvuwTools(server: McpServer, env: Env): void {
     "Metadane zbioru danych badawczych UW po DOI, z listą plików i adresami do ich pobrania.",
     { id: z.string().regex(DOI, "DOI, np. doi:10.58132/FXKKHI").describe("Identyfikator DOI zwrócony przez dvuw_search, np. doi:10.58132/FXKKHI.") },
     async ({ id }) => {
+      if (env.HOSTED) return dataciteRecord(env, DATACITE_CLIENT, id.replace(/^doi:/, ""));
       const doi = id.startsWith("doi:") ? id : `doi:${id}`;
       const data = await get<Dataset>(`${API}/datasets/:persistentId/?${new URLSearchParams({ persistentId: doi })}`);
       const version = data.latestVersion;

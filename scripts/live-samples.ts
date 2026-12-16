@@ -277,7 +277,7 @@ export const LIVE_SAMPLE_ARGS: Record<string, Record<string, unknown>> = {
   // repod_search: query required; type optional enum
   repod_search: { query: "climate Poland", type: "dataset", per_page: 10, start: 0 },
   // repod_get_dataset: doi in "10.18150/XXXXXX" format
-  repod_get_dataset: { doi: "10.18150/RXTBQF" },
+  repod_get_dataset: { doi: "10.18150/ALCS44" },
 
   // ── arXiv / CORE / ORE / F1000Research ───────────────────────────────────
   arxiv_search: { query: "graphene oxide", limit: 5 },

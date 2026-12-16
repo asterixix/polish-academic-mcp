@@ -335,6 +335,7 @@ const ID_PARAM_CANDIDATES = [
   "unit_id",
   "identifier",
   "set_no",
+  "doi",
 ] as const;
 
 function slugifyPolish(input: string): string {

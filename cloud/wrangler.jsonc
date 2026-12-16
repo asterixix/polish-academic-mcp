@@ -110,7 +110,7 @@
   //   npx wrangler secret put CF_ACCOUNT_ID
   //   npx wrangler secret put ORCID_CLIENT_ID / ORCID_CLIENT_SECRET
   //   npx wrangler secret put CF_API_TOKEN
-  //   npx wrangler secret put BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN / EUROPEANA_API_KEY
+  //   npx wrangler secret put BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN / EUROPEANA_API_KEY / OPENALEX_API_KEY
   //   npx wrangler secret put REVIEWER_DEMO_EMAIL / REVIEWER_DEMO_PASSWORD
   // Local: copy .dev.vars.example → .dev.vars (gitignored).
 }

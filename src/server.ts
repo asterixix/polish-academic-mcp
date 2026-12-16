@@ -263,6 +263,7 @@ export function missingCredentialSources(env: Env): Set<SourceId> {
   const missing = new Set<SourceId>();
   if (!(env.PBN_APP_ID && env.PBN_APP_TOKEN)) missing.add("pbn");
   if (!env.EUROPEANA_API_KEY) missing.add("europeana");
+  if (env.HOSTED && !env.OPENALEX_API_KEY) missing.add("ppm");
   if (!env.CEIDG_TOKEN) missing.add("ceidg");
   if (!env.UPRP_API_KEY) missing.add("uprp");
   if (!(env.RSPO_USER && env.RSPO_PASSWORD)) missing.add("rspo");

@@ -26,7 +26,7 @@ export interface SourceDescriptor {
   group: SourceGroup;
   name: string;
   requiresAuth?: boolean;
-  /** Not offered by the hosted Worker: per-IP limits, files too big for it, or a site that answers Workers with a bot check. */
+  /** Not offered by the hosted Worker: per-IP limits or files too big for it. */
   localOnly?: boolean;
 }
 
@@ -41,8 +41,8 @@ export const SOURCES = [
   { id: "dspace", group: "nauka", name: "Repozytoria uczelni DSpace (UW, KUL, UR, UMK, Lublin, Łódź)" },
   { id: "icm", group: "nauka", name: "Otwarte Dane Badawcze ICM UW" },
   { id: "rodbuk", group: "nauka", name: "RODBuK" },
-  { id: "repod", group: "nauka", name: "RePOD", localOnly: true },
-  { id: "dvuw", group: "nauka", name: "Dane Badawcze UW", localOnly: true },
+  { id: "repod", group: "nauka", name: "RePOD" },
+  { id: "dvuw", group: "nauka", name: "Dane Badawcze UW" },
   { id: "arxiv", group: "nauka", name: "arXiv — preprinty" },
   { id: "core", group: "nauka", name: "CORE — agregator publikacji open access" },
   { id: "ore", group: "nauka", name: "Open Research Europe (ore.eu)" },
@@ -52,7 +52,7 @@ export const SOURCES = [
   { id: "ludzie", group: "nauka", name: "Ludzie Nauki" },
   { id: "baztol", group: "nauka", name: "BazTOL (Politechnika Poznańska)" },
   { id: "sum", group: "nauka", name: "Katalog Biblioteki ŚUM" },
-  { id: "ppm", group: "nauka", name: "Polska Platforma Medyczna", localOnly: true },
+  { id: "ppm", group: "nauka", name: "Polska Platforma Medyczna" },
   { id: "re3data", group: "nauka", name: "re3data — rejestr repozytoriów danych badawczych" },
   { id: "kvk", group: "nauka", name: "KVK — Karlsruher Virtueller Katalog", localOnly: true },
   { id: "clarin", group: "nauka", name: "CLARIN-PL — korpusy językowe" },

@@ -22,6 +22,7 @@ import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
 import { decodeHtmlEntities, extractCompactHtml } from "../extract.js";
+import { openalexPpmRecord, openalexPpmSearch } from "./open-metadata.js";
 
 const PPM_ORIGIN = "https://ppm.edu.pl";
 const HTML_HEADERS = {
@@ -256,6 +257,10 @@ export function registerPpmTools(server: McpServer, env: Env): void {
     },
     async ({ query, resource_type, institution, page }) => {
       try {
+        if (env.HOSTED) {
+          const found = await openalexPpmSearch(env, query.trim(), resource_type, institution, page);
+          return { content: [{ type: "text", text: JSON.stringify(found) }] };
+        }
         const params = new URLSearchParams({
           r: resource_type,
           q: query.trim(),
@@ -338,6 +343,9 @@ export function registerPpmTools(server: McpServer, env: Env): void {
     },
     async ({ id }) => {
       try {
+        if (env.HOSTED) {
+          return { content: [{ type: "text", text: JSON.stringify(await openalexPpmRecord(env, id)) }] };
+        }
         const trimmed = id.trim();
         let entityType = "article";
         let recordId = trimmed;

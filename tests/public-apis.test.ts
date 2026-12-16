@@ -334,6 +334,47 @@ test("Dane Badawcze UW i wzorce BN: bez kontaktów, identyfikator wzorca nie naz
   assert.deepEqual(JSON.parse(found.text), { authorities: [{ authority_id: 3, name: "Prus" }], next_since_id: 9 });
 });
 
+test("Serwer zdalny: RePOD i Dane UW z DataCite, PPM z OpenAlex, bez zapytań do blokujących serwisów", async (t) => {
+  const reply = (url: string, init?: RequestInit) => {
+    const { hostname, searchParams, pathname } = new URL(url);
+    if (hostname === "api.datacite.org") {
+      const client = pathname.endsWith("OBCY") ? "inne.repo" : pathname.startsWith("/dois/10.58132") ? "repod.dbuw" : "tib.repod";
+      const data = {
+        attributes: {
+          doi: "10.18150/abc", url: "https://repod.icm.edu.pl/citation?persistentId=doi:10.18150/ABC",
+          titles: [{ title: "Zbiór" }], contributors: [{ name: "Osoba kontaktowa" }],
+        },
+        relationships: { client: { data: { id: client } } },
+      };
+      if (pathname !== "/dois") return json({ data });
+      assert.equal(searchParams.get("query"), "soil climate Poland");
+      assert.equal(searchParams.get("page[number]"), "3");
+      return json({ data: [data], meta: { total: 1 } });
+    }
+    assert.equal(hostname, "api.openalex.org");
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer SEKRET");
+    const locations = ["WUM1", "SUM2"].map((id) => ({ source: { id: "https://openalex.org/S7407055462" }, landing_page_url: `https://ppm.edu.pl/info/phd/${id}/`, pdf_url: null }));
+    return json({ meta: { count: 1 }, results: [{ doi: null, title: "Praca", type: "dissertation", locations, abstract_inverted_index: { serca: [1], Choroby: [0] } }] });
+  };
+  const env = { HOSTED: true, OPENALEX_API_KEY: "SEKRET" };
+  const { call } = await router(t, "repod,dvuw,ppm", reply, env);
+  const repod = await call("search", { query: "soil/climate (Poland", sources: ["repod"], filters: { start: 20, per_page: 10 }, format: "raw" });
+  assert.match(repod.text, /10\.18150\/ABC/);
+  const dataset = await call("get_record", { id: "repod:10.18150/ABC" });
+  assert.match(dataset.text, /DataCite/);
+  assert.doesNotMatch(dataset.text, /kontaktowa/);
+  assert.equal((await call("get_record", { id: "dvuw:doi:10.58132/ABC" })).error, false);
+  assert.match((await call("get_record", { id: "repod:10.18150/OBCY" })).text, /nie ma zbioru/);
+
+  const ppm = await call("search", { query: "serce", sources: ["ppm"], filters: { resource_type: "phd", institution: "SUM" } });
+  assert.match(ppm.text, /phd\/SUM2/);
+  assert.match((await call("get_record", { id: "ppm:phd/SUM2" })).text, /Choroby serca/);
+  assert.match((await call("search", { query: "serce", sources: ["ppm"], filters: { resource_type: "patent" } })).text, /wersji lokalnej/);
+
+  const noKey = await router(t, "ppm", () => assert.fail("bez klucza nie ma zapytania"), { HOSTED: true });
+  assert.match((await noKey.call("search", { query: "serce", sources: ["ppm"] })).text, /OPENALEX_API_KEY/);
+});
+
 test("BZP: lista bez treści HTML, rekord pyta o rok z numeru ogłoszenia", async (t) => {
   const notice = { noticeType: "ContractNotice", noticeNumber: "2025/BZP 00000001/01", objectId: "o", orderObject: "Regały", htmlBody: "<p>Treść</p>" };
   const asked: URL[] = [];
