@@ -72,7 +72,7 @@ const SOURCE_META = {
     portalUrl: "https://repod.icm.edu.pl",
     apiUrl: "https://repod.icm.edu.pl/api/search",
     protocol: "Dataverse REST JSON",
-    notes: "Repozytorium Otwartych Danych Badawczych ICM UW (wyszukiwanie i pobieranie metadanych DOI).",
+    notes: "Tylko lokalnie, bo serwis blokuje zapytania serwera zdalnego. Repozytorium Otwartych Danych Badawczych ICM UW (wyszukiwanie i pobieranie metadanych DOI).",
   },
   arxiv: {
     portalUrl: "https://arxiv.org",
@@ -132,7 +132,7 @@ const SOURCE_META = {
     portalUrl: "https://ppm.edu.pl",
     apiUrl: "https://ppm.edu.pl/index.seam",
     protocol: "Omega-PSIR / JSF Seam + REST",
-    notes: "Polska Platforma Medyczna — publikacje, doktoraty, dane badawcze, patenty i profile 8 uczelni medycznych.",
+    notes: "Tylko lokalnie, bo serwis blokuje zapytania serwera zdalnego. Polska Platforma Medyczna — publikacje, doktoraty, dane badawcze, patenty i profile 8 uczelni medycznych.",
   },
   dane: {
     portalUrl: "https://dane.gov.pl",
@@ -430,7 +430,7 @@ const SOURCE_META = {
     portalUrl: "https://danebadawcze.uw.edu.pl",
     apiUrl: "https://danebadawcze.uw.edu.pl/api",
     protocol: "Dataverse REST JSON",
-    notes: "Dane badawcze Uniwersytetu Warszawskiego.",
+    notes: "Tylko lokalnie, bo serwis blokuje zapytania serwera zdalnego. Dane badawcze Uniwersytetu Warszawskiego.",
   },
   dbw: {
     portalUrl: "https://dbw.stat.gov.pl",

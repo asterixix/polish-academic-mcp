@@ -1084,13 +1084,13 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   {
-    id: "dzienniki-gostycyn",
+    id: "dzienniki-uzdrowiska",
     source: "dzienniki",
-    question: "Jakie uchwały gminy Gostycyn ogłoszono w kujawsko-pomorskim dzienniku urzędowym?",
+    question: "Jakie uchwały o uzdrowiskach ogłoszono w dolnośląskim dzienniku urzędowym?",
     steps: [
       {
         tool: "dzienniki_search",
-        args: { query: "Gostycyn", wojewodztwo: "KP", limit: 3 },
+        args: { query: "uzdrowiskow", wojewodztwo: "dolnośląskie", limit: 3 },
         capture: { item: '"get_record"\\s*:\\s*"dzienniki:([^"]+)"' },
       },
       { tool: "dzienniki_get_act", args: { eli: "$item" } },

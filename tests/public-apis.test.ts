@@ -222,6 +222,41 @@ test("Dzienniki: klucze wielką literą, puste daty i brak aktu (204)", async (t
   assert.equal((await call("get_record", { id: "dzienniki:POL_WOJ_KP/2026/9999" })).error, true);
 });
 
+test("Dzienniki: nazwa województwa działa jak kod, a brak połączenia ma czytelny komunikat", async (t) => {
+  const { call } = await router(t, "dzienniki", (url) => {
+    if (url.includes("malopolska")) return new Response("error code: 526", { status: 526 });
+    if (url.includes("gdansk")) return new Response("error code: 522", { status: 522 });
+    assert.match(url, /^https:\/\/edzienniki\.duw\.pl\//);
+    return json({ totalCount: 1, items: [{ eli: "POL_WOJ_DS/2026/1", title: "Uchwała" }] });
+  });
+  const search = (wojewodztwo: string) => call("search", { query: "uchwała", sources: ["dzienniki"], filters: { wojewodztwo } });
+  assert.match((await search("dolnośląskie")).text, /dzienniki:POL_WOJ_DS\/2026\/1\b/);
+  assert.match((await search("MP")).text, /niepełny łańcuch certyfikatów/);
+  assert.match((await search("pomorskie")).text, /Serwer źródła nie odpowiada \(HTTP 522\)/);
+});
+
+test("Router: brak wymaganych pól wraca z ich opisem, a query trafia do wymaganego identyfikatora", async (t) => {
+  const { call, upstream } = await router(t, "bdl,swa", () => new Response("<html><body>Zespół 4156</body></html>"));
+  const missing = await call("get_record", { id: "040416707054", source: "bdl", operation: "bdl_get_data_by_unit", params: { "var-id": [151868] } });
+  assert.equal(missing.error, true);
+  assert.match(missing.text, /bdl_get_data_by_unit wymaga parametrów[\s\S]*- variable_ids: /);
+  const scalar = await call("get_record", { id: "040416707054", operation: "bdl_get_data_by_unit", params: { variable_ids: "151868" } });
+  assert.match(scalar.text, /- variable_ids: /);
+  assert.equal(upstream.mock.callCount(), 0);
+
+  const unit = await call("search", { operation: "swa_get_unit", query: "4156", filters: { kind: "zespol" } });
+  assert.equal(unit.error, false, unit.text);
+  assert.match(String(upstream.mock.calls[0].arguments[0]), /4156/);
+  assert.doesNotMatch(unit.text, /query pominięte/);
+});
+
+test("arXiv: operatory między słowami nie stają się szukanymi słowami", async () => {
+  const { arxivQuery } = await import("../src/tools/arxiv.js");
+  assert.equal(arxivQuery("graphene hall"), "all:graphene AND all:hall");
+  assert.equal(arxivQuery("AI literacy OR XAI"), "(all:AI AND all:literacy) OR (all:XAI)");
+  assert.equal(arxivQuery("au:Novoselov OR ti:graphene"), "au:Novoselov OR ti:graphene");
+});
+
 test("DSpace: niedostępne repozytorium nie psuje reszty, a proweniencja nie wychodzi", async (t) => {
   const uuid = "0bdc8a25-f536-4e69-957e-376820b09164";
   const item = { uuid, handle: "1/2", metadata: { "dc.title": [{ value: "Praca" }], "dc.description.provenance": [{ value: "dodał jan@example.org" }] } };
@@ -315,20 +350,36 @@ test("BZP: lista bez treści HTML, rekord pyta o rok z numeru ogłoszenia", asyn
   assert.equal(asked[1].searchParams.get("NoticeNumber"), "2025/BZP 00000001/01");
 });
 
-test("SUDOP: czeka na wynik z kolejki i buforuje tylko gotowy", async (t) => {
+test("SUDOP: powtórzone zapytanie wraca do swojego miejsca w kolejce, a gotowy wynik jest buforowany", async (t) => {
+  // Czekanie 5 s przesuwa tylko zegar testu.
+  const realTimeout = globalThis.setTimeout;
+  const realNow = Date.now;
+  let skew = 0;
+  t.mock.method(Date, "now", () => realNow() + skew);
+  t.mock.method(globalThis, "setTimeout", ((fn: () => void, ms?: number) => {
+    if (ms !== 5000) return realTimeout(fn, ms);
+    skew += ms;
+    return realTimeout(fn, 0);
+  }) as typeof setTimeout);
+
   const asked: string[] = [];
+  let ready = false;
+  const redirect = (location: string) => new Response(null, { status: 303, headers: { location } });
   const { call } = await router(t, "sudop", (url) => {
-    asked.push(url);
-    if (url.includes("bez-kolejki")) return new Response(null, { status: 303, headers: { location: "/sudop-api/api/wynik/1" } });
-    return asked.length === 2
-      ? new Response("jeszcze nie", { status: 404 })
-      : json({ "liczba-wynikow": 1, wyniki: [{ "nazwa-beneficjenta": "Firma" }] });
+    asked.push(new URL(url).pathname);
+    if (url.includes("/przypadki-pomocy?")) return redirect("https://api-sudop.uokik.gov.pl/sudop-api/api/kolejka/1");
+    if (url.endsWith("/kolejka/1")) return ready ? redirect("/sudop-api/api/wynik/1") : new Response("Przygotowywanie odpowiedzi");
+    return json({ "liczba-wynikow": 1, wyniki: [{ "nazwa-beneficjenta": "Firma" }] });
   });
-  for (let i = 0; i < 2; i++) {
-    assert.match((await call("search", { query: "5260250995", sources: ["sudop"] })).text, /Firma/);
-  }
-  assert.equal(asked.length, 3);
-  assert.equal(asked[2], "https://api-sudop.uokik.gov.pl/sudop-api/api/wynik/1");
+  const search = () => call("search", { query: "5260250995", sources: ["sudop"] });
+  const waiting = await search();
+  assert.equal(waiting.error, true);
+  assert.match(waiting.text, /Ponów to samo zapytanie za minutę/);
+
+  ready = true;
+  asked.length = 0;
+  for (let i = 0; i < 2; i++) assert.match((await search()).text, /Firma/);
+  assert.deepEqual(asked, ["/sudop-api/api/kolejka/1", "/sudop-api/api/wynik/1"]);
 
   const foreign = await router(t, "sudop", () => new Response(null, { status: 303, headers: { location: "https://example.org/x" } }));
   assert.equal((await foreign.call("search", { query: "5260250995", sources: ["sudop"] })).error, true);

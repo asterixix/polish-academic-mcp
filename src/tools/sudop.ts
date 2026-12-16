@@ -1,6 +1,6 @@
 /**
  * SUDOP (UOKiK): public aid granted to businesses, no key, 15 requests a minute.
- * A search answers 303 with the address of a result that is ready a few seconds later.
+ * A search answers 303 with a queue ticket; the ticket answers 200 while it waits and 303 once the result is ready.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -9,10 +9,11 @@ import type { Env } from "../types.js";
 import { InputError, readTool, isoDate } from "./shared.js";
 
 const ORIGIN = "https://api-sudop.uokik.gov.pl";
-const SEARCH = `${ORIGIN}/sudop-api/api/przypadki-pomocy-bez-kolejki`;
+const SEARCH = `${ORIGIN}/sudop-api/api/przypadki-pomocy`;
 const TTL = 3600;
+const TICKET_TTL = 1800;
 const WAIT_MS = 30_000;
-const POLL_MS = 2000;
+const POLL_MS = 5000;
 
 type Result = { "liczba-wynikow": number; wyniki: Record<string, unknown>[] };
 
@@ -20,28 +21,41 @@ const failed = async (response: Response) =>
   new InputError(`SUDOP: HTTP ${response.status} ${(await response.text()).slice(0, 500)}`.trim());
 
 export function registerSudopTools(server: McpServer, env: Env): void {
-  /** Only the finished result is cached, never the queue ticket. */
+  /** A repeated question goes on waiting for the ticket it already has instead of joining the end of the queue. */
   async function fetchResult(url: string): Promise<string> {
     const key = makeCacheKey("sudop", { url });
     const cached = await env.CACHE_KV.get(key);
     if (cached !== null) return cached;
+    const ticketKey = makeCacheKey("sudop_ticket", { url });
     const deadline = Date.now() + WAIT_MS;
-    const options = () => ({ redirect: "manual" as const, signal: AbortSignal.timeout(WAIT_MS) });
-    const queued = await fetch(url, options());
-    const location = queued.headers.get("location");
-    const target = location ? new URL(location, ORIGIN) : null;
-    if (queued.status !== 303 || target?.origin !== ORIGIN) throw await failed(queued);
-    for (;;) {
-      const response = await fetch(target, options());
-      if (response.ok) {
+    let target = (await env.CACHE_KV.get(ticketKey)) ?? url;
+    for (let redirects = 0; ; ) {
+      const response = await fetch(target, { redirect: "manual", signal: AbortSignal.timeout(WAIT_MS) });
+      const location = response.headers.get("location");
+      const next = response.status === 303 && location ? new URL(location, ORIGIN) : null;
+      const waiting = target.includes("/kolejka/");
+      if (next?.origin === ORIGIN && redirects++ < 3) {
+        await response.body?.cancel();
+        target = next.href;
+        if (!waiting) await env.CACHE_KV.put(ticketKey, target, { expirationTtl: TICKET_TTL });
+        continue;
+      }
+      if (!response.ok) {
+        // An expired ticket must not block the next attempt.
+        await env.CACHE_KV.put(ticketKey, url, { expirationTtl: TICKET_TTL });
+        throw await failed(response);
+      }
+      if (!waiting) {
         const text = await response.text();
         env.CACHE_KV.put(key, text, { expirationTtl: TTL }).catch(() => {});
         return text;
       }
-      if (response.status !== 404) throw await failed(response);
       if (Date.now() + POLL_MS > deadline) {
-        throw new InputError("SUDOP: wynik nie był gotowy po 30 sekundach. Zawęź zapytanie (zakres dat, NIP) i spróbuj ponownie.");
+        throw new InputError(
+          "SUDOP: rejestr UOKiK jeszcze przygotowuje odpowiedź. Ponów to samo zapytanie za minutę; wróci ono do tego samego miejsca w kolejce.",
+        );
       }
+      await response.body?.cancel();
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }
   }
@@ -49,7 +63,7 @@ export function registerSudopTools(server: McpServer, env: Env): void {
   readTool(
     server,
     "sudop_search",
-    "Przypadki pomocy publicznej i de minimis udzielonej przedsiębiorcom (rejestr SUDOP UOKiK): kto, komu, ile i na jakiej podstawie. Trwa kilka sekund.",
+    "Przypadki pomocy publicznej i de minimis udzielonej przedsiębiorcom (rejestr SUDOP UOKiK): kto, komu, ile i na jakiej podstawie. Rejestr kolejkuje zapytania: gdy wynik nie jest gotowy w 30 s, ponów to samo zapytanie za minutę.",
     {
       query: z.string().regex(/^\d{10}$/, "NIP beneficjenta, 10 cyfr").optional()
         .describe("NIP beneficjenta. Rejestr nie wyszukuje po nazwie firmy."),

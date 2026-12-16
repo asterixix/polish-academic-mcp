@@ -7,6 +7,8 @@ export interface CloudEnv {
   DB: D1Database;
   CACHE_KV: KVNamespace;
   ASSETS?: Fetcher;
+  /** Ten sam Worker; jego fetch() podlega placement, a handler crona nie. */
+  SELF?: Fetcher;
   waitUntil?: (task: Promise<unknown>) => void;
   OPENAI_APPS_CHALLENGE?: string;
 

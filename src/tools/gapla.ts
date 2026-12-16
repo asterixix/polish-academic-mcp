@@ -65,7 +65,10 @@ export function registerGaplaTools(server: McpServer, env: Env): void {
             content: [
               {
                 type: "text",
-                text: `Error calling gapla_search: ${toToolErrorText(e)}`,
+                text:
+                  (e as { status?: number }).status === 404
+                    ? "Gapla: wyszukiwarka jest wyłączona (HTTP 404). Serwis odpowiada tak podczas przerwy technicznej; stan sprawdzisz na https://gapla.fn.org.pl."
+                    : `Error calling gapla_search: ${toToolErrorText(e)}`,
               },
             ],
             isError: true,

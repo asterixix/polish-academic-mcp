@@ -396,11 +396,13 @@ function buildSearchArgs(
       } else if (schemaKeys.includes("surname")) {
         raw.surname = cleaned;
       } else {
-        for (const candidate of QUERY_PARAM_CANDIDATES) {
-          if (schemaKeys.includes(candidate)) {
-            raw[candidate] = cleaned;
-            break;
-          }
+        const textField = QUERY_PARAM_CANDIDATES.find((k) => schemaKeys.includes(k));
+        const idField = textField ? undefined : requiredIdField(tool);
+        if (textField) raw[textField] = cleaned;
+        else if (idField && !(idField in raw)) {
+          // Operacja bez pola tekstowego, np. swa_get_unit: query to identyfikator, o ile pasuje do pola.
+          const id = coerceFieldValue(tool.schema[idField], trimmed);
+          if (tool.schema[idField].safeParse(id).success) raw[idField] = id;
         }
       }
     }
@@ -436,6 +438,26 @@ function buildSearchArgs(
   return out;
 }
 
+function requiredIdField(tool: CapturedTool): string | undefined {
+  return ID_PARAM_CANDIDATES.find((k) => tool.schema[k] && !tool.schema[k].safeParse(undefined).success);
+}
+
+/** Router woła handler z pominięciem walidacji SDK, a bez wymaganego pola lub z tekstem zamiast listy handler się wywraca. */
+function unusableArgs(tool: CapturedTool, args: Record<string, unknown>): Awaited<ReturnType<ToolHandler>> | undefined {
+  const fields = Object.entries(tool.schema).flatMap(([key, field]) => {
+    const res = field.safeParse(args[key]);
+    const listExpected = !res.success && (res.error.issues[0] as { expected?: string }).expected === "array";
+    return res.success || (args[key] !== undefined && !listExpected) ? [] : [`${key}: ${field.description ?? res.error.issues[0].message}`];
+  });
+  if (fields.length === 0) return undefined;
+  const text = [
+    `${tool.name} wymaga parametrów (w search podaj je w filters, w get_record w params):`,
+    ...fields.map((field) => `- ${field}`),
+    `Wszystkie parametry: ${Object.keys(tool.schema).join(", ")}.`,
+  ].join("\n");
+  return { content: [{ type: "text", text }], isError: true };
+}
+
 /**
  * Router woła handler z pominięciem walidacji SDK. Filtr tekstowy w złym formacie (np. data)
  * dostaje własny komunikat zamiast trafić do źródła.
@@ -459,7 +481,7 @@ async function callAdapter(
       isError: true,
     };
   }
-  return tool.handler(args);
+  return unusableArgs(tool, args) ?? tool.handler(args);
 }
 
 function acceptsQuery(tool: CapturedTool): boolean {
@@ -473,7 +495,12 @@ function ignoredInputNote(
   filters: Record<string, unknown> | undefined,
 ): string {
   const unknown = Object.keys(filters ?? {}).filter((k) => !tools.some((t) => k in t.schema));
-  const noQuery = query?.trim() ? tools.filter((t) => !acceptsQuery(t)).map((t) => t.name) : [];
+  // Operacja z wymaganym identyfikatorem bierze go z query, chyba że stoi już w filters.
+  const takesId = (t: CapturedTool) => {
+    const field = requiredIdField(t);
+    return field !== undefined && !(field in (filters ?? {}));
+  };
+  const noQuery = query?.trim() ? tools.filter((t) => !acceptsQuery(t) && !takesId(t)).map((t) => t.name) : [];
   if (unknown.length === 0 && noQuery.length === 0) return "";
   return [
     unknown.length ? `Pominięte nieznane filtry: ${unknown.join(", ")}.` : "",
@@ -734,7 +761,7 @@ export function registerRouterTools(
         .string()
         .optional()
         .describe(
-          "Identyfikator pojedynczego źródła (np. ruj, bn, isap, saos, bdl, ppm), dla którego mają zostać zwrócone dokładne schematy parametrów wszystkich operacji.",
+          "Identyfikator pojedynczego źródła (np. ruj, bn, isap, saos, bdl), dla którego mają zostać zwrócone dokładne schematy parametrów wszystkich operacji.",
         ),
       include_operations: z
         .boolean()
@@ -858,7 +885,7 @@ export function registerRouterTools(
         .array(z.string())
         .optional()
         .describe(
-          'Lista identyfikatorów źródeł do równoległego odpytania, np. ["ruj", "bn", "agh", "ppm"] lub ["isap", "saos"].',
+          'Lista identyfikatorów źródeł do równoległego odpytania, np. ["ruj", "bn", "agh", "icm"] lub ["isap", "saos"].',
         ),
       operation: z
         .string()
@@ -1117,7 +1144,7 @@ export function registerRouterTools(
     "get_record",
     [
       "Pobiera pełne metadane, treść dokumentu lub dane badawcze (PDF, HTML, XML/OAI-PMH/EAD, CSV, TSV, XLSX, ZIP, JSON) dla pojedynczego rekordu albo z adresu dokumentu w obsługiwanej bazie. Operacja tylko do odczytu.",
-      'Przyjmuje identyfikator złożony w formacie "źródło:id" (np. "ruj:207985", "isap:DU/2023/123", "saos:12345", "wolnelektury:lalka", "ppm:1234"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https).',
+      'Przyjmuje identyfikator złożony w formacie "źródło:id" (np. "ruj:207985", "isap:DU/2023/123", "saos:12345", "wolnelektury:lalka"), osobne parametry source oraz id albo bezpośredni adres pliku/strony w parametrze url (bądź w polu id zaczynającym się od http/https).',
       "Automatycznie wykrywa powiązane pliki (PDF, CSV/XLSX, manifesty IIIF), odczytuje warstwę tekstową PDF i dane z arkuszy XLSX, wspiera wyszukiwanie w dokumencie (grep) i stronicowanie (offset i max_chars). Dla skanu wymagającego OCR podaje ścieżkę do pobranego pliku lub jego adres URL.",
       "Parametry operacji: list_sources z source=<id>. Dokumentacja: https://pamcp.pl/connectors.",
     ].join(" "),
@@ -1132,7 +1159,7 @@ export function registerRouterTools(
         .string()
         .optional()
         .describe(
-          'Identyfikator źródła danych (np. "ruj", "bn", "isap", "saos", "wolnelektury", "rcin", "ppm").',
+          'Identyfikator źródła danych (np. "ruj", "bn", "isap", "saos", "wolnelektury", "rcin").',
         ),
       url: z
         .string()
@@ -1312,7 +1339,7 @@ export function registerRouterTools(
       }
 
       const args = buildGetRecordArgs(targetTool, resolvedId, params);
-      const result = await targetTool.handler(args);
+      const result = unusableArgs(targetTool, args) ?? (await targetTool.handler(args));
       const rawText = result.content
         .filter((c): c is { type: "text"; text: string } => c.type === "text")
         .map((c) => c.text)

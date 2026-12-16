@@ -706,7 +706,7 @@ test("zgodność z katalogami Claude, ChatGPT i Perplexity: adnotacje narzędzi,
   assert.equal(metaJson.repository_url, "https://github.com/asterixix/polish-academic-mcp");
   assert.ok(metaJson.example_prompts.length >= 4);
   assert.equal(metaJson.annotations_summary.router_tool_count, 3);
-  assert.equal(metaJson.annotations_summary.granular_tool_count, 187); // 197 bez lokalnych: vat (2), kvk (1), nid (1), ceidg (2), uprp (2), rspo (1), plock_genea (1)
+  assert.equal(metaJson.annotations_summary.granular_tool_count, 181); // 197 bez lokalnych: vat (2), kvk (1), nid (1), ceidg (2), uprp (2), rspo (1), plock_genea (1), repod (2), dvuw (2), ppm (2)
 });
 
 test("UI zawiera strony privacy/terms/connectors i logo w markupie", async () => {
@@ -913,6 +913,37 @@ test("sprawdzanie źródeł ma narzędzie z przykładowymi argumentami dla każd
   const probes = HOSTED_SOURCE_IDS.map((id) => [id, probeFor(id, names)] as const);
   assert.deepEqual(probes.filter(([, probe]) => !probe).map(([id]) => id), []);
   assert.deepEqual(probes.filter(([, probe]) => !names.includes(probe!.tool)).map(([id]) => id), []);
+});
+
+test("cron sprawdza źródła przez własny fetch(), a adres wewnętrzny wymaga ważnego podpisu", async () => {
+  const { handleSourceCheckRoute, runPlacedSourceChecks, SOURCE_CHECK_PATH } = await import("../cloud/src/source-health.js");
+  const { signPayload, verifyPayload } = await import("../cloud/src/crypto-util.js");
+  const sent: Request[] = [];
+  const env = {
+    SESSION_SECRET: "test-secret",
+    PUBLIC_BASE_URL: "https://pamcp.example",
+    SELF: { fetch: async (url: string, init: RequestInit) => { sent.push(new Request(url, init)); return new Response("{}"); } },
+  } as unknown as Parameters<typeof runPlacedSourceChecks>[0];
+  await runPlacedSourceChecks(env);
+  assert.equal(sent[0].url, `https://pamcp.example${SOURCE_CHECK_PATH}`);
+  const claim = await verifyPayload<{ job: string; exp: number }>("test-secret", sent[0].headers.get("authorization")!.slice(7));
+  assert.equal(claim?.job, "source-checks");
+
+  const post = (token?: string) =>
+    handleSourceCheckRoute(
+      new Request(sent[0].url, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {} }),
+      env,
+      SOURCE_CHECK_PATH,
+    );
+  const rejected = [
+    undefined,
+    "śmieć.%%%",
+    await signPayload("inny-sekret", { job: "source-checks", exp: Date.now() + 60_000 }),
+    await signPayload("test-secret", { job: "source-checks", exp: Date.now() - 1 }),
+    await signPayload("test-secret", { uid: "u1", exp: Date.now() + 60_000 }),
+  ];
+  for (const token of rejected.map((value) => value && encodeURI(value))) assert.equal((await post(token))?.status, 403, String(token));
+  assert.equal(await handleSourceCheckRoute(new Request(sent[0].url), env, SOURCE_CHECK_PATH), null);
 });
 
 test("stan źródła: dwa kolejne błędy to naprawa, pusta lista to nie awaria", async () => {

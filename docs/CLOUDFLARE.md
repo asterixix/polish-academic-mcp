@@ -50,7 +50,9 @@ Przed wdrożeniem na koncie Cloudflare powiązanym z pamcp.pl:
 6. Dla narzędzi `europeana_*` ustaw sekret `EUROPEANA_API_KEY` (dla usługi publicznej klucz projektowy).
 7. Jeśli potrzebujesz konta recenzenckiego, ustaw sekrety `REVIEWER_DEMO_EMAIL` i `REVIEWER_DEMO_PASSWORD`.
 
-Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp`, `rspo` i `plock_genea`) nie działają w Workerze.
+Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp`, `rspo`, `plock_genea`, `repod`, `dvuw` i `ppm`) nie działają w Workerze. Serwery RePOD, Danych Badawczych UW i Polskiej Platformy Medycznej odpowiadają Workerom stroną sprawdzającą, czy zapytanie wysłał człowiek. Z lokalnego serwera działają.
+
+Worker działa w centrum danych najbliższym Warszawie (`placement` w [konfiguracji](../cloud/wrangler.jsonc)), bo część polskich serwerów odrzuca ruch spoza Europy. Miejsce wykonania podaje nagłówek odpowiedzi `cf-placement`, np. `remote-WAW`. Cron nie podlega temu ustawieniu, dlatego sprawdza źródła przez binding `SELF`, czyli własny `fetch()`.
 
 Po wydaniu przetestuj w każdym kliencie, po zalogowaniu:
 
