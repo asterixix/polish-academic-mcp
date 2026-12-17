@@ -91,6 +91,7 @@ const expectedToolNames = [
   "gdos_search",
   "gios_get_air_quality",
   "gios_search_stations",
+  "gugik_find_services",
   "gugik_geocode",
   "gugik_get_parcel",
   "gwa_search",
@@ -196,6 +197,8 @@ const expectedToolNames = [
   "uafm_search",
   "uprp_get_record",
   "uprp_search",
+  "urbanistyka_get",
+  "urbanistyka_search",
   "vat_check_account",
   "vat_get_entity",
   "warszawa_ap_search",
@@ -372,7 +375,7 @@ test("handshake MCP zgłasza wersję serwera 1.5.0", () => {
   assert.equal(client.getServerVersion()?.version, targetVersion);
 });
 
-test("tools/list zachowuje dokładnie 201 stabilnych identyfikatorów", () => {
+test("tools/list zachowuje dokładnie 204 stabilnych identyfikatorów", () => {
   assert.deepEqual(tools.map(({ name }) => name).sort(), [...expectedToolNames]);
 });
 

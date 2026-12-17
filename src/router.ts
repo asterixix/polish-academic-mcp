@@ -91,6 +91,7 @@ export const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | nu
   rpl: "rpl_search",
   gugik: "gugik_geocode",
   gdos: "gdos_search",
+  urbanistyka: "urbanistyka_search",
   nid: "nid_search",
   clarin: "clarin_search",
   wikihum: "wikihum_search",
@@ -190,6 +191,7 @@ export const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>
   rpl: null,
   gugik: "gugik_get_parcel",
   gdos: null,
+  urbanistyka: "urbanistyka_get",
   nid: null,
   clarin: null,
   wikihum: "wikihum_get_entity",
@@ -277,6 +279,7 @@ const SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT: ReadonlySet<SourceId> = new Set<Sou
   "bip", // wymaga wskazania jednostki
   "ssdip", // tylko nazwy ogłoszeń o zamówieniach i naborach
   "gdos", // nazwy form ochrony przyrody
+  "urbanistyka", // plany po gminie albo punkcie
   "nid", // pierwsze zapytanie pobiera do 34 MB
   "clarin", // zdania z korpusów, a nie rekordy o temacie
   "wikihum", // nazwy własne

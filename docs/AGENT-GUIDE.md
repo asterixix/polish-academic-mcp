@@ -135,7 +135,8 @@ Jeśli sam jesteś klientem MCP z dostępem do tego serwera (np. Claude Code po 
 | `bzp_` | Biuletyn Zamówień Publicznych | prawo |
 | `nfz_`, `rpl_` | kolejki i umowy NFZ, rejestr leków | dane |
 | `sudop_` | pomoc publiczna (NIP beneficjenta lub kod gminy) | dane |
-| `gugik_`, `gdos_` | adresy i działki, formy ochrony przyrody | dane |
+| `gugik_`, `gdos_` | adresy, działki i usługi mapowe samorządów (EZiUDP), formy ochrony przyrody | dane |
+| `urbanistyka_` | plany miejscowe i ogólne z Rejestru Urbanistycznego, po gminie albo punkcie z `gugik_geocode` | dane |
 | `bip_` | BIP gmin, powiatów, województw i instytucji (`bip_search` wymaga `jednostka`) | dane |
 | `ssdip_` | zamówienia i ogłoszenia o pracę z SSDIP; treść otwiera `bip_get` | dane |
 | `nid_` | rejestr zabytków (tylko serwer lokalny) | kultura |

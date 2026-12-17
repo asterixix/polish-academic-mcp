@@ -126,6 +126,7 @@ import { registerRplTools } from "./tools/rpl.js";
 import { registerGugikTools } from "./tools/gugik.js";
 import { registerBipTools } from "./tools/bip.js";
 import { registerSsdipTools } from "./tools/ssdip.js";
+import { registerUrbanistykaTools } from "./tools/urbanistyka.js";
 import { registerGdosTools } from "./tools/gdos.js";
 import { registerNidTools } from "./tools/nid.js";
 import { registerClarinTools } from "./tools/clarin.js";
@@ -228,6 +229,7 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   gugik: registerGugikTools,
   bip: registerBipTools,
   ssdip: registerSsdipTools,
+  urbanistyka: registerUrbanistykaTools,
   gdos: registerGdosTools,
   nid: registerNidTools,
   clarin: registerClarinTools,
@@ -293,7 +295,10 @@ function buildInstructions(ids: readonly SourceId[], mode: ServerMode): string {
         : []),
       ...(ids.includes("dzienniki") ? ["dzienniki (prawo miejscowe) wymagają filters.wojewodztwo."] : []),
       ...(ids.includes("bip")
-        ? ["bip szuka w BIP jednej jednostki: podaj filters.jednostka (gmina, powiat, województwo albo TERYT). Szkoły i inne instytucje znajdzie operacja bip_find_institution."]
+        ? ["bip: podaj filters.jednostka (gmina, powiat, województwo albo TERYT); szkoły i urzędy: bip_find_institution."]
+        : []),
+      ...(ids.includes("urbanistyka")
+        ? ["urbanistyka: filters.jednostka albo filters.punkt (x,y z gugik_geocode); query zawęża tytuł."]
         : []),
       "Odpowiedzi są automatycznie oczyszczane z szumu HTML/XML; długie dokumenty możesz stronicować parametrami offset i max_chars.",
       ...(ids.includes("pbn")

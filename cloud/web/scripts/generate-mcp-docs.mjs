@@ -468,7 +468,7 @@ const SOURCE_META = {
     portalUrl: "https://www.geoportal.gov.pl",
     apiUrl: "https://uldk.gugik.gov.pl",
     protocol: "REST JSON i tekst",
-    notes: "Geokodowanie adresów (UUG) i działki ewidencyjne (ULDK).",
+    notes: "Geokodowanie adresów (UUG), działki ewidencyjne (ULDK) i usługi mapowe samorządów z ewidencji EZiUDP.",
   },
   bip: {
     portalUrl: "https://www.gov.pl/web/bip",
@@ -476,6 +476,13 @@ const SOURCE_META = {
     protocol: "Strony BIP (HTML, JSON Madkom) i rejestr BIP (REST JSON)",
     notes:
       "Spis 2825 jednostek samorządu z adresami BIP (baza teleadresowa JST, CC0) i krajowy rejestr BIP. Szuka na żywo w BIP jednej jednostki; 9 platform ma obsługiwaną wyszukiwarkę, pozostałe dają menu strony. Przestrzega robots.txt; wyniki w cache 1 h, treści dokumentów bez cache.",
+  },
+  urbanistyka: {
+    portalUrl: "https://rejestr-urbanistyczny.gov.pl",
+    apiUrl: "https://rejestr-urbanistyczny.gov.pl/uslugi-sieciowe/app-mpzp/wfs",
+    protocol: "WFS 2.0 (GML) i WMS GetFeatureInfo (JSON)",
+    primaryGet: "urbanistyka_get",
+    notes: "Plany miejscowe i ogólne gmin z uchwałami. Rejestr nie obejmuje wszystkich gmin, więc pusty wynik nie znaczy, że planu nie ma.",
   },
   ssdip: {
     portalUrl: "https://ssdip.bip.gov.pl",

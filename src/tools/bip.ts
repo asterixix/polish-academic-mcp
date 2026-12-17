@@ -165,17 +165,18 @@ function findUnits(query: string): JstRow[] {
   return exact.length ? exact : pool.filter((row) => folded(row).includes(name));
 }
 
-function chooseUnit(jednostka: string): JstRow {
+/** The one census unit for a name or TERYT; several or none raise an InputError naming the source. */
+export function chooseUnit(jednostka: string, source = "BIP"): JstRow {
   const found = findUnits(jednostka);
   if (found.length === 1) return found[0];
   if (!found.length) {
-    throw new InputError(`BIP: nie znaleziono jednostki „${jednostka}” w spisie ${JST_INDEX_DATE}. Podaj nazwę gminy, powiatu lub województwa albo kod TERYT (bip_find_institution).`);
+    throw new InputError(`${source}: nie znaleziono jednostki „${jednostka}” w spisie ${JST_INDEX_DATE}. Podaj nazwę gminy, powiatu lub województwa albo kod TERYT (bip_find_institution).`);
   }
   const list = found.slice(0, 12).map((row) => {
     const info = unitInfo(row);
     return `${info.teryt} ${info.name} (${info.type}${info.powiat ? `, ${info.powiat}` : ""}${info.wojewodztwo ? `, ${info.wojewodztwo}` : ""})`;
   });
-  throw new InputError(`BIP: „${jednostka}” pasuje do ${found.length} jednostek. Podaj kod TERYT jako jednostka: ${list.join("; ")}${found.length > 12 ? "; …" : ""}`);
+  throw new InputError(`${source}: „${jednostka}” pasuje do ${found.length} jednostek. Podaj kod TERYT jako jednostka: ${list.join("; ")}${found.length > 12 ? "; …" : ""}`);
 }
 
 export function registerBipTools(server: McpServer, env: Env): void {

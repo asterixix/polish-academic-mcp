@@ -1193,6 +1193,21 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: "gugik-uslugi-zabierzow",
+    source: "gugik",
+    question: "Gdzie są usługi mapowe planów miejscowych gminy Zabierzów?",
+    steps: [{ tool: "gugik_find_services", args: { jednostka: "Zabierzów", temat: "plan" } }],
+  },
+  {
+    id: "urbanistyka-zabierzow",
+    source: "urbanistyka",
+    question: "Jakie plany miejscowe ma Zabierzów w Rejestrze Urbanistycznym i jakie uchwały za nimi stoją?",
+    steps: [
+      { tool: "urbanistyka_search", args: { jednostka: "Zabierzów", rodzaj: "mpzp", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"urbanistyka:([^"]+)"' } },
+      { tool: "urbanistyka_get", args: { id: "$item" } },
+    ],
+  },
+  {
     id: "gdos-bartek",
     source: "gdos",
     question: "Gdzie chronione są drzewa o nazwie Bartek?",

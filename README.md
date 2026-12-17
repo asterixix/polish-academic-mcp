@@ -192,6 +192,9 @@ Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np.
 | `rpl_search` | [Rejestr Produktów Leczniczych](https://rejestry.ezdrowie.gov.pl) | Leki z adresami ulotek i charakterystyk (PDF) |
 | `gugik_geocode` | [GUGiK](https://www.geoportal.gov.pl) | Współrzędne i kody TERYT dla adresu |
 | `gugik_get_parcel` | GUGiK | Działka ewidencyjna po identyfikatorze lub punkcie |
+| `gugik_find_services` | [EZiUDP](https://integracja.gugik.gov.pl/eziudp/) | Usługi mapowe i zbiory przestrzenne gminy, powiatu lub województwa |
+| `urbanistyka_search` | [Rejestr Urbanistyczny](https://rejestr-urbanistyczny.gov.pl) | Plany miejscowe i ogólne gminy lub dla punktu |
+| `urbanistyka_get` | Rejestr Urbanistyczny | Plan z uchwałami i linkami do ich treści |
 | `gdos_search` | [GDOŚ](https://crfop.gdos.gov.pl) | Formy ochrony przyrody po nazwie |
 | `bip_find_institution` | [BIP](https://www.gov.pl/web/bip) | Gmina, powiat, województwo albo instytucja z adresem BIP |
 | `bip_search` | BIP | Wyszukiwanie w BIP jednej jednostki samorządu |

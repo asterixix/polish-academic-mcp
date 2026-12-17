@@ -561,3 +561,60 @@ test("dane.gov.pl: samorzad zawęża wyszukiwanie do instytucji samorządowych",
   assert.match(out.text, /Urząd Miejski w Zabrzu/);
   assert.match(out.text, /Ludność Zabrza/);
 });
+
+test("Rejestr Urbanistyczny: punkt idzie do WMS jako x,y, gmina do CQL po TERYT, plan z uchwałami", async (t) => {
+  const act = [
+    'numberMatched="7"><wfs:member><app-mpzp:AktPlanowaniaPrzestrzennego gml:id="PL.ZIPPZP.2245_120616-MPZP_P46-2022_20261005T181721">',
+    "<app-mpzp:tytul>Zmiana planu Bolechowice &amp; Ujazd</app-mpzp:tytul><app-mpzp:tytulAlternatywny>Bolechowice 3W</app-mpzp:tytulAlternatywny>",
+    '<app-mpzp:status xlink:href="http://inspire.ec.europa.eu/codelist/ProcessStepGeneralValue/adoption" xlink:title="w trakcie przyjmowania"/>',
+    "<app-mpzp:obowiazujeOd>2026-10-22</app-mpzp:obowiazujeOd>",
+    '<app-mpzp:dokumentPrzystepujacy xlink:href="https://www.gov.pl/zagospodarowanieprzestrzenne/app/DokumentFormalny/PL.ZIPPZP.2245/120616-MPZP/U1"/>',
+    "</app-mpzp:AktPlanowaniaPrzestrzennego></wfs:member>",
+  ].join("");
+  const doc = '<wfs:member><app-mpzp:DokumentFormalny gml:id="PL.ZIPPZP.2245_120616-MPZP_U1"><app-mpzp:tytul>Uchwała Nr XLIII/473/22</app-mpzp:tytul><gco:Date>2022-09-30</gco:Date><app-mpzp:lacze>https://bip.malopolska.pl/u.pdf</app-mpzp:lacze></app-mpzp:DokumentFormalny></wfs:member>';
+  const urls: string[] = [];
+  const { call } = await router(t, "urbanistyka", (url) => {
+    urls.push(url);
+    if (url.includes("/wms?")) {
+      const p = { Identyfikator: "PL.ZIPPZP.2245_120616-MPZP_P46-2022_20261005T181721", "Tytuł": "ZMIANA PLANU", Status: "W TRAKCIE PRZYJMOWANIA" };
+      return json({ features: url.includes("wms-mpzp") ? [{ properties: p }] : [] });
+    }
+    return new Response(url.includes("DokumentFormalny") ? doc : act);
+  });
+  const point = await call("search", { sources: ["urbanistyka"], filters: { punkt: "556455.21,253911.54" } });
+  assert.equal(point.error, false, point.text);
+  assert.equal(new URL(urls[0]).searchParams.get("BBOX"), "556454.21,253910.54,556456.21,253912.54");
+  assert.match(point.text, /"title":"ZMIANA PLANU"/);
+
+  urls.length = 0;
+  const gmina = await call("search", { sources: ["urbanistyka"], filters: { jednostka: "1206162", rodzaj: "mpzp" } });
+  assert.equal(gmina.error, false, gmina.text);
+  assert.equal(new URL(urls[0]).searchParams.get("cql_filter"), `"app-mpzp:idIIP/app-mpzp:Identyfikator/app-mpzp:przestrzenNazw" LIKE '%/120616%-MPZP'`);
+  assert.match(gmina.text, /"mpzp":7/);
+  assert.match(gmina.text, /"title":"Zmiana planu Bolechowice & Ujazd","alt_title":"Bolechowice 3W","status":"w trakcie przyjmowania"/);
+
+  urls.length = 0;
+  const plan = await call("get_record", { id: "urbanistyka:PL.ZIPPZP.2245_120616-MPZP_P46-2022_20261005T181721" });
+  assert.equal(plan.error, false, plan.text);
+  assert.equal(new URL(urls[1]).searchParams.get("resourceId"), "PL.ZIPPZP.2245_120616-MPZP_U1");
+  assert.match(plan.text, /"relacja":"dokumentPrzystepujacy","title":"Uchwała Nr XLIII\/473\/22","data":"2022-09-30","linki":\["https:\/\/bip\.malopolska\.pl\/u\.pdf"\]/);
+  assert.equal((await call("get_record", { id: "urbanistyka:x' OR 1=1" })).error, true);
+});
+
+test("EZiUDP: tylko wpisy samej jednostki, bez przedrostków WMS= i WFS=", async (t) => {
+  let asked = "";
+  const { call } = await router(t, "gugik", (url) => {
+    asked = url;
+    return json({
+      data: [
+        { teryt: "1206", zbior: "Ewidencja Gruntów i Budynków (EGiB)", uslugi: { przegladania: ["WMS=https://a.example/wms"] } },
+        { teryt: "120616_2", zbior: "Zbiór danych przestrzennych dla miejscowych planów (MPZP)", uslugi: { pobierania: ["WFS=https://b.example/wfs"] } },
+      ],
+    });
+  });
+  const out = await call("search", { operation: "gugik_find_services", filters: { jednostka: "powiat krakowski" } });
+  assert.equal(out.error, false, out.text);
+  assert.equal(new URL(asked).searchParams.get("teryt"), "1206");
+  assert.match(out.text, /"uslugi":\[\{"typ":"WMS","url":"https:\/\/a\.example\/wms"\}\]/);
+  assert.doesNotMatch(out.text, /MPZP/);
+});

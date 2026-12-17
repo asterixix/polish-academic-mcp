@@ -1,10 +1,10 @@
 {
   "version": "1.5.0",
   "stats": {
-    "sourcesCount": 97,
+    "sourcesCount": 98,
     "groupsCount": 5,
     "routerToolsCount": 3,
-    "granularToolsCount": 201,
+    "granularToolsCount": 204,
     "clientsCount": 22,
     "autoClientsCount": 13,
     "manualClientsCount": 9
@@ -16,7 +16,7 @@
     },
     {
       "id": "dane",
-      "label": "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa"
+      "label": "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe samorządów (GUGiK), plany zagospodarowania (Rejestr Urbanistyczny), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa"
     },
     {
       "id": "prawo",
@@ -903,18 +903,36 @@
     {
       "id": "gugik",
       "group": "dane",
-      "name": "GUGiK: adresy i działki",
+      "name": "GUGiK: adresy, działki i usługi mapowe samorządów",
       "requiresAuth": false,
       "localOnly": false,
       "portalUrl": "https://www.geoportal.gov.pl",
       "apiUrl": "https://uldk.gugik.gov.pl",
       "protocol": "REST JSON i tekst",
-      "notes": "Geokodowanie adresów (UUG) i działki ewidencyjne (ULDK).",
-      "primarySearch": "gugik_geocode",
+      "notes": "Geokodowanie adresów (UUG), działki ewidencyjne (ULDK) i usługi mapowe samorządów z ewidencji EZiUDP.",
+      "primarySearch": "gugik_find_services",
       "primaryGet": "gugik_get_parcel",
       "operations": [
         "gugik_geocode",
-        "gugik_get_parcel"
+        "gugik_get_parcel",
+        "gugik_find_services"
+      ]
+    },
+    {
+      "id": "urbanistyka",
+      "group": "dane",
+      "name": "Rejestr Urbanistyczny: plany miejscowe i ogólne gmin",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://rejestr-urbanistyczny.gov.pl",
+      "apiUrl": "https://rejestr-urbanistyczny.gov.pl/uslugi-sieciowe/app-mpzp/wfs",
+      "protocol": "WFS 2.0 (GML) i WMS GetFeatureInfo (JSON)",
+      "notes": "Plany miejscowe i ogólne gmin z uchwałami. Rejestr nie obejmuje wszystkich gmin, więc pusty wynik nie znaczy, że planu nie ma.",
+      "primarySearch": "urbanistyka_search",
+      "primaryGet": "urbanistyka_get",
+      "operations": [
+        "urbanistyka_search",
+        "urbanistyka_get"
       ]
     },
     {
@@ -5621,7 +5639,7 @@
       "name": "gugik_geocode",
       "title": "GUGiK: Geokodowanie adresu",
       "sourceId": "gugik",
-      "sourceName": "GUGiK — adresy i działki",
+      "sourceName": "GUGiK — adresy, działki i usługi mapowe samorządów",
       "group": "dane",
       "description": "Zamienia polski adres na współrzędne (układ PUWG 1992) z kodami TERYT. Wynik prowadzi do działki przez gugik_get_parcel.",
       "annotations": {
@@ -5651,7 +5669,7 @@
       "name": "gugik_get_parcel",
       "title": "GUGiK: Pobranie działki ewidencyjnej",
       "sourceId": "gugik",
-      "sourceName": "GUGiK — adresy i działki",
+      "sourceName": "GUGiK — adresy, działki i usługi mapowe samorządów",
       "group": "dane",
       "description": "Działka ewidencyjna po identyfikatorze albo po punkcie „x,y” (PUWG 1992): województwo, powiat, gmina, obręb i numer.",
       "annotations": {
@@ -5667,6 +5685,110 @@
           "type": "string",
           "required": true,
           "description": "Identyfikator działki, np. 126105_9.0001.1, albo punkt x,y z gugik_geocode."
+        }
+      ]
+    },
+    {
+      "name": "gugik_find_services",
+      "title": "GUGiK: find services",
+      "sourceId": "gugik",
+      "sourceName": "GUGiK — adresy, działki i usługi mapowe samorządów",
+      "group": "dane",
+      "description": "Usługi mapowe (WMS, WFS, CSW) i zbiory danych przestrzennych gminy, powiatu lub województwa z ewidencji EZiUDP: plany miejscowe, studium, plan ogólny, ewidencja gruntów, adresy.",
+      "annotations": {
+        "title": "GUGiK: find services",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "jednostka",
+          "type": "string",
+          "required": true,
+          "description": "Gmina, powiat lub województwo: nazwa albo kod TERYT."
+        },
+        {
+          "name": "temat",
+          "type": "string",
+          "required": false,
+          "description": "Fragment nazwy zbioru lub tematu, np. „plan miejscowy” albo „ewidencja gruntów”."
+        }
+      ]
+    },
+    {
+      "name": "urbanistyka_search",
+      "title": "Rejestr Urbanistyczny: Wyszukiwanie w polskich bazach",
+      "sourceId": "urbanistyka",
+      "sourceName": "Rejestr Urbanistyczny — plany miejscowe i ogólne gmin",
+      "group": "dane",
+      "description": "Plany miejscowe (MPZP) i ogólne (POG) z Rejestru Urbanistycznego: plany gminy, powiatu lub województwa, plany obejmujące punkt z gugik_geocode albo plany o tytule zawierającym frazę. Rejestr nie obejmuje wszystkich gmin, więc pusty wynik nie oznacza braku planu.",
+      "annotations": {
+        "title": "Rejestr Urbanistyczny: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Fragment tytułu planu lub uchwały, np. nazwa sołectwa albo ulicy."
+        },
+        {
+          "name": "jednostka",
+          "type": "string",
+          "required": false,
+          "description": "Gmina, powiat lub województwo: nazwa albo kod TERYT."
+        },
+        {
+          "name": "punkt",
+          "type": "string",
+          "required": false,
+          "description": "Punkt „x,y” w układzie PUWG 1992 z gugik_geocode; zwraca plany obejmujące to miejsce."
+        },
+        {
+          "name": "rodzaj",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "mpzp",
+            "pog"
+          ],
+          "description": "Tylko plany miejscowe (mpzp) albo ogólne (pog); domyślnie oba."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Najwięcej planów każdego rodzaju."
+        }
+      ]
+    },
+    {
+      "name": "urbanistyka_get",
+      "title": "Rejestr Urbanistyczny: get",
+      "sourceId": "urbanistyka",
+      "sourceName": "Rejestr Urbanistyczny — plany miejscowe i ogólne gmin",
+      "group": "dane",
+      "description": "Plan z Rejestru Urbanistycznego po identyfikatorze z urbanistyka_search: tytuł, status, daty oraz uchwały z numerem w dzienniku urzędowym i linkami do PDF.",
+      "annotations": {
+        "title": "Rejestr Urbanistyczny: get",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator planu z urbanistyka_search, np. PL.ZIPPZP.2245_120616-MPZP_P46-2022_20261005T181721."
         }
       ]
     },

@@ -1,15 +1,18 @@
 /**
- * GUGiK: address geocoding (UUG) and cadastral parcel lookup (ULDK), no key, limited per IP.
- * Docs: https://services.gugik.gov.pl/uug/ and https://uldk.gugik.gov.pl/
+ * GUGiK: address geocoding (UUG), cadastral parcel lookup (ULDK) and the register of spatial data services
+ * of local government (EZiUDP), no key, limited per IP.
+ * Docs: https://services.gugik.gov.pl/uug/, https://uldk.gugik.gov.pl/ and https://integracja.gugik.gov.pl/eziudp/opis.html
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { cachedFetch, makeCacheKey } from "../cache.js";
 import type { Env } from "../types.js";
-import { InputError, readTool, upstreamError } from "./shared.js";
+import { chooseUnit } from "./bip.js";
+import { fold, InputError, readTool, upstreamError } from "./shared.js";
 
 const UUG = "https://services.gugik.gov.pl/uug/";
 const ULDK = "https://uldk.gugik.gov.pl/";
+const EZIUDP = "https://integracja.gugik.gov.pl/eziudp/api.php";
 const TTL = 86_400;
 const POINT = /^(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)$/;
 const PARCEL_FIELDS = ["id", "voivodeship", "county", "commune", "region", "parcel"];
@@ -77,6 +80,39 @@ export function registerGugikTools(server: McpServer, env: Env): void {
       if (status.trim() !== "0" || !row) throw new InputError(`GUGiK: brak działki dla „${id}” (${status.trim()}).`);
       const values = row.trim().split("|");
       return Object.fromEntries(PARCEL_FIELDS.map((field, i) => [field, values[i]]));
+    },
+  );
+
+  readTool(
+    server,
+    "gugik_find_services",
+    "Usługi mapowe (WMS, WFS, CSW) i zbiory danych przestrzennych gminy, powiatu lub województwa z ewidencji EZiUDP: plany miejscowe, studium, plan ogólny, ewidencja gruntów, adresy.",
+    {
+      jednostka: z.string().trim().min(2).max(100).describe("Gmina, powiat lub województwo: nazwa albo kod TERYT."),
+      temat: z.string().trim().min(2).max(100).optional().describe("Fragment nazwy zbioru lub tematu, np. „plan miejscowy” albo „ewidencja gruntów”."),
+    },
+    async ({ jednostka, temat }) => {
+      const [teryt, name, type] = chooseUnit(jednostka, "EZiUDP");
+      const code = type === "W" ? teryt.slice(0, 2) : type === "P" ? teryt.slice(0, 4) : `${teryt.slice(0, 6)}_${teryt[6]}`;
+      // The API matches a TERYT prefix, so a powiat also returns its gminy; keep the unit's own entries only.
+      const data = JSON.parse(await get(`${EZIUDP}?${new URLSearchParams({ teryt: code, format: "json" })}`)) as {
+        data?: { teryt: string; zbior: string; organ?: string; obszar?: string; tematy?: string[]; data_dodania?: string; uslugi?: Record<string, string[]> }[];
+      };
+      const wanted = temat && fold(temat);
+      const items = (data.data ?? [])
+        .filter((d) => d.teryt === code && (!wanted || fold(`${d.zbior} ${d.tematy?.join(" ") ?? ""}`).includes(wanted)))
+        .map((d) => ({
+          zbior: d.zbior,
+          organ: d.organ,
+          obszar: d.obszar,
+          tematy: d.tematy,
+          data_dodania: d.data_dodania,
+          uslugi: Object.values(d.uslugi ?? {}).flat().map((s) => {
+            const i = s.indexOf("=");
+            return i > 0 ? { typ: s.slice(0, i), url: s.slice(i + 1) } : { url: s };
+          }),
+        }));
+      return { jednostka: `${teryt} ${name}`, teryt_eziudp: code, items };
     },
   );
 }
