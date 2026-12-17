@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "stats": {
     "sourcesCount": 99,
     "groupsCount": 5,
@@ -4495,7 +4495,8 @@
         {
           "name": "query",
           "type": "string",
-          "required": true,
+          "required": false,
+          "default": "",
           "description": "Wyrażenia wyszukiwania; z samorzad może być puste, wtedy zwraca wszystkie zbiory samorządu."
         },
         {

@@ -560,6 +560,8 @@ test("dane.gov.pl: samorzad zawęża wyszukiwanie do instytucji samorządowych",
   assert.equal(out.error, false, out.text);
   assert.match(out.text, /Urząd Miejski w Zabrzu/);
   assert.match(out.text, /Ludność Zabrza/);
+  const all = await call("search", { sources: ["dane"], filters: { samorzad: "Zabrze" } });
+  assert.equal(all.error, false, all.text);
 });
 
 test("Rejestr Urbanistyczny: punkt idzie do WMS jako x,y, gmina do CQL po TERYT, plan z uchwałami", async (t) => {

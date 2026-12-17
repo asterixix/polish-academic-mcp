@@ -5,7 +5,7 @@
 
 Przez ten serwer asystent AI przeszukuje polskie bazy naukowe, publiczne i kulturowe, m.in. Bibliotekę Nauki, Katalog Biblioteki Narodowej, repozytoria uczelni, GUS, ISAP i archiwa. Katalog obejmuje też wybrane bazy zagraniczne, np. arXiv i Europeanę. Serwer tylko odczytuje dane.
 
-Katalog liczy 95 źródeł i 197 operacji. Asystent korzysta z nich przez trzy narzędzia: `list_sources`, `search` i `get_record`. Klucza API wymagają tylko PBN, Europeana, CEIDG, Urząd Patentowy RP i RSPO.
+Katalog liczy 99 źródeł i 206 operacji. Asystent korzysta z nich przez trzy narzędzia: `list_sources`, `search` i `get_record`. Klucza API wymagają tylko PBN, Europeana, CEIDG, Urząd Patentowy RP i RSPO.
 
 Serwer lokalny działa na Twoim komputerze. Aplikacja AI sama uruchamia go w tle, a on łączy się bezpośrednio z bazami.
 
@@ -110,7 +110,7 @@ W obu trybach możesz ograniczyć źródła. Liczby w tabeli to operacje w grupi
 | Grupa     | Zawartość                                                                                                                                    | Operacje  |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | `nauka`   | Biblioteka Nauki, Katalog Biblioteki Narodowej, RCIN, repozytoria uczelni, RODBuK, RePOD, POL-on, PBN, Ludzie Nauki, BazTOL, katalog ŚUM, PPM, arXiv, CORE, Open Research Europe, F1000Research | 56 |
-| `dane`    | Bank Danych Lokalnych GUS, dane.gov.pl, NIW, IMGW, Otwarte Dane Miasta Krakowa, MSIP Kraków, Strategia Krakowa — Bank Informacji o Mieście i Metropolii | 39 |
+| `dane`    | Bank Danych Lokalnych GUS, SMUP, dane.gov.pl, NIW, IMGW, BIP i SSDIP samorządów, Rejestr Urbanistyczny, Otwarte Dane Miasta Krakowa, MSIP Kraków, Strategia Krakowa — Bank Informacji o Mieście i Metropolii | 48 |
 | `prawo`   | ISAP i eli.gov.pl (akty prawne), SAOS (orzeczenia), Sejm, Biblioteka Sejmowa, dzienniki wojewódzkie, KRS, BZP                                                                                    | 24 |
 | `normy`   | PKN, katalog norm WIEDZA                                                                                                                     | 3         |
 | `kultura` | Wolne Lektury, zbiory filmowe i fotograficzne, biblioteki cyfrowe, Archiwa Państwowe, archiwa społeczne i bazy genealogiczne | 75 |
@@ -135,7 +135,7 @@ albo argumentem: `"args": ["-y", "polish-academic-mcp", "--sources=nauka,prawo"]
 
 ## Bazy i narzędzia
 
-Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np. AGAD, Straty.pl i Szukaj w Archiwach. Wszystkie 197 operacji z parametrami znajdziesz na [pamcp.pl/docs](https://pamcp.pl/docs#operacje).
+Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np. AGAD, Straty.pl i Szukaj w Archiwach. Wszystkie 206 operacji z parametrami znajdziesz na [pamcp.pl/docs](https://pamcp.pl/docs#operacje).
 
 | Narzędzie                           | Baza danych                                                                                            | Opis                                                                                                                                      |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |

@@ -34,7 +34,7 @@ export function registerDaneTools(server: McpServer, env: Env): void {
       "Zwraca JSON z tytułem, kategorią, licencją (przeważnie CC0), instytucją i statystykami pobrań.",
     ].join(" "),
     {
-      query: z.string().describe("Wyrażenia wyszukiwania; z samorzad może być puste, wtedy zwraca wszystkie zbiory samorządu."),
+      query: z.string().default("").describe("Wyrażenia wyszukiwania; z samorzad może być puste, wtedy zwraca wszystkie zbiory samorządu."),
       samorzad: z
         .string()
         .trim()
