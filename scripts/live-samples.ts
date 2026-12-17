@@ -90,6 +90,8 @@ export const LIVE_SAMPLE_ARGS: Record<string, Record<string, unknown>> = {
   dvuw_get_dataset: { id: "doi:10.58132/FXKKHI" },
   dbw_search_variables: { query: "pracujący BAEL", limit: 3 },
   dbw_get_data: { id: "1/221", rok: 2019, limit: 5 },
+  smup_search: { query: "odpady", limit: 5 },
+  smup_get: { id: 201, jednostka: "1206162", rok: 2024 },
   bzp_search: { query: "bibliot", limit: 3 },
   bzp_get_notice: { id: "ContractNotice/2026/BZP 00530436/01" },
   nfz_search: { query: "ENDOKRYNOLOG", wojewodztwo: "06", limit: 3 },

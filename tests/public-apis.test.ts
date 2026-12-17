@@ -618,3 +618,26 @@ test("EZiUDP: tylko wpisy samej jednostki, bez przedrostków WMS= i WFS=", async
   assert.match(out.text, /"uslugi":\[\{"typ":"WMS","url":"https:\/\/a\.example\/wms"\}\]/);
   assert.doesNotMatch(out.text, /MPZP/);
 });
+
+test("SMUP: wskaźnik dla gminy po numerze SMUP ze spisu, brak roku przechodzi do poprzedniego", async (t) => {
+  const bodies: string[] = [];
+  const { call } = await router(t, "smup", (url, init) => {
+    if (url.includes("GetWyszukajWskazniki")) {
+      assert.match(url, /GetWyszukajWskazniki\/odpady%20komunalne\/true\/pl$/);
+      return json([{ id_zmiennej: 201, nazwa_zmiennej: "Odpady biodegradowalne zebrane selektywnie", nazwa_obszaru: "Ochrona Środowiska", nazwa_uslugi: "Odpady", nazwa_wymiaru: "Jakość" }]);
+    }
+    bodies.push(String(init?.body));
+    if (bodies.length === 1) return new Response("", { status: 404 });
+    return json([{ dimentions: [{ name: "Brak wymiaru", values: [{ name: "Ogółem", value: 28.9, met_jednostka: "%" }] }] }]);
+  });
+  const found = await call("search", { sources: ["smup"], query: "odpady/komunalne" });
+  assert.match(found.text, /"get_record":"smup:201"/);
+  const out = await call("get_record", { id: "smup:201", params: { jednostka: "1206162" } });
+  assert.equal(out.error, false, out.text);
+  const year = new Date().getUTCFullYear();
+  assert.deepEqual(bodies.map((b) => JSON.parse(b)), [
+    { id_teryt: "1618", id_daty: `${year - 1}1231`, id_zmiennej: "201" },
+    { id_teryt: "1618", id_daty: `${year - 2}1231`, id_zmiennej: "201" },
+  ]);
+  assert.match(out.text, new RegExp(`"rok":${year - 2},"wymiary":\\[\\{"nazwa":"Brak wymiaru","wartosci":\\[\\{"nazwa":"Ogółem","wartosc":28.9,"jednostka":"%"\\}`));
+});

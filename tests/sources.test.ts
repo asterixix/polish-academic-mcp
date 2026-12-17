@@ -80,7 +80,7 @@ test("nieznane nazwy są zgłaszane, a nie przerywają działania", () => {
   assert.deepEqual(parseSourceSelection("foo").ids, allIds);
 });
 
-test("katalog źródeł pokrywa wszystkie 204 narzędzia, a prefiksy nazw zgadzają się z id", () => {
+test("katalog źródeł pokrywa wszystkie 206 narzędzi, a prefiksy nazw zgadzają się z id", () => {
   assert.equal(new Set(allIds).size, allIds.length, "zdublowane id źródła");
   for (const group of Object.keys(SOURCE_GROUPS)) {
     assert.ok(
@@ -97,7 +97,7 @@ test("katalog źródeł pokrywa wszystkie 204 narzędzia, a prefiksy nazw zgadza
       assert.ok(name.startsWith(`${id}_`), `${name} nie ma prefiksu ${id}_`);
     total += tools.length;
   }
-  assert.equal(total, 204);
+  assert.equal(total, 206);
 });
 
 test("--list-sources wypisuje grupy z liczbą narzędzi", () => {
@@ -110,7 +110,7 @@ test("--list-sources wypisuje grupy z liczbą narzędzi", () => {
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /prawo — .*\(24 narzędzia\)/);
   assert.match(result.stdout, /normy — .*\(3 narzędzia\)/);
-  assert.match(result.stdout, /Razem: 204 narzędzia\./);
+  assert.match(result.stdout, /Razem: 206 narzędzi\./);
 });
 
 test("serwer z --sources udostępnia tylko wybrane narzędzia, oznaczone jako tylko do odczytu", async () => {

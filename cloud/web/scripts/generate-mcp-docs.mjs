@@ -432,6 +432,13 @@ const SOURCE_META = {
     protocol: "Dataverse REST JSON",
     notes: "Dane badawcze Uniwersytetu Warszawskiego. Serwer zdalny czyta metadane z DataCite, bez listy plików.",
   },
+  smup: {
+    portalUrl: "https://smup.gov.pl",
+    apiUrl: "https://smup.gov.pl/api/v1/Data/GetWyszukajWskazniki/przedszkol/true/pl",
+    protocol: "REST JSON",
+    primaryGet: "smup_get",
+    notes: "System Monitorowania Usług Publicznych GUS: wskaźniki edukacji, odpadów, wodociągów, kultury i innych usług dla każdej gminy, powiatu i województwa.",
+  },
   dbw: {
     portalUrl: "https://dbw.stat.gov.pl",
     apiUrl: "https://api-dbw.stat.gov.pl/api/1.1.0",

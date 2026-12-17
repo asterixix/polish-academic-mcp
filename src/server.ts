@@ -125,6 +125,7 @@ import { registerSudopTools } from "./tools/sudop.js";
 import { registerRplTools } from "./tools/rpl.js";
 import { registerGugikTools } from "./tools/gugik.js";
 import { registerBipTools } from "./tools/bip.js";
+import { registerSmupTools } from "./tools/smup.js";
 import { registerSsdipTools } from "./tools/ssdip.js";
 import { registerUrbanistykaTools } from "./tools/urbanistyka.js";
 import { registerGdosTools } from "./tools/gdos.js";
@@ -229,6 +230,7 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   gugik: registerGugikTools,
   bip: registerBipTools,
   ssdip: registerSsdipTools,
+  smup: registerSmupTools,
   urbanistyka: registerUrbanistykaTools,
   gdos: registerGdosTools,
   nid: registerNidTools,

@@ -184,6 +184,8 @@ Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np.
 | `dvuw_get_dataset` | Dane Badawcze UW | Metadane i pliki zbioru po DOI |
 | `dbw_search_variables` | [GUS DBW](https://dbw.stat.gov.pl) | Zmienne i przekroje Dziedzinowych Baz Wiedzy |
 | `dbw_get_data` | GUS DBW | Dane za rok i okres, z jednostkami |
+| `smup_search` | [GUS SMUP](https://smup.gov.pl) | Wskaźniki usług publicznych po nazwie |
+| `smup_get` | GUS SMUP | Wartość wskaźnika dla gminy, powiatu lub województwa |
 | `bzp_search` | [Biuletyn Zamówień Publicznych](https://ezamowienia.gov.pl) | Ogłoszenia o zamówieniach publicznych |
 | `bzp_get_notice` | BZP | Pełna treść ogłoszenia |
 | `nfz_search` | [NFZ](https://api.nfz.gov.pl) | Kolejki do świadczeń albo umowy ze świadczeniodawcami |

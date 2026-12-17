@@ -185,6 +185,8 @@ const expectedToolNames = [
   "sbc_search",
   "sejm_get_record",
   "sejm_search",
+  "smup_get",
+  "smup_search",
   "ssdip_search",
   "straty_get_person",
   "straty_search",
@@ -375,7 +377,7 @@ test("handshake MCP zgłasza wersję serwera 1.5.0", () => {
   assert.equal(client.getServerVersion()?.version, targetVersion);
 });
 
-test("tools/list zachowuje dokładnie 204 stabilnych identyfikatorów", () => {
+test("tools/list zachowuje dokładnie 206 stabilnych identyfikatorów", () => {
   assert.deepEqual(tools.map(({ name }) => name).sort(), [...expectedToolNames]);
 });
 

@@ -1,10 +1,10 @@
 {
   "version": "1.5.0",
   "stats": {
-    "sourcesCount": 98,
+    "sourcesCount": 99,
     "groupsCount": 5,
     "routerToolsCount": 3,
-    "granularToolsCount": 204,
+    "granularToolsCount": 206,
     "clientsCount": 22,
     "autoClientsCount": 13,
     "manualClientsCount": 9
@@ -16,7 +16,7 @@
     },
     {
       "id": "dane",
-      "label": "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe samorządów (GUGiK), plany zagospodarowania (Rejestr Urbanistyczny), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa"
+      "label": "dane publiczne: statystyka GUS (BDL, DBW, SMUP) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe (GUGiK), plany zagospodarowania (Rejestr Urbanistyczny), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa"
     },
     {
       "id": "prawo",
@@ -779,6 +779,23 @@
       "operations": [
         "dbw_search_variables",
         "dbw_get_data"
+      ]
+    },
+    {
+      "id": "smup",
+      "group": "dane",
+      "name": "SMUP: wskaźniki usług publicznych GUS dla gmin, powiatów i województw",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://smup.gov.pl",
+      "apiUrl": "https://smup.gov.pl/api/v1/Data/GetWyszukajWskazniki/przedszkol/true/pl",
+      "protocol": "REST JSON",
+      "notes": "System Monitorowania Usług Publicznych GUS: wskaźniki edukacji, odpadów, wodociągów, kultury i innych usług dla każdej gminy, powiatu i województwa.",
+      "primarySearch": "smup_search",
+      "primaryGet": "smup_get",
+      "operations": [
+        "smup_search",
+        "smup_get"
       ]
     },
     {
@@ -5086,6 +5103,71 @@
           "required": false,
           "default": 1,
           "description": "Strona po 5000 wierszy źródłowych, dla bardzo dużych przekrojów."
+        }
+      ]
+    },
+    {
+      "name": "smup_search",
+      "title": "SMUP: Wyszukiwanie w polskich bazach",
+      "sourceId": "smup",
+      "sourceName": "SMUP — wskaźniki usług publicznych GUS dla gmin, powiatów i województw",
+      "group": "dane",
+      "description": "Wskaźniki usług publicznych GUS (SMUP) po fragmencie nazwy, np. przedszkola, odpady, wodociągi, biblioteki. Wartość dla gminy, powiatu lub województwa poda smup_get.",
+      "annotations": {
+        "title": "SMUP: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fragment nazwy wskaźnika lub usługi, np. „przedszkol” albo „odpady”."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 20,
+          "description": "Najwięcej wskaźników."
+        }
+      ]
+    },
+    {
+      "name": "smup_get",
+      "title": "SMUP: get",
+      "sourceId": "smup",
+      "sourceName": "SMUP — wskaźniki usług publicznych GUS dla gmin, powiatów i województw",
+      "group": "dane",
+      "description": "Wartość wskaźnika SMUP dla gminy, powiatu lub województwa w danym roku, z podziałem na wymiary. Bez roku bierze najnowszy dostępny z ostatnich trzech lat.",
+      "annotations": {
+        "title": "SMUP: get",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "Identyfikator wskaźnika z smup_search, np. 201."
+        },
+        {
+          "name": "jednostka",
+          "type": "string",
+          "required": true,
+          "description": "Gmina, powiat lub województwo: nazwa albo kod TERYT."
+        },
+        {
+          "name": "rok",
+          "type": "integer",
+          "required": false,
+          "description": "Rok danych; domyślnie najnowszy dostępny."
         }
       ]
     },

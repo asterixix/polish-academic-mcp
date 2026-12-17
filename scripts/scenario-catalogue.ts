@@ -1132,6 +1132,15 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: "smup-odpady-zabierzow",
+    source: "smup",
+    question: "Jaki odsetek odpadów biodegradowalnych zbiera selektywnie gmina Zabierzów?",
+    steps: [
+      { tool: "smup_search", args: { query: "odpady", limit: 5 } },
+      { tool: "smup_get", args: { id: 201, jednostka: "Zabierzów" } },
+    ],
+  },
+  {
     id: "bzp-biblioteki",
     source: "bzp",
     question: "Jakie ostatnio ogłoszono zamówienia dotyczące bibliotek i co zawiera jedno z nich?",

@@ -13,7 +13,7 @@
 
 export const SOURCE_GROUPS = {
   nauka: "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców, rejestr repozytoriów danych (re3data), katalogi bibliotek (KVK), korpusy językowe (CLARIN-PL), graf wiedzy WikiHum",
-  dane: "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe samorządów (GUGiK), plany zagospodarowania (Rejestr Urbanistyczny), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa",
+  dane: "dane publiczne: statystyka GUS (BDL, DBW, SMUP) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe (GUGiK), plany zagospodarowania (Rejestr Urbanistyczny), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa",
   prawo: "akty prawne (ISAP, eli.gov.pl), prawo miejscowe (dzienniki wojewódzkie), prace Sejmu, orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej, KRS, wykaz podatników VAT, zamówienia publiczne (BZP)",
   normy: "normy i Polski Komitet Normalizacyjny",
   kultura: "literatura, film, fotografia, plakat, archiwa, sztuka, muzea, Polona, nuty (IMSLP), rejestr zabytków (NID)",
@@ -62,6 +62,7 @@ export const SOURCES = [
   { id: "niw_opp", group: "dane", name: "NIW — Wykaz OPP uprawnionych do 1,5%" },
   { id: "bdl", group: "dane", name: "Bank Danych Lokalnych GUS" },
   { id: "dbw", group: "dane", name: "GUS — Dziedzinowe Bazy Wiedzy" },
+  { id: "smup", group: "dane", name: "SMUP — wskaźniki usług publicznych GUS dla gmin, powiatów i województw" },
   { id: "imgw", group: "dane", name: "IMGW-PIB" },
   { id: "nbp", group: "dane", name: "NBP — kursy walut i ceny złota" },
   { id: "gios", group: "dane", name: "GIOŚ — jakość powietrza" },

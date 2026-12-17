@@ -132,6 +132,7 @@ Jeśli sam jesteś klientem MCP z dostępem do tego serwera (np. Claude Code po 
 | `dzienniki_` | wojewódzkie dzienniki urzędowe (wymaga `wojewodztwo`) | prawo |
 | `dspace_`, `dvuw_` | repozytoria uczelni DSpace, Dane Badawcze UW | nauka |
 | `dbw_` | GUS, Dziedzinowe Bazy Wiedzy | dane |
+| `smup_` | GUS, wskaźniki usług publicznych dla gmin, powiatów i województw | dane |
 | `bzp_` | Biuletyn Zamówień Publicznych | prawo |
 | `nfz_`, `rpl_` | kolejki i umowy NFZ, rejestr leków | dane |
 | `sudop_` | pomoc publiczna (NIP beneficjenta lub kod gminy) | dane |
