@@ -196,6 +196,7 @@ Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np.
 | `bip_find_institution` | [BIP](https://www.gov.pl/web/bip) | Gmina, powiat, województwo albo instytucja z adresem BIP |
 | `bip_search` | BIP | Wyszukiwanie w BIP jednej jednostki samorządu |
 | `bip_get` | BIP | Strona, artykuł lub załącznik z BIP |
+| `ssdip_search` | [SSDIP](https://ssdip.bip.gov.pl) | Zamówienia i ogłoszenia o pracę małych jednostek publicznych |
 | `nid_search` | [NID](https://zabytek.pl) | Rejestr zabytków (tylko serwer lokalny) |
 | `clarin_list_corpora` | [CLARIN-PL](https://kontext.clarin-pl.eu) | Lista korpusów językowych |
 | `clarin_search` | CLARIN-PL | Zdania z korpusów ze słowem lub frazą |
@@ -229,7 +230,7 @@ Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np.
 | `ore_get_article`                   | Open Research Europe                                                                                   | Pobranie metadanych i streszczenia artykułu po numerze ORE                                                                                |
 | `f1000_search`                      | [F1000Research](https://f1000research.com)                                                             | Wyszukiwanie artykułów open access z otwartym recenzowaniem (strona wyszukiwania, bez API JSON)                                           |
 | `f1000_get_article`                 | F1000Research                                                                                          | Pobranie metadanych i streszczenia artykułu po numerze, np. `13-1145`                                                                     |
-| `dane_search`                       | [dane.gov.pl](https://dane.gov.pl)                                                                     | Wyszukiwanie danych otwartych z portalu rządowego                                                                                         |
+| `dane_search`                       | [dane.gov.pl](https://dane.gov.pl)                                                                     | Wyszukiwanie danych otwartych z portalu rządowego; `samorzad` zawęża do zbiorów jednego samorządu                                              |
 | `dane_get_dataset`                  | dane.gov.pl                                                                                            | Pobranie szczegółów zbioru danych po ID                                                                                                   |
 | `polon_search`                      | [POL-on / RAD-on](https://radon.nauka.gov.pl/opendata/polon)                                           | Zbiory otwarte: uczelnie, pracownicy, projekty, publikacje, kursy (JSON, token strony)                                                    |
 | `pbn_search_publications`           | [PBN — Polska Bibliografia Naukowa](https://pbn.nauka.gov.pl/api/)                                     | Wyszukiwanie publikacji (JSON; wymaga `PBN_APP_ID` + `PBN_APP_TOKEN`)                                                                     |

@@ -1185,6 +1185,14 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: "ssdip-odpady",
+    source: "ssdip",
+    question: "Jakie małe jednostki publiczne ogłaszają zamówienia na odbiór odpadów?",
+    steps: [
+      { tool: "ssdip_search", args: { query: "odpady", rodzaj: "zamowienia" } },
+    ],
+  },
+  {
     id: "gdos-bartek",
     source: "gdos",
     question: "Gdzie chronione są drzewa o nazwie Bartek?",

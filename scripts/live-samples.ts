@@ -101,6 +101,7 @@ export const LIVE_SAMPLE_ARGS: Record<string, Record<string, unknown>> = {
   gdos_search: { query: "Bartek", typ: "pomniki_przyrody", limit: 3 },
   bip_find_institution: { query: "Zabierzów", limit: 3 },
   bip_search: { query: "odpady komunalne", jednostka: "1206162", limit: 3 },
+  ssdip_search: { query: "odpady", rodzaj: "zamowienia" },
   bip_get: { id: "bip:https://bip.malopolska.pl/ugzabierzow,a,1876160,zarzadzenie-nr-102021-wojta-gminy-zabierzow-z-dnia-13-stycznia-2021-r-w-sprawie-ustalenia-procedury-.html" },
   nid_search: { query: "zamek", miejscowosc: "Niedzica", limit: 3 },
   clarin_list_corpora: {},

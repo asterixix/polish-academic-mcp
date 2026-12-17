@@ -137,6 +137,7 @@ Jeśli sam jesteś klientem MCP z dostępem do tego serwera (np. Claude Code po 
 | `sudop_` | pomoc publiczna (NIP beneficjenta lub kod gminy) | dane |
 | `gugik_`, `gdos_` | adresy i działki, formy ochrony przyrody | dane |
 | `bip_` | BIP gmin, powiatów, województw i instytucji (`bip_search` wymaga `jednostka`) | dane |
+| `ssdip_` | zamówienia i ogłoszenia o pracę z SSDIP; treść otwiera `bip_get` | dane |
 | `nid_` | rejestr zabytków (tylko serwer lokalny) | kultura |
 | `clarin_`, `wikihum_` | korpusy CLARIN-PL, graf wiedzy WikiHum | nauka |
 | `ceidg_` | jednoosobowe działalności gospodarcze (wymaga `CEIDG_TOKEN`, tylko serwer lokalny) | prawo |

@@ -477,6 +477,13 @@ const SOURCE_META = {
     notes:
       "Spis 2825 jednostek samorządu z adresami BIP (baza teleadresowa JST, CC0) i krajowy rejestr BIP. Szuka na żywo w BIP jednej jednostki; 9 platform ma obsługiwaną wyszukiwarkę, pozostałe dają menu strony. Przestrzega robots.txt; wyniki w cache 1 h, treści dokumentów bez cache.",
   },
+  ssdip: {
+    portalUrl: "https://ssdip.bip.gov.pl",
+    apiUrl: "https://ssdip.bip.gov.pl/search/publiccontracts/",
+    protocol: "Strony HTML",
+    primaryGet: null,
+    notes: "Wyszukiwarka zamówień publicznych i ogłoszeń o pracę jednostek publikujących BIP w SSDIP. Treść ogłoszenia otwiera bip_get.",
+  },
   gdos: {
     portalUrl: "https://crfop.gdos.gov.pl",
     apiUrl: "https://sdi.gdos.gov.pl/wfs",

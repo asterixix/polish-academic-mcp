@@ -166,6 +166,7 @@ export const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | nu
 
 export const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
   bip: "bip_get",
+  ssdip: null, // ogłoszenie otwiera bip_get
   niw_opp: null,
   nbp: "nbp_get_rates",
   vat: "vat_get_entity",
@@ -274,6 +275,7 @@ const SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT: ReadonlySet<SourceId> = new Set<Sou
   "rpl", // tylko nazwy leków
   "gugik", // geokoder, nie wyszukiwarka
   "bip", // wymaga wskazania jednostki
+  "ssdip", // tylko nazwy ogłoszeń o zamówieniach i naborach
   "gdos", // nazwy form ochrony przyrody
   "nid", // pierwsze zapytanie pobiera do 34 MB
   "clarin", // zdania z korpusów, a nie rekordy o temacie

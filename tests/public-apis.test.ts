@@ -528,3 +528,36 @@ test("RSPO: Basic auth z nazwą miejscowości, bez danych dostępowych instrukcj
   const without = await router(t, "rspo", () => json([]));
   assert.match((await without.call("search", { query: "Niedzica", sources: ["rspo"] })).text, /RSPO_USER/);
 });
+
+test("SSDIP: wiersze tabeli wyników z adresem dla bip_get, fraza w ścieżce bez ukośnika", async (t) => {
+  const page = [
+    'Ilość znalezionych: 25 <table class="wyniki_szukania"><tr><th>Nazwa zamówienia</th></tr>',
+    '<tr class="color"><td>1</td><td><a href="/publiccontracts/view/67228">Dzierżawa pojemników na odpady</a></td><td>ŚLĄSKIE</td>',
+    "<td>2026-12-10 23:59</td><td>zamówienia do 170 tys. zł</td><td>2026-12-08</td><td><a href=\"/publiccontracts/view/67228\">Zobacz</a></td></tr></table>",
+  ].join("");
+  const { call, upstream } = await router(t, "ssdip", (url) => {
+    assert.equal(url, "https://ssdip.bip.gov.pl/search/publiccontracts/page:2/name:odpady%20komunalne");
+    return new Response(page);
+  });
+  const out = await call("search", { sources: ["ssdip"], query: "odpady/komunalne", filters: { strona: 2 } });
+  assert.equal(out.error, false, out.text);
+  assert.match(out.text, /"total":25/);
+  assert.match(out.text, /"title":"Dzierżawa pojemników na odpady","wojewodztwo":"ŚLĄSKIE","termin":"2026-12-10 23:59","tryb":"zamówienia do 170 tys. zł"/);
+  assert.match(out.text, /"get_record":"bip:https:\/\/ssdip\.bip\.gov\.pl\/publiccontracts\/view\/67228"/);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("dane.gov.pl: samorzad zawęża wyszukiwanie do instytucji samorządowych", async (t) => {
+  const { call } = await router(t, "dane", (url) => {
+    if (url.includes("/institutions?")) {
+      assert.match(url, /q=Zabrze&type=local/);
+      return json({ data: [{ id: 468, attributes: { title: "<mark>Zabrze</mark>" } }, { id: 7054, attributes: { title: "Urząd Miejski w <mark>Zabrzu</mark>" } }] });
+    }
+    assert.match(url, /institution%5Bid%5D%5Bterms%5D=468%2C7054/);
+    return json({ meta: { count: 1 }, data: [{ id: 1, attributes: { title: "Ludność Zabrza" } }] });
+  });
+  const out = await call("search", { sources: ["dane"], query: "ludność", filters: { samorzad: "Zabrze" } });
+  assert.equal(out.error, false, out.text);
+  assert.match(out.text, /Urząd Miejski w Zabrzu/);
+  assert.match(out.text, /Ludność Zabrza/);
+});

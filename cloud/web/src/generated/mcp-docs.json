@@ -1,10 +1,10 @@
 {
   "version": "1.5.0",
   "stats": {
-    "sourcesCount": 96,
+    "sourcesCount": 97,
     "groupsCount": 5,
     "routerToolsCount": 3,
-    "granularToolsCount": 200,
+    "granularToolsCount": 201,
     "clientsCount": 22,
     "autoClientsCount": 13,
     "manualClientsCount": 9
@@ -16,7 +16,7 @@
     },
     {
       "id": "dane",
-      "label": "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP), Otwarte Dane, MSIP i Strategia Krakowa"
+      "label": "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa"
     },
     {
       "id": "prawo",
@@ -949,6 +949,22 @@
         "bip_search",
         "bip_find_institution",
         "bip_get"
+      ]
+    },
+    {
+      "id": "ssdip",
+      "group": "dane",
+      "name": "SSDIP: zamówienia i oferty pracy małych jednostek publicznych",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://ssdip.bip.gov.pl",
+      "apiUrl": "https://ssdip.bip.gov.pl/search/publiccontracts/",
+      "protocol": "Strony HTML",
+      "notes": "Wyszukiwarka zamówień publicznych i ogłoszeń o pracę jednostek publikujących BIP w SSDIP. Treść ogłoszenia otwiera bip_get.",
+      "primarySearch": "ssdip_search",
+      "primaryGet": null,
+      "operations": [
+        "ssdip_search"
       ]
     },
     {
@@ -4432,7 +4448,7 @@
       "sourceId": "dane",
       "sourceName": "dane.gov.pl",
       "group": "dane",
-      "description": "Wyszukiwanie w polskim portalu danych otwartych (dane.gov.pl). Zawiera ponad 43 000 zbiorów danych z ministerstw, samorządów i instytucji publicznych. Zbiory z flagą has_research_data=true są konkretnie akademickie. Zwraca JSON z tytułem, kategorią, licencją (przeważnie CC0), instytucją i statystykami pobrań.",
+      "description": "Wyszukiwanie w polskim portalu danych otwartych (dane.gov.pl). Zawiera ok. 30 tys. zbiorów danych z ministerstw, samorządów i instytucji publicznych. samorzad zawęża wyniki do zbiorów urzędów i jednostek jednego samorządu (np. Zabrze). Zbiory z flagą has_research_data=true są konkretnie akademickie. Zwraca JSON z tytułem, kategorią, licencją (przeważnie CC0), instytucją i statystykami pobrań.",
       "annotations": {
         "title": "dane.gov.pl: Wyszukiwanie w polskich bazach",
         "readOnlyHint": true,
@@ -4445,7 +4461,13 @@
           "name": "query",
           "type": "string",
           "required": true,
-          "description": "Wyrażenia wyszukiwania"
+          "description": "Wyrażenia wyszukiwania; z samorzad może być puste, wtedy zwraca wszystkie zbiory samorządu."
+        },
+        {
+          "name": "samorzad",
+          "type": "string",
+          "required": false,
+          "description": "Nazwa gminy, miasta, powiatu lub województwa, np. Zabrze; zbiory jego urzędów i jednostek samorządowych."
         },
         {
           "name": "category",
@@ -5814,6 +5836,47 @@
           "required": false,
           "default": 20000,
           "description": "Maksymalna liczba znaków treści."
+        }
+      ]
+    },
+    {
+      "name": "ssdip_search",
+      "title": "SSDIP: Wyszukiwanie w polskich bazach",
+      "sourceId": "ssdip",
+      "sourceName": "SSDIP — zamówienia i oferty pracy małych jednostek publicznych",
+      "group": "dane",
+      "description": "Przeszukuje ogólnopolską wyszukiwarkę SSDIP (ssdip.bip.gov.pl): zamówienia publiczne albo ogłoszenia o pracę małych jednostek (m.in. szkół, ośrodków pomocy, inspekcji, gmin) publikujących BIP w tym systemie. Fraza musi wystąpić w nazwie ogłoszenia. Pełną treść otwiera get_record z identyfikatorem bip:… (bip_get).",
+      "annotations": {
+        "title": "SSDIP: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Fraza z nazwy ogłoszenia, np. odpady, dowóz uczniów, inspektor."
+        },
+        {
+          "name": "rodzaj",
+          "type": "string",
+          "required": false,
+          "default": "zamowienia",
+          "enum": [
+            "zamowienia",
+            "praca"
+          ],
+          "description": "zamowienia: zamówienia publiczne; praca: ogłoszenia o naborze."
+        },
+        {
+          "name": "strona",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Strona wyników po 20 ogłoszeń, od najnowszych."
         }
       ]
     },
