@@ -193,6 +193,9 @@ Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np.
 | `gugik_geocode` | [GUGiK](https://www.geoportal.gov.pl) | Współrzędne i kody TERYT dla adresu |
 | `gugik_get_parcel` | GUGiK | Działka ewidencyjna po identyfikatorze lub punkcie |
 | `gdos_search` | [GDOŚ](https://crfop.gdos.gov.pl) | Formy ochrony przyrody po nazwie |
+| `bip_find_institution` | [BIP](https://www.gov.pl/web/bip) | Gmina, powiat, województwo albo instytucja z adresem BIP |
+| `bip_search` | BIP | Wyszukiwanie w BIP jednej jednostki samorządu |
+| `bip_get` | BIP | Strona, artykuł lub załącznik z BIP |
 | `nid_search` | [NID](https://zabytek.pl) | Rejestr zabytków (tylko serwer lokalny) |
 | `clarin_list_corpora` | [CLARIN-PL](https://kontext.clarin-pl.eu) | Lista korpusów językowych |
 | `clarin_search` | CLARIN-PL | Zdania z korpusów ze słowem lub frazą |

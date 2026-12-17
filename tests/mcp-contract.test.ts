@@ -34,6 +34,9 @@ const expectedToolNames = [
   "bdl_search_subjects",
   "bdl_search_units",
   "bdl_search_variables",
+  "bip_find_institution",
+  "bip_get",
+  "bip_search",
   "blz_get_listing",
   "blz_listing_categories",
   "blz_search",
@@ -368,7 +371,7 @@ test("handshake MCP zgłasza wersję serwera 1.5.0", () => {
   assert.equal(client.getServerVersion()?.version, targetVersion);
 });
 
-test("tools/list zachowuje dokładnie 197 stabilnych identyfikatorów", () => {
+test("tools/list zachowuje dokładnie 200 stabilnych identyfikatorów", () => {
   assert.deepEqual(tools.map(({ name }) => name).sort(), [...expectedToolNames]);
 });
 

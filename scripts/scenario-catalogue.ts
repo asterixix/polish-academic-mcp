@@ -1175,6 +1175,16 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: "bip-zabierzow-odpady",
+    source: "bip",
+    question: "Co gmina Zabierzów publikuje w BIP o odbiorze odpadów komunalnych?",
+    steps: [
+      { tool: "bip_find_institution", args: { query: "Zabierzów", limit: 3 } },
+      { tool: "bip_search", args: { query: "odpady komunalne", jednostka: "1206162", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"bip:([^"]+)"' } },
+      { tool: "bip_get", args: { id: "$item", max_chars: 4000 } },
+    ],
+  },
+  {
     id: "gdos-bartek",
     source: "gdos",
     question: "Gdzie chronione są drzewa o nazwie Bartek?",

@@ -470,6 +470,13 @@ const SOURCE_META = {
     protocol: "REST JSON i tekst",
     notes: "Geokodowanie adresów (UUG) i działki ewidencyjne (ULDK).",
   },
+  bip: {
+    portalUrl: "https://www.gov.pl/web/bip",
+    apiUrl: "https://aplikacje.gov.pl/app/bip-back/api/subjects",
+    protocol: "Strony BIP (HTML, JSON Madkom) i rejestr BIP (REST JSON)",
+    notes:
+      "Spis 2825 jednostek samorządu z adresami BIP (baza teleadresowa JST, CC0) i krajowy rejestr BIP. Szuka na żywo w BIP jednej jednostki; 9 platform ma obsługiwaną wyszukiwarkę, pozostałe dają menu strony. Przestrzega robots.txt; wyniki w cache 1 h, treści dokumentów bez cache.",
+  },
   gdos: {
     portalUrl: "https://crfop.gdos.gov.pl",
     apiUrl: "https://sdi.gdos.gov.pl/wfs",

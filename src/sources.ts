@@ -13,7 +13,7 @@
 
 export const SOURCE_GROUPS = {
   nauka: "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców, rejestr repozytoriów danych (re3data), katalogi bibliotek (KVK), korpusy językowe (CLARIN-PL), graf wiedzy WikiHum",
-  dane: "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Otwarte Dane, MSIP i Strategia Krakowa",
+  dane: "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP), Otwarte Dane, MSIP i Strategia Krakowa",
   prawo: "akty prawne (ISAP, eli.gov.pl), prawo miejscowe (dzienniki wojewódzkie), prace Sejmu, orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej, KRS, wykaz podatników VAT, zamówienia publiczne (BZP)",
   normy: "normy i Polski Komitet Normalizacyjny",
   kultura: "literatura, film, fotografia, plakat, archiwa, sztuka, muzea, Polona, nuty (IMSLP), rejestr zabytków (NID)",
@@ -71,6 +71,7 @@ export const SOURCES = [
   { id: "sudop", group: "dane", name: "SUDOP — pomoc publiczna (UOKiK)" },
   { id: "gugik", group: "dane", name: "GUGiK — adresy i działki" },
   { id: "gdos", group: "dane", name: "GDOŚ — formy ochrony przyrody" },
+  { id: "bip", group: "dane", name: "BIP — Biuletyny Informacji Publicznej gmin, powiatów, województw i instytucji" },
   { id: "rspo", group: "dane", name: "RSPO — szkoły i placówki (wymaga dostępu)", requiresAuth: true, localOnly: true },
   { id: "krakow_od", group: "dane", name: "Otwarte Dane Miasta Krakowa" },
   { id: "krakow_msip", group: "dane", name: "MSIP Kraków — Miejski System Informacji Przestrzennej" },

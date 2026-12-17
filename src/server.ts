@@ -124,6 +124,7 @@ import { registerNfzTools } from "./tools/nfz.js";
 import { registerSudopTools } from "./tools/sudop.js";
 import { registerRplTools } from "./tools/rpl.js";
 import { registerGugikTools } from "./tools/gugik.js";
+import { registerBipTools } from "./tools/bip.js";
 import { registerGdosTools } from "./tools/gdos.js";
 import { registerNidTools } from "./tools/nid.js";
 import { registerClarinTools } from "./tools/clarin.js";
@@ -224,6 +225,7 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   sudop: registerSudopTools,
   rpl: registerRplTools,
   gugik: registerGugikTools,
+  bip: registerBipTools,
   gdos: registerGdosTools,
   nid: registerNidTools,
   clarin: registerClarinTools,
@@ -288,6 +290,9 @@ function buildInstructions(ids: readonly SourceId[], mode: ServerMode): string {
         ? ["Uwaga na nazwy: bn to Biblioteka Nauki (artykuły), katalog_bn to katalog Biblioteki Narodowej (książki, kartoteki wzorcowe)."]
         : []),
       ...(ids.includes("dzienniki") ? ["dzienniki (prawo miejscowe) wymagają filters.wojewodztwo."] : []),
+      ...(ids.includes("bip")
+        ? ["bip szuka w BIP jednej jednostki: podaj filters.jednostka (gmina, powiat, województwo albo TERYT). Szkoły i inne instytucje znajdzie operacja bip_find_institution."]
+        : []),
       "Odpowiedzi są automatycznie oczyszczane z szumu HTML/XML; długie dokumenty możesz stronicować parametrami offset i max_chars.",
       ...(ids.includes("pbn")
         ? ["Operacje pbn_* działają tylko po ustawieniu PBN_APP_ID i PBN_APP_TOKEN."]

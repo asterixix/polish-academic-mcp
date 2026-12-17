@@ -16,6 +16,8 @@ import {
   type ParsedDocument,
 } from "./content-fetcher.js";
 import { saveDocument } from "./document-store.js";
+import { isDocumentHost } from "./source-url.js";
+import { isBipHost } from "./tools/bip.js";
 import { fold } from "./tools/shared.js";
 
 export async function unreadableDocumentNote(
@@ -163,6 +165,7 @@ export const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | nu
 };
 
 export const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
+  bip: "bip_get",
   niw_opp: null,
   nbp: "nbp_get_rates",
   vat: "vat_get_entity",
@@ -270,6 +273,7 @@ const SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT: ReadonlySet<SourceId> = new Set<Sou
   "sudop", // tylko NIP lub gmina, odpowiedź po kilku sekundach
   "rpl", // tylko nazwy leków
   "gugik", // geokoder, nie wyszukiwarka
+  "bip", // wymaga wskazania jednostki
   "gdos", // nazwy form ochrony przyrody
   "nid", // pierwsze zapytanie pobiera do 34 MB
   "clarin", // zdania z korpusów, a nie rekordy o temacie
@@ -1279,8 +1283,16 @@ export function registerRouterTools(
       const directUrl =
         url?.trim() ||
         (id && /^https?:\/\//i.test(id.trim()) ? id.trim() : undefined);
+      // Pages of local governments and institutions go through bip_get: its host list and robots.txt.
+      let directHost = "";
+      try {
+        directHost = directUrl ? new URL(directUrl).hostname : "";
+      } catch {
+        // fetchAndParseUrl reports the bad address.
+      }
+      const bipUrl = Boolean(directHost) && enabledSources.has("bip") && !isDocumentHost(directHost) && isBipHost(directHost);
 
-      if (directUrl) {
+      if (directUrl && !bipUrl) {
         try {
           const parsedDoc = await fetchAndParseUrl(directUrl, {
             grep,
@@ -1330,8 +1342,8 @@ export function registerRouterTools(
         }
       }
 
-      let resolvedSource = source ? (resolveSource(source) ?? source.trim()) : undefined;
-      let resolvedId = id?.trim();
+      let resolvedSource = bipUrl ? "bip" : source ? (resolveSource(source) ?? source.trim()) : undefined;
+      let resolvedId = bipUrl ? directUrl : id?.trim();
 
       // Identyfikator skopiowany z wyników ("saos:123") razem z source="saos".
       if (resolvedSource && resolvedId?.toLowerCase().startsWith(`${resolvedSource.toLowerCase()}:`)) {

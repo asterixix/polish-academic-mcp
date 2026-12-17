@@ -1,10 +1,10 @@
 {
   "version": "1.5.0",
   "stats": {
-    "sourcesCount": 95,
+    "sourcesCount": 96,
     "groupsCount": 5,
     "routerToolsCount": 3,
-    "granularToolsCount": 197,
+    "granularToolsCount": 200,
     "clientsCount": 22,
     "autoClientsCount": 13,
     "manualClientsCount": 9
@@ -16,7 +16,7 @@
     },
     {
       "id": "dane",
-      "label": "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Otwarte Dane, MSIP i Strategia Krakowa"
+      "label": "dane publiczne: statystyka GUS (BDL, DBW) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy i działki (GUGiK), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP), Otwarte Dane, MSIP i Strategia Krakowa"
     },
     {
       "id": "prawo",
@@ -931,6 +931,24 @@
       "primaryGet": null,
       "operations": [
         "gdos_search"
+      ]
+    },
+    {
+      "id": "bip",
+      "group": "dane",
+      "name": "BIP: Biuletyny Informacji Publicznej gmin, powiatów, województw i instytucji",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://www.gov.pl/web/bip",
+      "apiUrl": "https://aplikacje.gov.pl/app/bip-back/api/subjects",
+      "protocol": "Strony BIP (HTML, JSON Madkom) i rejestr BIP (REST JSON)",
+      "notes": "Spis 2825 jednostek samorządu z adresami BIP (baza teleadresowa JST, CC0) i krajowy rejestr BIP. Szuka na żywo w BIP jednej jednostki; 9 platform ma obsługiwaną wyszukiwarkę, pozostałe dają menu strony. Przestrzega robots.txt; wyniki w cache 1 h, treści dokumentów bez cache.",
+      "primarySearch": "bip_search",
+      "primaryGet": "bip_find_institution",
+      "operations": [
+        "bip_search",
+        "bip_find_institution",
+        "bip_get"
       ]
     },
     {
@@ -5676,6 +5694,126 @@
           "required": false,
           "default": 20,
           "description": "Maksymalna liczba wyników."
+        }
+      ]
+    },
+    {
+      "name": "bip_search",
+      "title": "BIP: Wyszukiwanie w polskich bazach",
+      "sourceId": "bip",
+      "sourceName": "BIP — Biuletyny Informacji Publicznej gmin, powiatów, województw i instytucji",
+      "group": "dane",
+      "description": "Szuka w Biuletynie Informacji Publicznej jednej gminy, powiatu lub województwa (spis 2825 jednostek samorządu). Wyszukiwarki 9 platform BIP obsługują ok. 44% jednostek; dla pozostałych narzędzie zwraca menu strony głównej i nie szuka w treści. gdzie=www szuka na stronie internetowej urzędu, jeśli stoi na WordPressie. Wynik prowadzi do bip_get.",
+      "annotations": {
+        "title": "BIP: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Szukana fraza, np. odpady komunalne, przetarg, uchwała budżetowa."
+        },
+        {
+          "name": "jednostka",
+          "type": "string",
+          "required": true,
+          "description": "Nazwa gminy, miasta, powiatu lub województwa albo kod TERYT (7 cyfr), np. Zabierzów, powiat krakowski, 1206162."
+        },
+        {
+          "name": "gdzie",
+          "type": "string",
+          "required": false,
+          "default": "bip",
+          "enum": [
+            "bip",
+            "www"
+          ],
+          "description": "bip: Biuletyn Informacji Publicznej; www: strona internetowa urzędu (tylko WordPress)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba wyników."
+        }
+      ]
+    },
+    {
+      "name": "bip_find_institution",
+      "title": "BIP: find institution",
+      "sourceId": "bip",
+      "sourceName": "BIP — Biuletyny Informacji Publicznej gmin, powiatów, województw i instytucji",
+      "group": "dane",
+      "description": "Znajduje jednostkę samorządu (nazwa lub TERYT) w spisie z adresem BIP, stroną www, platformą BIP i identyfikatorem SMUP, a szkoły, ośrodki, spółki i inne instytucje w krajowym rejestrze BIP (aplikacje.gov.pl). Adres z wyniku czyta bip_get.",
+      "annotations": {
+        "title": "BIP: find institution",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Nazwa jednostki lub instytucji albo kod TERYT, np. Zabierzów, Szkoła Podstawowa Zabierzów, 1206."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Maksymalna liczba wyników z każdej części."
+        }
+      ]
+    },
+    {
+      "name": "bip_get",
+      "title": "BIP: get",
+      "sourceId": "bip",
+      "sourceName": "BIP — Biuletyny Informacji Publicznej gmin, powiatów, województw i instytucji",
+      "group": "dane",
+      "description": "Odczytuje stronę, artykuł lub załącznik (PDF, DOCX, XLSX) z BIP jednostki ze spisu albo instytucji z rejestru. Podaje adres źródła i daty publikacji, jeśli strona je ma.",
+      "annotations": {
+        "title": "BIP: get",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Adres z wyniku bip_search lub bip_find_institution, z przedrostkiem bip: albo bez."
+        },
+        {
+          "name": "grep",
+          "type": "string",
+          "required": false,
+          "description": "Fraza do wyszukania w treści."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "default": 0,
+          "description": "Przesunięcie w znakach, dla dłuższych dokumentów."
+        },
+        {
+          "name": "max_chars",
+          "type": "integer",
+          "required": false,
+          "default": 20000,
+          "description": "Maksymalna liczba znaków treści."
         }
       ]
     },

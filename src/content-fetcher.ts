@@ -1003,6 +1003,8 @@ export interface FetchAndParseOptions {
   maxRows?: number;
   format?: "concise" | "detailed" | "raw";
   headers?: Record<string, string>;
+  /** Hosts this call may read, redirects included. Default: the document hosts of the catalogue sources. */
+  isAllowedHost?: (hostname: string) => boolean;
 }
 
 /**
@@ -1013,12 +1015,13 @@ export async function fetchAndParseUrl(
   url: string,
   options: FetchAndParseOptions = {},
 ): Promise<ParsedDocument> {
-  const resolvedUrl = rewriteRepositoryContentUrl(sourceUrl(url, isDocumentHost).href);
+  const isAllowedHost = options.isAllowedHost ?? isDocumentHost;
+  const resolvedUrl = rewriteRepositoryContentUrl(sourceUrl(url, isAllowedHost).href);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
 
   try {
-    const { response: res, url: finalUrl } = await fetchSourceUrl(resolvedUrl, isDocumentHost, {
+    const { response: res, url: finalUrl } = await fetchSourceUrl(resolvedUrl, isAllowedHost, {
       headers: {
         "User-Agent": BROWSER_UA,
         Accept:
