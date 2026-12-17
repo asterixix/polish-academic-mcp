@@ -915,6 +915,37 @@ test("sprawdzanie źródeł ma narzędzie z przykładowymi argumentami dla każd
   assert.deepEqual(probes.filter(([, probe]) => !names.includes(probe!.tool)).map(([id]) => id), []);
 });
 
+test("cron sprawdza źródła przez własny fetch(), a adres wewnętrzny wymaga ważnego podpisu", async () => {
+  const { handleSourceCheckRoute, runPlacedSourceChecks, SOURCE_CHECK_PATH } = await import("../cloud/src/source-health.js");
+  const { signPayload, verifyPayload } = await import("../cloud/src/crypto-util.js");
+  const sent: Request[] = [];
+  const env = {
+    SESSION_SECRET: "test-secret",
+    PUBLIC_BASE_URL: "https://pamcp.example",
+    SELF: { fetch: async (url: string, init: RequestInit) => { sent.push(new Request(url, init)); return new Response("{}"); } },
+  } as unknown as Parameters<typeof runPlacedSourceChecks>[0];
+  await runPlacedSourceChecks(env);
+  assert.equal(sent[0].url, `https://pamcp.example${SOURCE_CHECK_PATH}`);
+  const claim = await verifyPayload<{ job: string; exp: number }>("test-secret", sent[0].headers.get("authorization")!.slice(7));
+  assert.equal(claim?.job, "source-checks");
+
+  const post = (token?: string) =>
+    handleSourceCheckRoute(
+      new Request(sent[0].url, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {} }),
+      env,
+      SOURCE_CHECK_PATH,
+    );
+  const rejected = [
+    undefined,
+    "śmieć.%%%",
+    await signPayload("inny-sekret", { job: "source-checks", exp: Date.now() + 60_000 }),
+    await signPayload("test-secret", { job: "source-checks", exp: Date.now() - 1 }),
+    await signPayload("test-secret", { uid: "u1", exp: Date.now() + 60_000 }),
+  ];
+  for (const token of rejected.map((value) => value && encodeURI(value))) assert.equal((await post(token))?.status, 403, String(token));
+  assert.equal(await handleSourceCheckRoute(new Request(sent[0].url), env, SOURCE_CHECK_PATH), null);
+});
+
 test("stan źródła: dwa kolejne błędy to naprawa, pusta lista to nie awaria", async () => {
   const { looksEmpty, stateChanges, summarizeChecks } = await import("../cloud/src/source-health.js");
   assert.equal(looksEmpty('{"items":[],"total":0}'), true);

@@ -24,6 +24,10 @@
       "/favicon.ico"
     ]
   },
+  // Warszawa: część polskich serwerów odrzuca ruch spoza Europy, a klienci MCP wywołują Workera głównie z USA.
+  "placement": { "region": "gcp:europe-central2" },
+  // Binding do siebie: placement działa tylko dla fetch(), więc cron sprawdza źródła przez niego.
+  "services": [{ "binding": "SELF", "service": "polish-academic-mcp" }],
   // MCP router search fans out to many upstream APIs; free plan caps at 50 subrequests, paid default 10k.
   "limits": {
     "cpu_ms": 300000,
@@ -106,7 +110,7 @@
   //   npx wrangler secret put CF_ACCOUNT_ID
   //   npx wrangler secret put ORCID_CLIENT_ID / ORCID_CLIENT_SECRET
   //   npx wrangler secret put CF_API_TOKEN
-  //   npx wrangler secret put BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN / EUROPEANA_API_KEY
+  //   npx wrangler secret put BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN / EUROPEANA_API_KEY / OPENALEX_API_KEY
   //   npx wrangler secret put REVIEWER_DEMO_EMAIL / REVIEWER_DEMO_PASSWORD
   // Local: copy .dev.vars.example → .dev.vars (gitignored).
 }

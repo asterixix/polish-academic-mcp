@@ -1,3 +1,4 @@
+import { blockedMessage, isBlockPage } from "./cache.js";
 import { fetchSourceUrl, isDocumentHost, sourceUrl } from "./source-url.js";
 /**
  * Multi-format full-text & structured data extractor (`src/content-fetcher.ts`).
@@ -141,6 +142,8 @@ export function detectBufferFormat(
   ) {
     return "json";
   }
+  // Strona XHTML z nagłówkiem <?xml (np. RODBuK) to dalej HTML.
+  if (/^<\?xml[^>]*\?>\s*<!doctype\s+html/i.test(textSample)) return "html";
   if (
     ct.includes("xml") ||
     cleanUrl.endsWith(".xml") ||
@@ -1010,6 +1013,7 @@ export async function fetchAndParseUrl(
 
     const contentType = res.headers.get("content-type") ?? "";
     const { buf, truncated, totalHint } = await readBodyCapped(res, MAX_INLINE_PDF_BYTES);
+    if (isBlockPage(buf.toString("utf8", 0, 4096))) throw new Error(blockedMessage(finalUrl));
     const parsed = parseDocumentBuffer(buf, finalUrl, contentType, options);
     if (truncated) {
       const sizeLabel = totalHint ? `${totalHint} bajtów` : `więcej niż ${MAX_INLINE_PDF_BYTES} bajtów`;

@@ -21,7 +21,7 @@
 - `src/cache.ts` uses a 30-second timeout and retries a transient network error once. The local CLI uses an in-memory cache. The Worker uses isolate memory, the Cache API and, for parameterless catalogues, KV, so a cache key must include every argument that changes the URL. Academic metadata typically has a 24-hour TTL. Use a shorter TTL for frequently updated data.
 - Local router can save an unreadable file and return its path. The Worker disables file writes and returns the original URL. Text PDFs are parsed where supported. Scanned PDFs require external OCR.
 - The Worker enforces quotas in D1 before dispatch. The MCP quota resets on the last day of the month at 17:00, Europe/Warsaw.
-- PBN needs `PBN_APP_ID` and `PBN_APP_TOKEN`. `PBN_USER_TOKEN` and `BDL_CLIENT_ID` are optional. Europeana needs `EUROPEANA_API_KEY`. Use environment variables or Cloudflare secrets. Keep secrets and local configuration files out of Git.
+- PBN needs `PBN_APP_ID` and `PBN_APP_TOKEN`. `PBN_USER_TOKEN` and `BDL_CLIENT_ID` are optional. Europeana needs `EUROPEANA_API_KEY`. The hosted Worker reads PPM through OpenAlex and needs `OPENALEX_API_KEY`; RePOD and Dane Badawcze UW come from DataCite without a key (`src/tools/open-metadata.ts`). Use environment variables or Cloudflare secrets. Keep secrets and local configuration files out of Git.
 
 ## Verify locally
 

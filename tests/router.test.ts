@@ -360,6 +360,31 @@ test("strona zapory z kodem 200 jest błędem i nie trafia do cache", async (t) 
     new Response("<!doctype html><html><head><title>Making sure you&#39;re not a bot!</title></head></html>"));
   await assert.rejects(cachedFetch(kv, "a", "https://repod.icm.edu.pl/api/search"), { status: 503 });
   assert.equal(await kv.get("a"), null);
+  // PPM: bez tego wyszukiwanie zwracało „0 wyników”, a get_record treść strony blokady.
+  t.mock.method(globalThis, "fetch", async () =>
+    new Response('<html><body><altcha-widget challengeurl="/altcha"></altcha-widget></body></html>'));
+  await assert.rejects(cachedFetch(kv, "p", "https://ppm.edu.pl/resultList.seam"), { status: 503 });
+  const { fetchAndParseUrl } = await import("../src/content-fetcher.js");
+  await assert.rejects(fetchAndParseUrl("https://ppm.edu.pl/resultList.seam"), /zaporą/);
+});
+
+test("adres doi.org działa tylko wtedy, gdy prowadzi do obsługiwanego źródła", async (t) => {
+  const { fetchAndParseUrl } = await import("../src/content-fetcher.js");
+  const asked: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    asked.push(url);
+    if (url === "https://doi.org/10.57903/UJ/A") return Response.redirect("https://uj.rodbuk.pl/citation?persistentId=doi:10.57903/UJ/A");
+    if (url.startsWith("https://doi.org/")) return Response.redirect("https://example.org/artykul");
+    return new Response("<?xml version='1.0'?>\n<!DOCTYPE html>\n<html><body><script>x()</script><h1>Zbiór danych</h1></body></html>", {
+      headers: { "content-type": "text/html" },
+    });
+  });
+  const dataset = await fetchAndParseUrl("https://doi.org/10.57903/UJ/A");
+  assert.equal(dataset.detectedFormat, "html");
+  assert.match(dataset.text, /Zbiór danych/);
+  assert.doesNotMatch(dataset.text, /x\(\)/);
+  await assert.rejects(fetchAndParseUrl("https://doi.org/10.1000/x"), /obsługiwanego źródła/);
+  assert.equal(asked.some((url) => url.includes("example.org")), false);
 });
 
 test("router wyszukuje zbiory online ANK po numerze i odczytuje wszystkie pozycje zespołu", async (t) => {

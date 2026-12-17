@@ -32,6 +32,10 @@ const DOCUMENT_HOSTS = new Set([
   "repozytorium.umk.pl", "repozytorium.ur.edu.pl", "repozytorium.uw.edu.pl",
   "rock.pollub.pl",
   "rejestry.ezdrowie.gov.pl",
+  // RODBuK keeps each university's datasets on its own host.
+  "agh.rodbuk.pl", "pk.rodbuk.pl", "uj.rodbuk.pl",
+  // Only a redirect: fetchSourceUrl checks the host it leads to.
+  "doi.org",
 ]);
 
 const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);

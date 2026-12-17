@@ -159,6 +159,16 @@ function rememberNotFound(kv: CacheStore, cacheKey: string, error: CacheError): 
   misses.set(cacheKey, { until: Date.now() + NOT_FOUND_TTL_MS, error });
 }
 
+/** Zapory (F5 ASM, WEDOS, Anubis, ALTCHA) odpowiadają 200 ze stroną blokady: to błąd, nie treść, i nie trafia do cache. */
+export function isBlockPage(text: string): boolean {
+  return /<title>\s*(Request Rejected|Making sure you)|WEDOS\.protection|Security verification required|\/x\/cmd\/anubis\/|<altcha-widget/i.test(
+    text.slice(0, 4096),
+  );
+}
+
+export const blockedMessage = (url: string): string =>
+  `Źródło zablokowało zapytanie zaporą (${new URL(url).hostname}); spróbuj później albo innym źródłem.`;
+
 export async function cachedFetch(
   kv: CacheStore,
   cacheKey: string,
@@ -227,7 +237,10 @@ export async function cachedFetch(
     }
 
     const customErr = new Error(
-      `HTTP ${response.status} ${response.statusText} fetching ${url}`,
+      // Kody 520–530 nadaje Cloudflare, gdy Worker nie może połączyć się z serwerem źródła.
+      response.status >= 520 && response.status <= 530
+        ? `Serwer źródła nie odpowiada (HTTP ${response.status}), spróbuj później: ${url}`
+        : `HTTP ${response.status} ${response.statusText} fetching ${url}`,
     ) as CacheError;
     customErr.status = response.status;
     customErr.statusText = response.statusText;
@@ -241,12 +254,8 @@ export async function cachedFetch(
 
   const text = await response.text();
 
-  // Zapory (F5 ASM, WEDOS, Anubis) odpowiadają 200 ze stroną blokady: to błąd, nie treść, i nie trafia do cache.
-  const head = text.slice(0, 4096);
-  if (/<title>\s*(Request Rejected|Making sure you)|WEDOS\.protection|Security verification required|\/x\/cmd\/anubis\//i.test(head)) {
-    const blocked = new Error(
-      `Źródło zablokowało zapytanie zaporą (${new URL(url).hostname}); spróbuj później albo innym źródłem.`,
-    ) as CacheError;
+  if (isBlockPage(text)) {
+    const blocked = new Error(blockedMessage(url)) as CacheError;
     // 503, nie 403: blokada bywa chwilowa i nie dotyczy kluczy API.
     blocked.status = 503;
     blocked.statusText = "Request Rejected";

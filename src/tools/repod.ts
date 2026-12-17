@@ -17,9 +17,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey, type CacheError } from "../cache.js";
+import { dataciteRecord, dataciteSearch } from "./open-metadata.js";
+import { InputError } from "./shared.js";
 
 const API_BASE = "https://repod.icm.edu.pl/api";
 const CACHE_TTL = 86_400; // 24 h
+const DATACITE_CLIENT = "tib.repod";
 
 type DataverseSearchItem = {
   name?: string;
@@ -88,6 +91,11 @@ export function registerRepodTools(server: McpServer, env: Env): void {
     async ({ query, type, per_page, start }) => {
       return (async () => {
         try {
+          if (env.HOSTED) {
+            if (type && type !== "dataset") throw new InputError("Na serwerze zdalnym RePOD wyszukuje tylko zbiory (type=dataset).");
+            const found = await dataciteSearch(env, DATACITE_CLIENT, query, per_page, start);
+            return { content: [{ type: "text", text: JSON.stringify(found) }] };
+          }
           const searchParams = new URLSearchParams({
             q: query,
             per_page: String(per_page),
@@ -137,6 +145,9 @@ export function registerRepodTools(server: McpServer, env: Env): void {
     async ({ doi, format }) => {
       return (async () => {
         try {
+          if (env.HOSTED) {
+            return { content: [{ type: "text", text: JSON.stringify(await dataciteRecord(env, DATACITE_CLIENT, doi.replace(/^doi:/i, ""))) }] };
+          }
           const persistentId = `doi:${doi}`;
           const exportUrl = `${API_BASE}/datasets/export?exporter=${encodeURIComponent(format)}&persistentId=${encodeURIComponent(persistentId)}`;
           const exportCacheKey = makeCacheKey("repod_dataset_export", { doi, format });

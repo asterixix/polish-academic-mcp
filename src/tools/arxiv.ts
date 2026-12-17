@@ -46,6 +46,19 @@ function summarize(xml: string): string {
   return JSON.stringify({ total: Number(tag(xml, "opensearch:totalResults")) || 0, items }, null, 2);
 }
 
+/** Zwykłe słowa dostają prefiks all:, a operatory między nimi zostają operatorami. */
+export function arxivQuery(query: string): string {
+  if (query.includes(":")) return query;
+  const groups = query.trim().split(/\s+(ANDNOT|AND|OR)\s+/);
+  return groups
+    .map((part, i) => {
+      if (i % 2) return part;
+      const words = part.split(/\s+/).map((w) => `all:${w}`).join(" AND ");
+      return groups.length > 1 ? `(${words})` : words;
+    })
+    .join(" ");
+}
+
 async function fetchArxiv(env: Env, key: string, params: URLSearchParams): Promise<string> {
   return summarize(
     await cachedFetch(env.CACHE_KV, key, `${API_BASE}?${params}`, {}, CACHE_TTL),
@@ -73,9 +86,7 @@ export function registerArxivTools(server: McpServer, env: Env): void {
     },
     async ({ query, limit, start, sort_by, sort_order }) => {
       try {
-        const search_query = query.includes(":")
-          ? query
-          : query.split(/\s+/).map((w) => `all:${w}`).join(" AND ");
+        const search_query = arxivQuery(query);
         const params = new URLSearchParams({
           search_query,
           start: String(start),

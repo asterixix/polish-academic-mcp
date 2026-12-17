@@ -7,6 +7,8 @@ export interface CloudEnv {
   DB: D1Database;
   CACHE_KV: KVNamespace;
   ASSETS?: Fetcher;
+  /** Ten sam Worker; jego fetch() podlega placement, a handler crona nie. */
+  SELF?: Fetcher;
   waitUntil?: (task: Promise<unknown>) => void;
   OPENAI_APPS_CHALLENGE?: string;
 
@@ -46,6 +48,7 @@ export interface CloudEnv {
   PBN_USER_TOKEN?: string;
   CORE_API_KEY?: string;
   EUROPEANA_API_KEY?: string;
+  OPENALEX_API_KEY?: string;
 }
 
 const L1_CACHE_MAX_ENTRIES = 200;
@@ -166,6 +169,8 @@ export function toCoreEnv(env: CloudEnv): CoreEnv {
     PBN_USER_TOKEN: env.PBN_USER_TOKEN,
     CORE_API_KEY: env.CORE_API_KEY,
     EUROPEANA_API_KEY: env.EUROPEANA_API_KEY,
+    OPENALEX_API_KEY: env.OPENALEX_API_KEY,
+    HOSTED: true,
     waitUntil: env.waitUntil,
   };
 }

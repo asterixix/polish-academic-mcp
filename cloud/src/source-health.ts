@@ -8,7 +8,8 @@ import { PRIMARY_GET_TOOL_BY_SOURCE, PRIMARY_SEARCH_TOOL_BY_SOURCE } from "../..
 import { missingCredentialSources } from "../../src/server.js";
 import { HOSTED_SOURCE_IDS, type SourceId } from "../../src/sources.js";
 import { logAdminEvent } from "./admin.js";
-import type { CloudEnv } from "./env.js";
+import { jsonResponse, signPayload, verifyPayload } from "./crypto-util.js";
+import { sessionSecret, type CloudEnv } from "./env.js";
 import { withUncachedClient } from "./tool-bridge.js";
 
 // Worker utrzymuje najwyżej 6 jednoczesnych połączeń wychodzących.
@@ -36,11 +37,13 @@ export interface CheckRow {
  */
 export function probeFor(source: SourceId, toolNames: readonly string[]) {
   const step = SCENARIOS.find((s) => s.source === source)?.steps[0];
-  if (step && !JSON.stringify(step.args ?? {}).includes("$")) return { tool: step.tool, args: step.args ?? {} };
+  if (step && !JSON.stringify(step.args ?? {}).includes("$")) {
+    return { tool: step.tool, args: step.args ?? {}, timeoutMs: step.timeoutMs };
+  }
   const search = PRIMARY_SEARCH_TOOL_BY_SOURCE[source];
   const fallback = toolNames.find((name) => name.startsWith(`${source}_`));
   const tool = search || (search === null ? (PRIMARY_GET_TOOL_BY_SOURCE[source] ?? fallback) : fallback);
-  return tool && LIVE_SAMPLE_ARGS[tool] ? { tool, args: LIVE_SAMPLE_ARGS[tool] } : undefined;
+  return tool && LIVE_SAMPLE_ARGS[tool] ? { tool, args: LIVE_SAMPLE_ARGS[tool], timeoutMs: undefined } : undefined;
 }
 
 /** Przykładowe zapytanie powinno coś zwracać, więc pusta lista jest sygnałem do sprawdzenia. */
@@ -73,7 +76,7 @@ async function probeAll(env: CloudEnv, runAt: string): Promise<CheckRow[]> {
         const result = await client.callTool(
           { name: tool, arguments: probe.args },
           undefined,
-          { timeout: PROBE_TIMEOUT_MS },
+          { timeout: probe.timeoutMs ?? PROBE_TIMEOUT_MS },
         );
         const text = (result.content as Array<{ text?: string }>).map((c) => c.text ?? "").join("\n");
         const status = result.isError ? "error" : looksEmpty(text) ? "empty" : "ok";
@@ -167,6 +170,38 @@ async function notifyAdmin(env: CloudEnv, changes: ReturnType<typeof stateChange
       (err: unknown) => console.warn("source health email failed", err instanceof Error ? err.message : String(err)),
     );
   }
+}
+
+/** Adres, pod którym cron prosi własny fetch() o sprawdzenie źródeł. */
+export const SOURCE_CHECK_PATH = "/api/internal/source-checks";
+const SOURCE_CHECK_JOB = "source-checks";
+
+/**
+ * Cron działa w przypadkowym centrum danych, a część polskich serwerów odrzuca ruch spoza Europy.
+ * Placement z wrangler.jsonc obejmuje tylko fetch(), więc sprawdzenie idzie przez binding do siebie.
+ */
+export async function runPlacedSourceChecks(env: CloudEnv): Promise<void> {
+  if (!env.SELF) {
+    await runSourceChecks(env);
+    return;
+  }
+  const token = await signPayload(sessionSecret(env), { job: SOURCE_CHECK_JOB, exp: Date.now() + 60_000 });
+  const response = await env.SELF.fetch(`${env.PUBLIC_BASE_URL ?? "https://pamcp.pl"}${SOURCE_CHECK_PATH}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`Sprawdzanie źródeł: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
+}
+
+export async function handleSourceCheckRoute(request: Request, env: CloudEnv, path: string): Promise<Response | null> {
+  if (path !== SOURCE_CHECK_PATH || request.method !== "POST") return null;
+  const token = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+  const claim = await verifyPayload<{ job?: string; exp?: number }>(sessionSecret(env), token).catch(() => null);
+  if (claim?.job !== SOURCE_CHECK_JOB || !(Number(claim.exp) > Date.now())) {
+    return jsonResponse({ error: "Brak dostępu" }, { status: 403 });
+  }
+  await runSourceChecks(env);
+  return jsonResponse({ ok: true });
 }
 
 export async function runSourceChecks(env: CloudEnv): Promise<SourceState[]> {

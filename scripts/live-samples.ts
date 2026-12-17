@@ -82,8 +82,8 @@ export const LIVE_SAMPLE_ARGS: Record<string, Record<string, unknown>> = {
   katalog_bn_authorities: { name: "Szymborska", limit: 3 },
   sejm_search: { query: "akcyz", limit: 3 },
   sejm_get_record: { id: "proces/659" },
-  dzienniki_search: { query: "Gostycyn", wojewodztwo: "KP", limit: 3 },
-  dzienniki_get_act: { eli: "POL_WOJ_KP/2026/6057" },
+  dzienniki_search: { query: "uzdrowiskow", wojewodztwo: "DS", limit: 3 },
+  dzienniki_get_act: { eli: "POL_WOJ_DS/2026/5852" },
   dspace_search: { query: "migracja", repozytorium: "ur", limit: 3 },
   dspace_get_item: { id: "ur/e8d7c198-9c21-4180-9d2d-7f6a28069a96" },
   dvuw_search: { query: "Baltic", limit: 3 },
@@ -277,7 +277,7 @@ export const LIVE_SAMPLE_ARGS: Record<string, Record<string, unknown>> = {
   // repod_search: query required; type optional enum
   repod_search: { query: "climate Poland", type: "dataset", per_page: 10, start: 0 },
   // repod_get_dataset: doi in "10.18150/XXXXXX" format
-  repod_get_dataset: { doi: "10.18150/RXTBQF" },
+  repod_get_dataset: { doi: "10.18150/ALCS44" },
 
   // ── arXiv / CORE / ORE / F1000Research ───────────────────────────────────
   arxiv_search: { query: "graphene oxide", limit: 5 },

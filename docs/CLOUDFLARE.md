@@ -52,6 +52,10 @@ Przed wdrożeniem na koncie Cloudflare powiązanym z pamcp.pl:
 
 Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp`, `rspo` i `plock_genea`) nie działają w Workerze.
 
+Serwery RePOD, Danych Badawczych UW i Polskiej Platformy Medycznej odpowiadają Workerom stroną sprawdzającą, czy zapytanie wysłał człowiek. Worker jej nie obchodzi. Metadane tych baz czyta z otwartych rejestrów: RePOD i Dane Badawcze UW z DataCite (bez klucza), PPM z OpenAlex. OpenAlex wymaga bezpłatnego klucza z [ustawień konta](https://openalex.org/settings/api), ustawionego jako sekret `OPENALEX_API_KEY`. Bez niego PPM ma w panelu stan „brak klucza”. Serwer lokalny pyta te serwisy bezpośrednio.
+
+Worker działa w centrum danych najbliższym Warszawie (`placement` w [konfiguracji](../cloud/wrangler.jsonc)), bo część polskich serwerów odrzuca ruch spoza Europy. Miejsce wykonania podaje nagłówek odpowiedzi `cf-placement`, np. `remote-WAW`. Cron nie podlega temu ustawieniu, dlatego sprawdza źródła przez binding `SELF`, czyli własny `fetch()`.
+
 Po wydaniu przetestuj w każdym kliencie, po zalogowaniu:
 
 - discovery OAuth, rejestrację DCR i ekran zgody,

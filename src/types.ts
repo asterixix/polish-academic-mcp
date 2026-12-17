@@ -25,6 +25,11 @@ export interface Env {
   RSPO_USER?: string;
   RSPO_PASSWORD?: string;
 
+  /** Worker only: read repositories that block Workers from open registries instead (tools/open-metadata.ts). */
+  HOSTED?: boolean;
+  /** Worker only: OpenAlex key, the hosted route to PPM. Sent as Authorization: Bearer. */
+  OPENALEX_API_KEY?: string;
+
   /** Worker only: keeps work alive after the response (ctx.waitUntil). */
   waitUntil?: (task: Promise<unknown>) => void;
 }

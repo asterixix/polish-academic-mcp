@@ -1,6 +1,6 @@
 import { PACKAGE_VERSION_FALLBACK } from "../../src/server.js";
 import { purgeMcpspanEvents } from "./mcpspan.js";
-import { purgeSourceChecks, runSourceChecks } from "./source-health.js";
+import { handleSourceCheckRoute, purgeSourceChecks, runPlacedSourceChecks } from "./source-health.js";
 import type { CloudEnv } from "./env.js";
 import { appName, publicOrigin } from "./env.js";
 import { handleAuthRoutes, readSessionUser } from "./auth.js";
@@ -40,7 +40,7 @@ export default {
     const job = controller.cron === DAILY_CRON ? "cron.cleanup" : "source-health";
     const task = controller.cron === DAILY_CRON
       ? Promise.all([purgeMcpspanEvents(env), purgeSourceChecks(env), purgeExpiredActivityLogs(env)])
-      : runSourceChecks(env);
+      : runPlacedSourceChecks(env);
     ctx.waitUntil(
       task.catch((err: unknown) => {
         const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
@@ -77,6 +77,9 @@ export default {
           }),
         );
       }
+
+      const checkRes = await handleSourceCheckRoute(request, env, path);
+      if (checkRes) return withSecurityHeaders(checkRes);
 
       const authRes = await handleAuthRoutes(request, env, path);
       if (authRes) return withSecurityHeaders(authRes);
