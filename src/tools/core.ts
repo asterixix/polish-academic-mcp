@@ -106,7 +106,7 @@ export function registerCoreTools(server: McpServer, env: Env): void {
           { headers: headers(env) },
           CACHE_TTL,
         );
-        return { content: [{ type: "text", text: JSON.stringify(summarizeWork(JSON.parse(data), true), null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify(summarizeWork(JSON.parse(data), true)) }] };
       } catch (e) {
         return {
           content: [{ type: "text", text: `Error fetching CORE work ${id}: ${toToolErrorText(e)}` }],

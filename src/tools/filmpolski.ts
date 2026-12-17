@@ -12,6 +12,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
+import { replaceUpToLastClose, stripTags, upToLastClose } from "../extract.js";
 
 const SITE = "https://www.filmpolski.pl/fp";
 const INDEX = `${SITE}/index.php`;
@@ -37,11 +38,11 @@ function decodeEntities(s: string): string {
 }
 
 function stripToPlain(html: string): string {
-  let s = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-  s = s.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
+  let s = replaceUpToLastClose(html, /<\/script>/gi, /<script\b[^<>]*>[\s\S]*?<\/script>/gi, "");
+  s = replaceUpToLastClose(s, /<\/style>/gi, /<style\b[^<>]*>[\s\S]*?<\/style>/gi, "");
   s = s.replace(/<br\s*\/?>/gi, "\n");
   s = s.replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n");
-  s = s.replace(/<[^>]+>/g, " ");
+  s = stripTags(s);
   s = decodeEntities(s);
   return s
     .replace(/[ \t\f\v]+/g, " ")
@@ -62,8 +63,8 @@ function extractArticleHtml(page: string): string | undefined {
 
 function parsePeopleList(inner: string): Array<{ id: string; label: string; hint?: string }> {
   const out: Array<{ id: string; label: string; hint?: string }> = [];
-  const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
-  for (const lm of inner.matchAll(liRe)) {
+  const liRe = /<li\b[^<>]*>([\s\S]*?)<\/li>/gi;
+  for (const lm of upToLastClose(inner, /<\/li>/gi).matchAll(liRe)) {
     const li = lm[1] ?? "";
     const hint = li.match(/<div class="rodzajfilmu">([^<]*)<\/div>/i)?.[1]?.trim();
     const linkRe = /<a href="index\.php\/(\d+)"[^>]*>([^<]*)<\/a>/gi;
@@ -83,8 +84,8 @@ function parsePeopleList(inner: string): Array<{ id: string; label: string; hint
 
 function parseFilmsList(inner: string): Array<{ id: string; title: string; details?: string }> {
   const out: Array<{ id: string; title: string; details?: string }> = [];
-  const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
-  for (const lm of inner.matchAll(liRe)) {
+  const liRe = /<li\b[^<>]*>([\s\S]*?)<\/li>/gi;
+  for (const lm of upToLastClose(inner, /<\/li>/gi).matchAll(liRe)) {
     const li = lm[1] ?? "";
     const details = li.match(/<div class="rodzajfilmu">([^<]*)<\/div>/i)?.[1]?.trim();
     const linkRe = /<a href="index\.php\/(\d+)"[^>]*>([^<]*)<\/a>/gi;
@@ -167,7 +168,7 @@ export function registerFilmpolskiTools(server: McpServer, env: Env): void {
             ui_search: url,
             ui_record: `${INDEX}/{id}`,
           };
-          return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
+          return { content: [{ type: "text", text: JSON.stringify(payload) }] };
         } catch (err) {
           const msg = toToolErrorText(err);
           return {
@@ -240,7 +241,7 @@ export function registerFilmpolskiTools(server: McpServer, env: Env): void {
             truncated,
             source: "filmpolski.pl",
           };
-          return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
+          return { content: [{ type: "text", text: JSON.stringify(payload) }] };
         } catch (err) {
           const msg = toToolErrorText(err);
           return {

@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
-import { cachedFetch, makeCacheKey } from "../cache.js";
+import { cachedFetch, makeCacheKey, MAX_RESPONSE_BYTES, readBodyCapped } from "../cache.js";
 import { extractCompactHtml, extractCompactXml } from "../extract.js";
 import { decodeBufferWithCharset, grepExtractedText } from "../content-fetcher.js";
 
@@ -76,7 +76,11 @@ async function getAgadStaticText(key: AgadStaticKey): Promise<string> {
       agadTextCache.delete(key);
       throw new Error(`HTTP ${res.status} podczas pobierania ${def.url}`);
     }
-    const buf = Buffer.from(await res.arrayBuffer());
+    const { buf, truncated } = await readBodyCapped(res, MAX_RESPONSE_BYTES);
+    if (truncated) {
+      agadTextCache.delete(key);
+      throw new Error(`Plik ma ponad ${MAX_RESPONSE_BYTES / 1_000_000} MB: ${def.url}`);
+    }
     const decoded = decodeBufferWithCharset(buf, res.headers.get("content-type") ?? "");
     return def.isHtml ? extractCompactHtml(decoded) : extractCompactXml(decoded);
   })();

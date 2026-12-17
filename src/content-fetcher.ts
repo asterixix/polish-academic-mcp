@@ -1,4 +1,4 @@
-import { blockedMessage, isBlockPage } from "./cache.js";
+import { blockedMessage, isBlockPage, readBodyCapped } from "./cache.js";
 import { fetchSourceUrl, isDocumentHost, sourceUrl } from "./source-url.js";
 /**
  * Multi-format full-text & structured data extractor (`src/content-fetcher.ts`).
@@ -18,7 +18,7 @@ import { fetchSourceUrl, isDocumentHost, sourceUrl } from "./source-url.js";
  * dLibra, RCIN, Szukaj w Archiwach, Wolne Lektury, etc.).
  */
 
-import { inflateRawSync, inflateSync, unzipSync } from "node:zlib";
+import { inflateRawSync, inflateSync, unzipSync, type ZlibOptions } from "node:zlib";
 import { classifyDocument } from "./document-kind.js";
 import {
   decodeHtmlEntities,
@@ -27,11 +27,48 @@ import {
   formatAndSliceOutput,
   looksLikeHtml,
   looksLikeXml,
+  upToLastClose,
 } from "./extract.js";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 /** Above this size only the beginning of a PDF is read (scanned scores are often 50–80 MB). */
 const MAX_INLINE_PDF_BYTES = 25_000_000;
+/** Decompressed bytes allowed for one file: a 380 KB bomb used to take 1.2 GB of memory. */
+const MAX_INFLATED_BYTES = 50_000_000;
+
+class InflateLimitError extends Error {
+  constructor() {
+    super("Plik po rozpakowaniu przekracza limit pamięci.");
+  }
+}
+
+/** Inflates the streams of one file from a shared budget; past it the file is refused, not cut. */
+function createInflater(budget = MAX_INFLATED_BYTES): (inflate: (data: Buffer, options: ZlibOptions) => Buffer, data: Buffer) => Buffer {
+  let left = budget;
+  return (inflate, data) => {
+    if (left <= 0) throw new InflateLimitError();
+    try {
+      const out = inflate(data, { maxOutputLength: left });
+      left -= out.length;
+      return out;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ERR_BUFFER_TOO_LARGE") throw new InflateLimitError();
+      throw error;
+    }
+  };
+}
+
+/** Drops spaces and tabs before each line break, without the quadratic `[ \t]+\n` scan over long runs. */
+function trimLineEnds(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => {
+      let end = line.length;
+      while (end > 0 && (line[end - 1] === " " || line[end - 1] === "\t")) end -= 1;
+      return line.slice(0, end);
+    })
+    .join("\n");
+}
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -189,6 +226,7 @@ export function extractTextFromPdfBuffer(buf: Buffer): {
   const pageCountEstimate = pageMatches ? pageMatches.length : 1;
 
   // Decompress all streams
+  const inflate = createInflater();
   const decompressedStreams: string[] = [];
   let searchPos = 0;
   while (searchPos < buf.length) {
@@ -220,19 +258,16 @@ export function extractTextFromPdfBuffer(buf: Buffer): {
     const dictHeader = rawLatin1.slice(Math.max(0, streamIdx - 350), streamIdx);
     const slice = buf.subarray(dataStart, dataEnd);
 
-    if (/\/FlateDecode\b/.test(dictHeader)) {
+    if (/\/Subtype\s*\/Image\b/.test(dictHeader.slice(dictHeader.lastIndexOf("obj")))) {
+      // Image pixels hold no text and would use up the decompression budget.
+    } else if (/\/FlateDecode\b/.test(dictHeader)) {
       let inflated: Buffer | null = null;
-      try {
-        inflated = unzipSync(slice);
-      } catch {
+      for (const method of [unzipSync, inflateSync, inflateRawSync]) {
         try {
-          inflated = inflateSync(slice);
-        } catch {
-          try {
-            inflated = inflateRawSync(slice);
-          } catch {
-            inflated = null;
-          }
+          inflated = inflate(method, slice);
+          break;
+        } catch (error) {
+          if (error instanceof InflateLimitError) throw error;
         }
       }
       if (inflated) {
@@ -263,9 +298,7 @@ export function extractTextFromPdfBuffer(buf: Buffer): {
     }
   }
 
-  const combined = pagesOrChunks
-    .join("\n\n")
-    .replace(/[ \t]+\n/g, "\n")
+  const combined = trimLineEnds(pagesOrChunks.join("\n\n"))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
@@ -281,8 +314,9 @@ export function extractTextFromPdfBuffer(buf: Buffer): {
 
 function parseToUnicodeCMap(stream: string, map: Map<number, string>): void {
   const bfcharRegex = /beginbfchar([\s\S]*?)endbfchar/g;
+  const bfchars = upToLastClose(stream, /endbfchar/g);
   let match: RegExpExecArray | null;
-  while ((match = bfcharRegex.exec(stream)) !== null) {
+  while ((match = bfcharRegex.exec(bfchars)) !== null) {
     const pairRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
     let pair: RegExpExecArray | null;
     while ((pair = pairRegex.exec(match[1])) !== null) {
@@ -295,8 +329,9 @@ function parseToUnicodeCMap(stream: string, map: Map<number, string>): void {
   }
 
   const bfrangeRegex = /beginbfrange([\s\S]*?)endbfrange/g;
-  while ((match = bfrangeRegex.exec(stream)) !== null) {
-    const rangeRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([^\]]+)\])/g;
+  const bfranges = upToLastClose(stream, /endbfrange/g);
+  while ((match = bfrangeRegex.exec(bfranges)) !== null) {
+    const rangeRegex = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([^[\]]+)\])/g;
     let rng: RegExpExecArray | null;
     while ((rng = rangeRegex.exec(match[1])) !== null) {
       const startCode = Number.parseInt(rng[1], 16);
@@ -421,17 +456,30 @@ function decodePdfHexString(hex: string, toUnicode: Map<number, string>): string
   return hexToUtf16String(clean);
 }
 
-function extractPdfContentStreamText(stream: string, toUnicode: Map<number, string>): string {
-  const btEtRegex = /\bBT\b([\s\S]*?)\bET\b/g;
-  const blocks: string[] = [];
-  let match: RegExpExecArray | null;
+// Text blocks `BT ... ET`, found by two forward scans instead of a lazy regex,
+// which reread the rest of the stream for every BT without an ET.
+function* pdfTextBlocks(stream: string): Generator<string> {
+  const begin = /\bBT\b/g;
+  const end = /\bET\b/g;
+  for (let open = begin.exec(stream); open; open = begin.exec(stream)) {
+    end.lastIndex = begin.lastIndex;
+    const close = end.exec(stream);
+    if (!close) return;
+    yield stream.slice(begin.lastIndex, close.index);
+    begin.lastIndex = end.lastIndex;
+  }
+}
 
-  while ((match = btEtRegex.exec(stream)) !== null) {
-    const body = match[1];
+function extractPdfContentStreamText(stream: string, toUnicode: Map<number, string>): string {
+  const blocks: string[] = [];
+
+  for (const body of pdfTextBlocks(stream)) {
     let blockOut = "";
-    // Match TJ arrays, Tj literals/hex, or line-break operators (Td, TD, T*, ', ")
+    // Match TJ arrays, Tj literals/hex, or line-break operators (Td, TD, T*, ', ").
+    // An array is strings (one level of nested parentheses), hex strings and numbers,
+    // so a `[` without `]` cannot make the scan reread the block.
     const tokenRegex =
-      /\[([\s\S]*?)\]\s*TJ|\((?:\\.|[^\\()])*\)\s*(?:Tj|'|")|<([0-9A-Fa-f\s]+)>\s*Tj|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+T[dD]\b|\bT\*/g;
+      /\[((?:\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)|<[0-9A-Fa-f\s]*>|[^[\]()<>])*)\]\s*TJ|\((?:\\.|[^\\()])*\)\s*(?:Tj|'|")|<([0-9A-Fa-f\s]+)>\s*Tj|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+T[dD]\b|\bT\*/g;
     let tok: RegExpExecArray | null;
     while ((tok = tokenRegex.exec(body)) !== null) {
       if (tok[1] !== undefined) {
@@ -486,8 +534,9 @@ export interface ZipEntry {
  * Reads ZIP archive entries using the Central Directory at the end of the buffer
  * (supports data descriptors with bit 3 set, used by Excel/XLSX files).
  */
-export function readZipArchive(buf: Buffer, maxEntries = 30): ZipEntry[] {
+export function readZipArchive(buf: Buffer, maxEntries = 30, maxInflatedBytes = MAX_INFLATED_BYTES): ZipEntry[] {
   const entries: ZipEntry[] = [];
+  const inflate = createInflater(maxInflatedBytes);
   // Find End of Central Directory (EOCD) signature 0x06054b50
   let eocdOffset = -1;
   const minOffset = Math.max(0, buf.length - 65557);
@@ -539,7 +588,7 @@ export function readZipArchive(buf: Buffer, maxEntries = 30): ZipEntry[] {
       if (compressionMethod === 0) {
         data = rawSlice;
       } else if (compressionMethod === 8) {
-        data = inflateRawSync(rawSlice);
+        data = inflate(inflateRawSync, rawSlice);
       } else {
         continue;
       }
@@ -550,7 +599,8 @@ export function readZipArchive(buf: Buffer, maxEntries = 30): ZipEntry[] {
         uncompressedSize,
         data,
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof InflateLimitError) throw error;
       // Skip corrupted or unsupported entry
     }
   }
@@ -564,18 +614,20 @@ export function readZipArchive(buf: Buffer, maxEntries = 30): ZipEntry[] {
  */
 export function parseXlsxBuffer(
   buf: Buffer,
-  options: { grep?: string; maxRows?: number } = {},
+  options: { grep?: string; maxRows?: number; maxInflatedBytes?: number } = {},
 ): { text: string; totalRows: number; matchedRows: number; sheets: string[] } {
-  const entries = readZipArchive(buf, 50);
+  const entries = readZipArchive(buf, 50, options.maxInflatedBytes);
   const sharedStringsEntry = entries.find((e) => e.fileName === "xl/sharedStrings.xml");
   const sharedStrings: string[] = [];
 
   if (sharedStringsEntry) {
     const sstXml = sharedStringsEntry.data.toString("utf8");
-    const siRegex = /<si\b[^>]*>([\s\S]*?)<\/si>/g;
+    // XML attributes cannot hold `<`, so `[^<>]` keeps these scans linear.
+    const siRegex = /<si\b[^<>]*>([\s\S]*?)<\/si>/g;
+    const sharedXml = upToLastClose(sstXml, /<\/si>/g);
     let siMatch: RegExpExecArray | null;
-    while ((siMatch = siRegex.exec(sstXml)) !== null) {
-      const tMatches = Array.from(siMatch[1].matchAll(/<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g), (m) =>
+    while ((siMatch = siRegex.exec(sharedXml)) !== null) {
+      const tMatches = Array.from(upToLastClose(siMatch[1], /<\/t>/g).matchAll(/<t(?:\s+[^<>]*)?>([\s\S]*?)<\/t>/g), (m) =>
         decodeHtmlEntities(m[1]),
       );
       sharedStrings.push(tMatches.join(""));
@@ -593,16 +645,16 @@ export function parseXlsxBuffer(
   let matchedRows = 0;
 
   for (const sheet of sheetEntries) {
-    const xml = sheet.data.toString("utf8");
-    const rowRegex = /<row\b[^>]*>([\s\S]*?)<\/row>/g;
+    const xml = upToLastClose(sheet.data.toString("utf8"), /<\/row>/g);
+    const rowRegex = /<row\b[^<>]*>([\s\S]*?)<\/row>/g;
     let rowMatch: RegExpExecArray | null;
     let headerLine: string | null = null;
 
     while ((rowMatch = rowRegex.exec(xml)) !== null) {
       totalRows += 1;
-      const rowXml = rowMatch[1];
+      const rowXml = upToLastClose(rowMatch[1], /<\/c>/g);
       const cells: string[] = [];
-      const cellRegex = /<c\b([^>]*)>([\s\S]*?)<\/c>/g;
+      const cellRegex = /<c\b([^<>]*)>([\s\S]*?)<\/c>/g;
       let cellMatch: RegExpExecArray | null;
       while ((cellMatch = cellRegex.exec(rowXml)) !== null) {
         const attrs = cellMatch[1];
@@ -739,37 +791,6 @@ export function rewriteRepositoryContentUrl(url: string): string {
   const applet = url.match(/^(https?:\/\/[^/]+)\/dlibra\/applet\/publication\/\d+\/edition\/(\d+)/i);
   if (applet) return `${applet[1]}/Content/${applet[2]}/`;
   return url;
-}
-
-async function readBodyCapped(
-  res: Response,
-  cap: number,
-): Promise<{ buf: Buffer; truncated: boolean; totalHint: number | null }> {
-  const totalHint = Number(res.headers.get("content-length") ?? "");
-  const announced = Number.isFinite(totalHint) && totalHint > 0 ? totalHint : null;
-  if (!res.body) {
-    const buf = Buffer.from(await res.arrayBuffer());
-    return { buf: buf.subarray(0, cap), truncated: buf.length > cap, totalHint: announced ?? buf.length };
-  }
-  const reader = res.body.getReader();
-  const chunks: Buffer[] = [];
-  let total = 0;
-  let truncated = false;
-  while (total < cap) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const chunk = Buffer.from(value);
-    if (total + chunk.length > cap) {
-      chunks.push(chunk.subarray(0, cap - total));
-      truncated = true;
-      await reader.cancel();
-      break;
-    }
-    chunks.push(chunk);
-    total += chunk.length;
-  }
-  if (announced !== null && announced > cap) truncated = true;
-  return { buf: Buffer.concat(chunks), truncated, totalHint: announced };
 }
 
 // ─── 6. Automatic Bitstream & Full-Text Link Discovery ───────────────────────
@@ -1038,6 +1059,17 @@ export function parseDocumentBuffer(
   contentType = "",
   options: FetchAndParseOptions = {},
 ): ParsedDocument {
+  try {
+    return parseDocument(buf, url, contentType, options);
+  } catch (error) {
+    if (!(error instanceof InflateLimitError)) throw error;
+    throw new Error(
+      `Plik po rozpakowaniu ma ponad ${MAX_INFLATED_BYTES / 1_000_000} MB, więc go nie odczytano. Bezpośredni adres: ${url}`,
+    );
+  }
+}
+
+function parseDocument(buf: Buffer, url: string, contentType: string, options: FetchAndParseOptions): ParsedDocument {
   const detectedFormat = detectBufferFormat(buf, url, contentType);
   const metadata: Record<string, unknown> = {
     url,

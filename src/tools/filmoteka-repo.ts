@@ -22,8 +22,8 @@ import { toToolErrorText } from "../tool-error-handling.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
-import { cachedFetch, makeCacheKey } from "../cache.js";
-import { decodeHtmlEntities, extractCompactHtml } from "../extract.js";
+import { cachedFetch, makeCacheKey, readTextCapped } from "../cache.js";
+import { decodeHtmlEntities, extractCompactHtml, stripTags } from "../extract.js";
 
 const ORIGIN = "https://repozytorium.fn.org.pl";
 const NINATEKA_API = "https://ninateka.pl/api";
@@ -65,7 +65,7 @@ async function tryFetchPrimaryRepo(url: string): Promise<string | null> {
       repoDownUntil = Date.now() + 60_000;
       return null;
     }
-    return await res.text();
+    return await readTextCapped(res, url);
   } catch {
     repoDownUntil = Date.now() + 120_000;
     return null;
@@ -112,7 +112,7 @@ function parseFototekaSearchEntries(html: string): FnRepoEntry[] {
   while ((m = re.exec(html)) !== null) {
     const id = Number.parseInt(m[2], 10);
     if (!Number.isFinite(id) || seen.has(id)) continue;
-    const text = decodeHtmlEntities(m[3].replace(/<[^>]+>/g, " "))
+    const text = decodeHtmlEntities(stripTags(m[3]))
       .replace(/\s+/g, " ")
       .trim();
     seen.add(id);
@@ -134,7 +134,7 @@ function parseFilmPolskiSearchEntries(html: string): FnRepoEntry[] {
   while ((m = re.exec(html)) !== null) {
     const id = Number.parseInt(m[1], 10);
     if (!Number.isFinite(id) || seen.has(id)) continue;
-    const title = decodeHtmlEntities(m[2].replace(/<[^>]+>/g, " "))
+    const title = decodeHtmlEntities(stripTags(m[2]))
       .replace(/\s+/g, " ")
       .trim();
     if (!title || title.length < 2) continue;

@@ -2,14 +2,18 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
-import { decodeHtmlEntities, extractCompactHtml } from "../extract.js";
+import { decodeHtmlEntities, extractCompactHtml, replaceUpToLastClose, stripTags, upToLastClose } from "../extract.js";
 import { fetchAndParseUrl } from "../content-fetcher.js";
 import { toToolErrorText } from "../tool-error-handling.js";
 
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36", "Accept-Language": "pl-PL,pl;q=0.9" };
 const TTL = 3600;
 function norm(s: string): string { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim(); }
-function clean(html: string): string { return decodeHtmlEntities(html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim(); }
+function clean(html: string): string {
+  const withoutScripts = replaceUpToLastClose(html, /<\/script>/gi, /<script[\s\S]*?<\/script>/gi, " ");
+  const withoutStyles = replaceUpToLastClose(withoutScripts, /<\/style>/gi, /<style[\s\S]*?<\/style>/gi, " ");
+  return decodeHtmlEntities(stripTags(withoutStyles)).replace(/\s+/g, " ").trim();
+}
 // shortcut: max 20 stron x 100 wierszy na tabelę (wywołania sekwencyjne), upgrade: równoległe pobieranie lub filtr OData
 const MAX_PAGES = 20;
 const isKrakowDataHost = (hostname: string) => hostname === "api.um.krakow.pl" || hostname === "otwartedane.um.krakow.pl";
@@ -130,7 +134,7 @@ export function registerKrakowOdTools(server: McpServer, env: Env): void {
         const per = 20; const slice = items.slice((page - 1) * per, page * per);
         // shortcut: prognozy do 2050 są tylko w krakow_strategia (artykuły z PDF), wskazówka dla zapytań o prognozę, upgrade: przeszukiwać strategię równolegle
         const strategia_hint = /prognoz|2050|demograf/i.test(query) ? "Prognozy do 2050 roku nie ma w Otwartych Danych. Użyj krakow_strategia_get_article z id 255436 (Kraków) lub 269787 (MOF)." : undefined;
-        return { content: [{ type: "text", text: JSON.stringify({ query, category: category ?? null, page, total: items.length, count: slice.length, strategia_hint, items: slice.map((d) => ({ ...d, id: d.slug, source: "krakow_od", get_record: `krakow_od:${d.slug}`, url: `https://otwartedane.um.krakow.pl/zbiory-danych/${d.slug}` })) }, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify({ query, category: category ?? null, page, total: items.length, count: slice.length, strategia_hint, items: slice.map((d) => ({ ...d, id: d.slug, source: "krakow_od", get_record: `krakow_od:${d.slug}`, url: `https://otwartedane.um.krakow.pl/zbiory-danych/${d.slug}` })) }) }] };
       } catch (e) { return err("krakow_od_search", e); }
     });
   server.tool("krakow_od_get_dataset",
@@ -143,7 +147,7 @@ export function registerKrakowOdTools(server: McpServer, env: Env): void {
         const html = await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_od_dataset", { cleanSlug }), url, { headers: UA }, TTL);
         const title = clean(html.match(/<h5 class="text-4xl[^"]*">([\s\S]*?)<\/h5>/i)?.[1] ?? html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? cleanSlug);
         const metadata: Record<string, string> = {};
-        for (const m of html.matchAll(/<tr[^>]*>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>/gi)) { const k = clean(m[1]); const v = clean(m[2]); if (k && v) metadata[k] = v; }
+        for (const m of upToLastClose(html, /<\/td>/gi).matchAll(/<tr[^<>]*>\s*<td[^<>]*>([\s\S]*?)<\/td>\s*<td[^<>]*>([\s\S]*?)<\/td>/gi)) { const k = clean(m[1]); const v = clean(m[2]); if (k && v) metadata[k] = v; }
         const desc = clean(html.match(/<div class="rich-text-content">([\s\S]*?)<\/div>/i)?.[1] ?? "").slice(0, 2000);
         const comps = parseKrakowOdWebComponents(html);
         const tables: Array<Record<string, unknown>> = [];
@@ -156,7 +160,7 @@ export function registerKrakowOdTools(server: McpServer, env: Env): void {
         tables.sort((a, b) => (String(b.api_url).match(/(20\d{2})/)?.[1] ?? "").localeCompare(String(a.api_url).match(/(20\d{2})/)?.[1] ?? ""));
         const swagger = [...new Set(comps.map((c) => c.swaggerUrl).filter(Boolean))];
         const external = [...new Set([...html.matchAll(/href="(https?:\/\/[^"]+)"/g)].map((x) => x[1]).filter((u) => !/otwartedane|fonts\.|api\.um\.krakow\.pl\/api\/am/i.test(u)))].slice(0, 20);
-        return { content: [{ type: "text", text: JSON.stringify({ slug: cleanSlug, title, url, description: desc, metadata, tables, swagger_urls: swagger, external_links: external }, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify({ slug: cleanSlug, title, url, description: desc, metadata, tables, swagger_urls: swagger, external_links: external }) }] };
       } catch (e) { return err("krakow_od_get_dataset", e); }
     });
   server.tool("krakow_od_fetch_api",
@@ -168,7 +172,7 @@ export function registerKrakowOdTools(server: McpServer, env: Env): void {
         if (u.hostname !== "api.um.krakow.pl") throw new Error("Dozwolone są wyłącznie adresy API na api.um.krakow.pl");
         const { rows, complete } = await fetchAllRows(u.toString(), env);
         const out = { api_url: u.toString(), total_rows: rows.length, complete, returned_rows: Math.min(limit, rows.length), rows: rows.slice(0, limit) };
-        return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify(out) }] };
       } catch (e) { return err("krakow_od_fetch_api", e); }
     });
 }
@@ -187,7 +191,7 @@ export function registerKrakowMsipTools(server: McpServer, env: Env): void {
         let geo: unknown = null;
         try { const g = await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_msip_geo", { query, page }), `https://msip.um.krakow.pl/geoportal/rest/metadata/search?q=${encodeURIComponent(query)}&f=json&max=10&start=${(page - 1) * 10 + 1}`, { headers: { Accept: "application/json" } }, TTL); const gj = JSON.parse(g) as { total?: number; results?: Array<{ id: string; title: string; description?: string }> }; geo = { total: gj.total ?? null, results: (gj.results ?? []).map((r) => ({ metadata_id: r.id, title: r.title, description: (r.description ?? "").slice(0, 300), metadata_json: `https://msip.um.krakow.pl/geoportal/rest/metadata/item/${r.id}`, metadata_xml: `https://msip.um.krakow.pl/geoportal/rest/metadata/item/${r.id}/xml` })) }; } catch { geo = null; }
         const per = 20; const slice = catalog.slice((page - 1) * per, page * per).map((d) => ({ ...d, id: d.dataset_id, source: "krakow_msip", get_record: `krakow_msip:${d.dataset_id}` }));
-        return { content: [{ type: "text", text: JSON.stringify({ query, page, catalog_total: catalog.length, catalog_items: slice, geoportal: geo }, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify({ query, page, catalog_total: catalog.length, catalog_items: slice, geoportal: geo }) }] };
       } catch (e) { return err("krakow_msip_search", e); }
     });
   server.tool("krakow_msip_get_dataset",
@@ -208,7 +212,7 @@ export function registerKrakowMsipTools(server: McpServer, env: Env): void {
             if (latest.length) card.zameldowania_wg_dzielnic = { na_dzien: latest[0].na_dzien_txt, zrodlo: "MSIP ArcGIS Demografia/Elud_Dz (ludność wg dzielnic i grup wieku)", dzielnice: latest.map((a) => ({ dzielnica: a.nazwa_dz, zameldowani_ogolem: a.r_ogolem, kobiety: a.k_ogolem, mezczyzni: a.m_ogolem })) };
           } catch { /* karta bez danych liczbowych */ }
         }
-        return { content: [{ type: "text", text: JSON.stringify(card, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify(card) }] };
       } catch (e) { return err("krakow_msip_get_dataset", e); }
     });
   server.tool("krakow_msip_list_services",
@@ -217,10 +221,10 @@ export function registerKrakowMsipTools(server: McpServer, env: Env): void {
     async ({ folder }) => {
       try {
         const fetchJson = async (url: string) => JSON.parse(await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_msip_services", { url }), url, { headers: { Accept: "application/json" } }, TTL)) as { folders?: string[]; services?: Array<{ name: string; type: string }> };
-        if (!folder) { const [a, b] = await Promise.all([fetchJson(`${MSIP3}?f=json`), fetchJson(`${MSIP_UM}?f=json`)]); return { content: [{ type: "text", text: JSON.stringify({ msip3: { base: MSIP3, folders: a.folders ?? [], root_services: a.services ?? [] }, msip_um: { base: MSIP_UM, folders: b.folders ?? [], root_services: b.services ?? [] } }, null, 2) }] }; }
+        if (!folder) { const [a, b] = await Promise.all([fetchJson(`${MSIP3}?f=json`), fetchJson(`${MSIP_UM}?f=json`)]); return { content: [{ type: "text", text: JSON.stringify({ msip3: { base: MSIP3, folders: a.folders ?? [], root_services: a.services ?? [] }, msip_um: { base: MSIP_UM, folders: b.folders ?? [], root_services: b.services ?? [] } }) }] }; }
         const out: Record<string, unknown> = { folder };
         for (const [key, base] of [["msip3", MSIP3], ["msip_um", MSIP_UM]] as const) { try { const j = await fetchJson(`${base}/${encodeURIComponent(folder)}?f=json`); out[key] = j.services ?? j; } catch (e2) { out[key] = { error: toToolErrorText(e2) }; } }
-        return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify(out) }] };
       } catch (e) { return err("krakow_msip_list_services", e); }
     });
   server.tool("krakow_msip_query_layer",
@@ -234,7 +238,7 @@ export function registerKrakowMsipTools(server: McpServer, env: Env): void {
         const raw = await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_msip_query", { url }), url, { headers: { Accept: "application/json" } }, TTL);
         const j = JSON.parse(raw) as { features?: Array<{ attributes: Record<string, unknown> }>; error?: unknown };
         if (j.error) throw new Error(JSON.stringify(j.error));
-        return { content: [{ type: "text", text: JSON.stringify({ service, layer_id, where, count: j.features?.length ?? 0, features: (j.features ?? []).map((f) => f.attributes) }, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify({ service, layer_id, where, count: j.features?.length ?? 0, features: (j.features ?? []).map((f) => f.attributes) }) }] };
       } catch (e) { return err("krakow_msip_query_layer", e); }
     });
 }
@@ -255,7 +259,7 @@ export function registerKrakowStrategiaTools(server: McpServer, env: Env): void 
           for (const m of html.matchAll(/href="(https?:\/\/strategia\.krakow\.pl\/[^"]*(?:artykul|komunikat)[^"]*)"/gi)) { const u = decodeHtmlEntities(m[1]).trim(); if (/strona-glowna|kontakt/i.test(u) || seen.has(u)) continue; seen.add(u); const artId = u.match(/\/(\d+),(?:artykul|komunikat)/)?.[1]; live.push({ title: u.split("/").pop()?.replace(/\.html$/, "").replace(/^\d+,artykul,/, "").replace(/[-_]+/g, " ") ?? u, url: u, ...(artId ? { id: Number(artId) } : {}), source: "krakow_strategia", origin: "search" } as { title: string; url: string; source: string }); }
           live = live.slice((page - 1) * 20, page * 20);
         } catch { /* bank fallback */ }
-        return { content: [{ type: "text", text: JSON.stringify({ query, page, bank_items: bank, live_items: live }, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify({ query, page, bank_items: bank, live_items: live }) }] };
       } catch (e) { return err("krakow_strategia_search", e); }
     });
   server.tool("krakow_strategia_get_article",
@@ -277,7 +281,7 @@ export function registerKrakowStrategiaTools(server: McpServer, env: Env): void 
         const pdf_url = dokId ? `https://strategia.krakow.pl/getPdf/?dok_id=${dokId}` : null;
         // shortcut: tekst z warstwy tekstowej PDF (bez OCR), rozstrzelone litery i polskie znaki bywają zniekształcone, upgrade: lepszy parser lub OCR
         const pdf = read_pdf && pdf_url ? await fetchAndParseUrl(pdf_url) : null;
-        return { content: [{ type: "text", text: JSON.stringify({ url, pdf_url, attachments, text: extractCompactHtml(html).slice(0, 12000), ...(pdf ? { pdf_pages: pdf.metadata.pageCountEstimate, pdf_text: pdf.text.slice(0, 20000) } : {}) }, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify({ url, pdf_url, attachments, text: extractCompactHtml(html).slice(0, 12000), ...(pdf ? { pdf_pages: pdf.metadata.pageCountEstimate, pdf_text: pdf.text.slice(0, 20000) } : {}) }) }] };
       } catch (e) { return err("krakow_strategia_get_article", e); }
     });
   server.tool("krakow_strategia_list_bank",
@@ -287,7 +291,7 @@ export function registerKrakowStrategiaTools(server: McpServer, env: Env): void 
       try {
         let liveTitles: Record<number, string> = {};
         try { const html = await cachedFetch(env.CACHE_KV, makeCacheKey("krakow_strategia_bank", {}), "https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html", { headers: UA }, TTL); for (const m of html.matchAll(/href="\/bank-informacji-o-miescie-i-metropolii\/(\d+),artykul,([^"]+)\.html"/gi)) liveTitles[Number(m[1])] = m[2]; } catch { /* static */ }
-        return { content: [{ type: "text", text: JSON.stringify({ bank_url: "https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html", articles: KRAKOW_STRATEGIA_BANK.map((a) => ({ ...a, source: "krakow_strategia", get_record: `krakow_strategia:${a.id}`, url: `https://strategia.krakow.pl/bank-informacji-o-miescie-i-metropolii/${a.id},artykul,${a.slug}.html`, live_slug: liveTitles[a.id] ?? null })), dziedziny_zarzadzania: STRATEGIA_DZIEDZINY, external: [{ title: "Biuletyn Statystyczny Miasta Krakowa (BIP)", url: "https://www.bip.krakow.pl/?mmi=234" }, { title: "Statystyczne Vademecum Samorządowca (GUS)", url: "https://svs.stat.gov.pl/" }] }, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify({ bank_url: "https://strategia.krakow.pl/252790,artykul,bank_informacji_o_miescie_i_metropolii.html", articles: KRAKOW_STRATEGIA_BANK.map((a) => ({ ...a, source: "krakow_strategia", get_record: `krakow_strategia:${a.id}`, url: `https://strategia.krakow.pl/bank-informacji-o-miescie-i-metropolii/${a.id},artykul,${a.slug}.html`, live_slug: liveTitles[a.id] ?? null })), dziedziny_zarzadzania: STRATEGIA_DZIEDZINY, external: [{ title: "Biuletyn Statystyczny Miasta Krakowa (BIP)", url: "https://www.bip.krakow.pl/?mmi=234" }, { title: "Statystyczne Vademecum Samorządowca (GUS)", url: "https://svs.stat.gov.pl/" }] }) }] };
       } catch (e) { return err("krakow_strategia_list_bank", e); }
     });
 }

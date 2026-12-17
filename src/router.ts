@@ -644,9 +644,51 @@ export function formatDeepenFooter(candidates: DeepenCandidate[]): string {
 }
 
 /** Ucina wynik wyszukiwania i mówi, jak zdobyć resztę (search nie ma parametru offset). */
-function cutSearchOutput(text: string, max: number, advice: string): string {
+export function cutSearchOutput(text: string, max: number, advice: string): string {
   if (text.length <= max) return text;
-  return `${text.slice(0, max)}\n--- [Przycięto: ${max} z ${text.length} znaków. ${advice}] ---`;
+  return cutJsonRecords(text, max, advice) ?? `${text.slice(0, max)}\n--- [Przycięto: ${max} z ${text.length} znaków. ${advice}] ---`;
+}
+
+/** The longest list in a JSON answer, at the top or one level down (results, items, hits…). */
+function longestList(value: unknown): { list: unknown[]; put: (records: unknown[]) => unknown } | null {
+  if (Array.isArray(value)) return { list: value, put: (records) => records };
+  if (!value || typeof value !== "object") return null;
+  let best: { list: unknown[]; put: (records: unknown[]) => unknown } | null = null;
+  let bestLength = 0;
+  for (const [key, field] of Object.entries(value)) {
+    if (!Array.isArray(field)) continue;
+    const length = JSON.stringify(field).length;
+    if (length <= bestLength) continue;
+    bestLength = length;
+    best = { list: field, put: (records) => ({ ...value, [key]: records }) };
+  }
+  return best;
+}
+
+/**
+ * Cuts a JSON answer by whole records, so the model gets valid JSON instead of
+ * half a record. Null when the text is not JSON with a list, or not even one record fits.
+ */
+function cutJsonRecords(text: string, max: number, advice: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const found = longestList(parsed);
+  if (!found || found.list.length < 2) return null;
+  const total = found.list.length;
+  const render = (count: number) =>
+    `${JSON.stringify(found.put(found.list.slice(0, count)))}\n--- [Pokazano ${count} z ${total} rekordów. ${advice}] ---`;
+  let low = 0;
+  let high = total - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (render(middle).length <= max) low = middle;
+    else high = middle - 1;
+  }
+  return low > 0 ? render(low) : null;
 }
 
 const NARROW_ONE_SOURCE =

@@ -123,7 +123,7 @@ export function registerDokumentySlaskaTools(server: McpServer, env: Env): void 
     {},
     async () => {
       return (async () => {
-        const text = JSON.stringify({ site: SITE_ORIGIN, periods: MEDIEVAL_CATALOG }, null, 2);
+        const text = JSON.stringify({ site: SITE_ORIGIN, periods: MEDIEVAL_CATALOG });
         return { content: [{ type: "text", text }] };
       })();
     },

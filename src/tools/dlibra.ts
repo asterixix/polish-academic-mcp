@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
-import { makeCacheKey } from "../cache.js";
+import { makeCacheKey, readTextCapped } from "../cache.js";
 
 const CACHE_TTL = 86_400;
 const BROWSER_UA =
@@ -86,7 +86,7 @@ function absolutizeContent(origin: string, raw: string): string {
     );
     if (applet) page.content_url = `${applet[1]}/Content/${applet[2]}/`;
   }
-  return JSON.stringify(parsed, null, 2).replace(/<\/?em>/gi, "");
+  return JSON.stringify(parsed).replace(/<\/?em>/gi, "");
 }
 
 function solvePsncPow(html: string): string | null {
@@ -130,7 +130,7 @@ async function fetchDlibraGraphql(
     body,
     signal: AbortSignal.timeout(30_000),
   });
-  let text = await res.text();
+  let text = await readTextCapped(res, endpoint);
 
   if (text.includes("High Load - Verifying Browser") || text.includes("captcha_pow")) {
     const cookie = solvePsncPow(text);
@@ -141,7 +141,7 @@ async function fetchDlibraGraphql(
         body,
         signal: AbortSignal.timeout(30_000),
       });
-      text = await res.text();
+      text = await readTextCapped(res, endpoint);
     }
   }
 

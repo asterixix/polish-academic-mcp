@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
-import { cachedFetch, makeCacheKey } from "../cache.js";
+import { cachedFetch, makeCacheKey, readTextCapped } from "../cache.js";
 import { extractCompactHtml } from "../extract.js";
 
 const SWA_BASE = "https://www.szukajwarchiwach.gov.pl";
@@ -141,6 +141,7 @@ export function registerGenealogiaWArchiwachTools(server: McpServer, env: Env): 
           headers: { "User-Agent": BROWSER_UA },
           signal: AbortSignal.timeout(20_000),
         });
+        await initRes.body?.cancel();
         const setCookie = initRes.headers.get("set-cookie") ?? "";
         const cookiePair = setCookie.split(";")[0] ?? "";
 
@@ -174,7 +175,7 @@ export function registerGenealogiaWArchiwachTools(server: McpServer, env: Env): 
           signal: AbortSignal.timeout(30_000),
         });
 
-        const rawJson = await uidlRes.text();
+        const rawJson = await readTextCapped(uidlRes, GWA_BASE);
         let formatted = rawJson;
         try {
           const outer = JSON.parse(rawJson) as { uidl?: string };

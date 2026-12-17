@@ -92,9 +92,9 @@ function summarizeArtwork(raw: string): string {
     const j = JSON.parse(raw) as any;
     const art = (j?.content ?? []).find((x: any) => x?._type === "artwork");
     if (!art) {
-      return JSON.stringify({ error: "not_found", raw: j }, null, 2);
+      return JSON.stringify({ error: "not_found", raw: j });
     }
-    return JSON.stringify(compactArtwork(art), null, 2);
+    return JSON.stringify(compactArtwork(art));
   } catch {
     return raw;
   }

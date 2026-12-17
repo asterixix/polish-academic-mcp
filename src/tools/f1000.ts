@@ -59,7 +59,7 @@ export function registerF1000Tools(server: McpServer, env: Env): void {
           { headers: HTML_HEADERS },
           CACHE_TTL,
         );
-        return { content: [{ type: "text", text: JSON.stringify({ items: parseResults(html, limit) }, null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify({ items: parseResults(html, limit) }) }] };
       } catch (e) {
         return {
           content: [{ type: "text", text: `Error searching F1000Research: ${toToolErrorText(e)}` }],
@@ -88,7 +88,7 @@ export function registerF1000Tools(server: McpServer, env: Env): void {
           { headers: HTML_HEADERS },
           CACHE_TTL,
         );
-        return { content: [{ type: "text", text: JSON.stringify(articleFromHtml(html, url), null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify(articleFromHtml(html, url)) }] };
       } catch (e) {
         return {
           content: [{ type: "text", text: `Error fetching F1000Research article ${id}: ${toToolErrorText(e)}` }],

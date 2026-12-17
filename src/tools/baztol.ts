@@ -15,7 +15,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
-import { decodeHtmlEntities } from "../extract.js";
+import { decodeHtmlEntities, replaceUpToLastClose, stripTags } from "../extract.js";
 
 const API_ORIGIN = "http://baztol.library.put.poznan.pl";
 const READER_PATH = "/baztol_czytelnik/baztol";
@@ -51,10 +51,7 @@ function fixDoubleEncodedUtf8(str: string): string {
 }
 
 function cleanHtmlFragment(html: string): string {
-  const stripped = html
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ");
+  const stripped = stripTags(replaceUpToLastClose(html, /-->/g, /<!--[\s\S]*?-->/g, " ").replace(/<br\s*\/?>/gi, "\n"));
   return fixDoubleEncodedUtf8(decodeHtmlEntities(stripped))
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s+/g, "\n")
@@ -349,7 +346,7 @@ export function registerBaztolTools(server: McpServer, env: Env): void {
           );
           const detail = parseBaztolDetailHtml(html, resource_id);
           return {
-            content: [{ type: "text", text: JSON.stringify(detail, null, 2) }],
+            content: [{ type: "text", text: JSON.stringify(detail) }],
           };
         } catch (err) {
           const msg = toToolErrorText(err);

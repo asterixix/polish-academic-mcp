@@ -3,13 +3,13 @@
  * udostępniają metadane w tagach `<meta name="citation_*">` (Highwire Press / Google Scholar).
  */
 
-import { decodeHtmlEntities } from "../extract.js";
+import { decodeHtmlEntities, stripTags } from "../extract.js";
 
 export const HTML_HEADERS = { Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8" };
 
 /** Usuwa tagi HTML, dekoduje encje i zwija białe znaki. */
 export function plainText(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  return decodeHtmlEntities(stripTags(html)).replace(/\s+/g, " ").trim();
 }
 
 export function trunc(s: string, n: number): string {
