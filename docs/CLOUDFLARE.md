@@ -50,7 +50,7 @@ Przed wdrożeniem na koncie Cloudflare powiązanym z pamcp.pl:
 6. Dla narzędzi `europeana_*` ustaw sekret `EUROPEANA_API_KEY` (dla usługi publicznej klucz projektowy).
 7. Jeśli potrzebujesz konta recenzenckiego, ustaw sekrety `REVIEWER_DEMO_EMAIL` i `REVIEWER_DEMO_PASSWORD`.
 
-Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp`, `rspo` i `plock_genea`) nie działają w Workerze.
+Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp`, `rspo`, `plock_genea` i `urbanistyka`) nie działają w Workerze.
 
 Serwery RePOD, Danych Badawczych UW i Polskiej Platformy Medycznej odpowiadają Workerom stroną sprawdzającą, czy zapytanie wysłał człowiek. Worker jej nie obchodzi. Metadane tych baz czyta z otwartych rejestrów: RePOD i Dane Badawcze UW z DataCite (bez klucza), PPM z OpenAlex. OpenAlex wymaga bezpłatnego klucza z [ustawień konta](https://openalex.org/settings/api), ustawionego jako sekret `OPENALEX_API_KEY`. Bez niego PPM ma w panelu stan „brak klucza”. Serwer lokalny pyta te serwisy bezpośrednio.
 

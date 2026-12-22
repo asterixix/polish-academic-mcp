@@ -974,7 +974,7 @@
       "group": "dane",
       "name": "Rejestr Urbanistyczny: plany miejscowe i ogólne gmin",
       "requiresAuth": false,
-      "localOnly": false,
+      "localOnly": true,
       "portalUrl": "https://rejestr-urbanistyczny.gov.pl",
       "apiUrl": "https://rejestr-urbanistyczny.gov.pl/uslugi-sieciowe/app-mpzp/wfs",
       "protocol": "WFS 2.0 (GML) i WMS GetFeatureInfo (JSON)",

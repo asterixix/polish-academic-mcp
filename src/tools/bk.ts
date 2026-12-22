@@ -19,7 +19,7 @@ type SearchAnswer = {
     advertisements: {
       id: number;
       title: string | string[];
-      advertiser_name: string;
+      advertiser_name: string | string[];
       publication_date: string;
       submission_deadline: string;
       fulfillment_place: string;
@@ -81,7 +81,7 @@ export function registerBkTools(server: McpServer, env: Env): void {
         items: answer.data.advertisements.map((found) => ({
           get_record: `bk:${found.id}`,
           title: [found.title].flat().join(" ").replace(/<\/?mark>/g, ""),
-          buyer: found.advertiser_name,
+          buyer: [found.advertiser_name].flat().join(" ").replace(/<\/?mark>/g, ""),
           published_at: found.publication_date,
           offers_due: found.submission_deadline,
           place: found.fulfillment_place,

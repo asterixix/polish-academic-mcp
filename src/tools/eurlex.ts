@@ -8,7 +8,7 @@ import { z } from "zod";
 import { type CacheError, cachedFetch, makeCacheKey } from "../cache.js";
 import { extractCompactHtml } from "../extract.js";
 import type { Env } from "../types.js";
-import { InputError, isoDate, queryWords, readTool, upstreamError, wordStem } from "./shared.js";
+import { InputError, isoDate, queryWords, readTool, upstreamError } from "./shared.js";
 
 const CELLAR = "https://publications.europa.eu";
 const TTL = 86_400;
@@ -25,6 +25,23 @@ const KINDS = {
 } as const;
 /** Most acts only carry out or amend another act and would bury the basic ones. */
 const SECONDARY_ACTS = ["wykonawcz*", "delegowan*", "zmieniając*", "sprostowani*", "w sprawie zmiany"];
+
+const ENDINGS = ["", "a", "ą", "ach", "ami", "e", "ego", "ej", "em", "ę", "i", "ia", "ią", "ie", "ię", "ii", "o", "om", "owi", "ów", "u", "y", "ych", "ym", "ymi"];
+const ENDING = /(?:ych|ymi|ego|ami|ach|owi|ów|om|em|i[aąeęi]|ej|ym|[aąeęiouy])$/u;
+const HARD: Record<string, string> = { ć: "c", ń: "n", ś: "s", ź: "z" };
+
+/**
+ * Search term that also finds inflected forms. Only long words get a wildcard: the source
+ * needs over 30 seconds for energ* or bank*, but a few seconds for all forms of these words.
+ */
+function searchTerm(word: string): string {
+  if (word.endsWith("*")) return `'${word.length > 4 ? word : word.slice(0, -1)}'`; // The source rejects a wildcard after fewer than four characters.
+  if (word.length < 4 || /\d/.test(word)) return `'${word}'`;
+  if (word.length >= 10) return `'${word.slice(0, -2)}*'`;
+  // podatek and podatku share podatk, sieć and sieci share siec.
+  const root = word.toLowerCase().replace(ENDING, "").replace(/e(?=[kc]$)/, "").replace(/[ćńśź]$/, (letter) => HARD[letter]);
+  return `(${[...new Set([word, ...ENDINGS.map((ending) => root + ending)])].map((form) => `'${form}'`).join(" OR ")})`;
+}
 
 type Binding = Record<"celex" | "title" | "date" | "in_force", { value: string } | undefined>;
 
@@ -64,8 +81,7 @@ export function registerEurlexTools(server: McpServer, env: Env): void {
       const candidates = celexCandidates(query);
       const isAct = KINDS[rodzaj].startsWith("3");
       const words = [
-        // The source rejects a wildcard after fewer than four characters.
-        ...queryWords(query).map((word) => `'${wordStem(word).replace(/^(.{1,3})\*$/, "$1")}'`),
+        ...queryWords(query).map(searchTerm),
         ...(isAct && !wykonawcze ? SECONDARY_ACTS.map((phrase) => `NOT '${phrase}'`) : []),
       ].join(" AND ");
       const matching = candidates.length
