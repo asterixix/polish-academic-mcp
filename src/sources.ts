@@ -73,7 +73,8 @@ export const SOURCES = [
   { id: "rpl", group: "dane", name: "Rejestr Produktów Leczniczych" },
   { id: "sudop", group: "dane", name: "SUDOP — pomoc publiczna (UOKiK)" },
   { id: "gugik", group: "dane", name: "GUGiK — adresy, działki i usługi mapowe samorządów" },
-  { id: "urbanistyka", group: "dane", name: "Rejestr Urbanistyczny — plany miejscowe i ogólne gmin" },
+  // Rejestr odpowiada HTTP 400 na adres IPv6 w X-Forwarded-For, a ten nagłówek dodaje Cloudflare.
+  { id: "urbanistyka", group: "dane", name: "Rejestr Urbanistyczny — plany miejscowe i ogólne gmin", localOnly: true },
   { id: "gdos", group: "dane", name: "GDOŚ — formy ochrony przyrody" },
   { id: "bip", group: "dane", name: "BIP — Biuletyny Informacji Publicznej gmin, powiatów, województw i instytucji" },
   { id: "ssdip", group: "dane", name: "SSDIP — zamówienia i oferty pracy małych jednostek publicznych" },

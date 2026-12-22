@@ -683,7 +683,7 @@ test("Baza Konkurencyjności: tytuł bez znaczników, rekord bez osób do kontak
   const { call } = await router(t, "bk", (url) => {
     if (url.includes("/search?")) {
       assert.match(decodeURIComponent(url), /query=drukarka&status\[0\]=PUBLISHED/);
-      return json({ data: { advertisements: [{ id: 7, title: ["Zakup <mark>drukarki</mark> 3D"], advertiser_name: "Firma" }], meta: { total: 1 } } });
+      return json({ data: { advertisements: [{ id: 7, title: ["Zakup <mark>drukarki</mark> 3D"], advertiser_name: ["Firma <mark>Drukarki</mark>"] }], meta: { total: 1 } } });
     }
     return json({ data: { advertisement: {
       title: "Zakup drukarki", status: { name: "Opublikowane" }, advertisement: { number: "2026-1-7" }, contact_persons: [{ surname: "Kowalska", email: "k@example.pl" }],
@@ -780,8 +780,13 @@ test("EUR-Lex: numer aktu i sprawy to CELEX, słowa z odmianą bez aktów zmieni
   assert.match(sparql, /VALUES \?celex \{ "32014R0269"/);
   await find("sprawa C-311/18");
   assert.match(sparql, /VALUES \?celex \{ "62018CJ0311"\^\^xsd:string \}/);
-  await find(`ochrona" . } danych ryb*`, { rodzaj: "dyrektywy" });
-  assert.match(sparql, /bif:contains "'ochro\*' AND 'danyc\*' AND 'ryb' AND NOT 'wykonawcz\*'[^"]*" \. FILTER\(REGEX\(STR\(\?celex\), '\^3\[0-9\]\{4\}L/);
+  await find(`ochrona" . } odnawialnej ryb*`, { rodzaj: "dyrektywy" });
+  assert.match(sparql, /bif:contains "\([^()"]*'ochrony'[^()"]*\) AND 'odnawialn\*' AND 'ryb' AND NOT 'wykonawcz\*'[^"]*" \. FILTER\(REGEX\(STR\(\?celex\), '\^3\[0-9\]\{4\}L/);
+  for (const [word, form] of [["podatek", "podatku"], ["wartość", "wartości"], ["energia", "energii"], ["danych", "dane"]]) {
+    await find(word);
+    assert.ok(sparql.includes(`'${form}'`), `${word}: brak formy ${form}`);
+    assert.ok(!sparql.includes(`'${word.slice(0, 3)}*`), `${word}: krótki rdzeń z gwiazdką przekracza limit czasu`);
+  }
   assert.match((await call("get_record", { id: "eurlex:52021PC0206" })).text, /Wniosek Komisji/);
 });
 
