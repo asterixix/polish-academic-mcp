@@ -92,10 +92,10 @@ test("list_sources zwraca katalog źródeł, kategorii oraz szczegółowe operac
     totalSources: number;
     sources: Array<{ id: string; group: string; operations: unknown[] }>;
   };
-  assert.equal(parsed.totalSources, 10);
+  assert.equal(parsed.totalSources, 14);
   assert.deepEqual(
     parsed.sources.map((s) => s.id),
-    ["isap", "eli", "saos", "bs_sejm", "krs", "vat", "sejm", "dzienniki", "bzp", "ceidg"],
+    ["isap", "eli", "saos", "bs_sejm", "krs", "vat", "sejm", "dzienniki", "bzp", "ted", "bk", "eureka", "eurlex", "ceidg"],
   );
 
   const detailResult = await client.callTool({

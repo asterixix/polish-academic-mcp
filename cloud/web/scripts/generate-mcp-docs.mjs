@@ -328,7 +328,7 @@ const SOURCE_META = {
     apiUrl: "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny",
     protocol: "Otwarte API KRS / REST JSON",
     primarySearch: null,
-    notes: "Aktualne dane organizacji z rejestru S po numerze KRS, bez danych osób reprezentujących i adresów ulicznych.",
+    notes: "Aktualne dane firm (rejestr P) oraz stowarzyszeń i fundacji (rejestr S) po numerze KRS, bez danych osób reprezentujących.",
   },
   niw_opp: {
     portalUrl: "https://niw.gov.pl/opp/wykaz-opp/",
@@ -450,6 +450,42 @@ const SOURCE_META = {
     apiUrl: "https://ezamowienia.gov.pl/mo-board/api/v1/notice",
     protocol: "REST JSON",
     notes: "Ogłoszenia o zamówieniach publicznych. Limit 30 zapytań na minutę z adresu IP.",
+  },
+  ted: {
+    portalUrl: "https://ted.europa.eu/pl/",
+    apiUrl: "https://api.ted.europa.eu/v3/notices/search",
+    protocol: "REST JSON (POST)",
+    notes: "Unijne ogłoszenia o zamówieniach publicznych: przetargi, wyniki z wykonawcami i plany. Domyślnie zamawiający z Polski.",
+  },
+  bk: {
+    portalUrl: "https://bazakonkurencyjnosci.funduszeeuropejskie.gov.pl",
+    apiUrl: "https://bazakonkurencyjnosci.funduszeeuropejskie.gov.pl/api/announcements/search",
+    protocol: "REST JSON (nieudokumentowane)",
+    notes: "Zapytania ofertowe firm, uczelni i organizacji w projektach z Funduszy Europejskich.",
+  },
+  eureka: {
+    portalUrl: "https://eureka.mf.gov.pl",
+    apiUrl: "https://eureka.mf.gov.pl/api/public/v1",
+    protocol: "REST JSON (nieudokumentowane)",
+    notes: "Interpretacje podatkowe i celne Ministerstwa Finansów i KAS, objaśnienia, WIS i WIA.",
+  },
+  eurlex: {
+    portalUrl: "https://eur-lex.europa.eu/homepage.html?locale=pl",
+    apiUrl: "https://publications.europa.eu/webapi/rdf/sparql",
+    protocol: "SPARQL i REST (Cellar)",
+    notes: "Akty prawne UE, wyroki TSUE i projekty aktów po polsku, z pełnym tekstem po numerze CELEX.",
+  },
+  cordis: {
+    portalUrl: "https://cordis.europa.eu",
+    apiUrl: "https://cordis.europa.eu/search/en?format=json",
+    protocol: "HTTP JSON",
+    notes: "Projekty badawcze UE z budżetem, uczestnikami i rezultatami. Opisy po angielsku.",
+  },
+  ncn: {
+    portalUrl: "https://projekty.ncn.gov.pl",
+    apiUrl: "https://projekty.ncn.gov.pl",
+    protocol: "HTML",
+    notes: "Projekty badawcze finansowane przez Narodowe Centrum Nauki: kwoty, jednostki, kierownicy i publikacje.",
   },
   nfz: {
     portalUrl: "https://api.nfz.gov.pl",

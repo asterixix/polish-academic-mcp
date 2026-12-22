@@ -86,6 +86,12 @@ export const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | nu
   dvuw: "dvuw_search",
   dbw: "dbw_search_variables",
   bzp: "bzp_search",
+  ted: "ted_search",
+  bk: "bk_search",
+  eureka: "eureka_search",
+  eurlex: "eurlex_search",
+  cordis: "cordis_search",
+  ncn: "ncn_search",
   nfz: "nfz_search",
   sudop: "sudop_search",
   rpl: "rpl_search",
@@ -187,6 +193,12 @@ export const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>
   dvuw: "dvuw_get_dataset",
   dbw: "dbw_get_data",
   bzp: "bzp_get_notice",
+  ted: "ted_get_notice",
+  bk: "bk_get_announcement",
+  eureka: "eureka_get_document",
+  eurlex: "eurlex_get_act",
+  cordis: "cordis_get_project",
+  ncn: "ncn_get_project",
   nfz: "nfz_get_record",
   sudop: null,
   rpl: null,
@@ -274,6 +286,11 @@ const SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT: ReadonlySet<SourceId> = new Set<Sou
   "dzienniki", // wymaga wskazania województwa
   "dbw", // kilka zapytań o katalog zmiennych przy limicie 100 na 15 minut
   "bzp", // limit 30 zapytań na minutę, a dopasowanie jest dosłowne
+  "ted", // tytuły zamówień, a nie akty prawne
+  "bk", // zapytania ofertowe, a nie akty prawne
+  "eureka", // tylko podatki i cła, odpowiedź po 2–4 sekundach
+  "cordis", // opisy projektów po angielsku
+  "ncn", // projekty, a nie publikacje
   "nfz", // nazwy świadczeń, nie ogólne frazy
   "sudop", // tylko NIP lub gmina, odpowiedź po kilku sekundach
   "rpl", // tylko nazwy leków

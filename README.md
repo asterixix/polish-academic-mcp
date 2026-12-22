@@ -5,7 +5,7 @@
 
 Przez ten serwer asystent AI przeszukuje polskie bazy naukowe, publiczne i kulturowe, m.in. Bibliotekę Nauki, Katalog Biblioteki Narodowej, repozytoria uczelni, GUS, ISAP i archiwa. Katalog obejmuje też wybrane bazy zagraniczne, np. arXiv i Europeanę. Serwer tylko odczytuje dane.
 
-Katalog liczy 99 źródeł i 206 operacji. Asystent korzysta z nich przez trzy narzędzia: `list_sources`, `search` i `get_record`. Klucza API wymagają tylko PBN, Europeana, CEIDG, Urząd Patentowy RP i RSPO.
+Katalog liczy 105 źródeł i 218 operacji. Asystent korzysta z nich przez trzy narzędzia: `list_sources`, `search` i `get_record`. Klucza API wymagają tylko PBN, Europeana, CEIDG, Urząd Patentowy RP i RSPO.
 
 Serwer lokalny działa na Twoim komputerze. Aplikacja AI sama uruchamia go w tle, a on łączy się bezpośrednio z bazami.
 
@@ -109,9 +109,9 @@ W obu trybach możesz ograniczyć źródła. Liczby w tabeli to operacje w grupi
 
 | Grupa     | Zawartość                                                                                                                                    | Operacje  |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `nauka`   | Biblioteka Nauki, Katalog Biblioteki Narodowej, RCIN, repozytoria uczelni, RODBuK, RePOD, POL-on, PBN, Ludzie Nauki, BazTOL, katalog ŚUM, PPM, arXiv, CORE, Open Research Europe, F1000Research | 56 |
+| `nauka`   | Biblioteka Nauki, Katalog Biblioteki Narodowej, RCIN, repozytoria uczelni, RODBuK, RePOD, POL-on, PBN, Ludzie Nauki, BazTOL, katalog ŚUM, PPM, arXiv, CORE, Open Research Europe, F1000Research, projekty NCN i CORDIS | 60 |
 | `dane`    | Bank Danych Lokalnych GUS, SMUP, dane.gov.pl, NIW, IMGW, BIP i SSDIP samorządów, Rejestr Urbanistyczny, Otwarte Dane Miasta Krakowa, MSIP Kraków, Strategia Krakowa — Bank Informacji o Mieście i Metropolii | 48 |
-| `prawo`   | ISAP i eli.gov.pl (akty prawne), SAOS (orzeczenia), Sejm, Biblioteka Sejmowa, dzienniki wojewódzkie, KRS, BZP                                                                                    | 24 |
+| `prawo`   | ISAP i eli.gov.pl (akty prawne), SAOS (orzeczenia), Sejm, Biblioteka Sejmowa, dzienniki wojewódzkie, EUR-Lex, EUREKA (interpretacje podatkowe), KRS, BZP, TED, Baza Konkurencyjności | 32 |
 | `normy`   | PKN, katalog norm WIEDZA                                                                                                                     | 3         |
 | `kultura` | Wolne Lektury, zbiory filmowe i fotograficzne, biblioteki cyfrowe, Archiwa Państwowe, archiwa społeczne i bazy genealogiczne | 75 |
 
@@ -135,7 +135,7 @@ albo argumentem: `"args": ["-y", "polish-academic-mcp", "--sources=nauka,prawo"]
 
 ## Bazy i narzędzia
 
-Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np. AGAD, Straty.pl i Szukaj w Archiwach. Wszystkie 206 operacji z parametrami znajdziesz na [pamcp.pl/docs](https://pamcp.pl/docs#operacje).
+Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np. AGAD, Straty.pl i Szukaj w Archiwach. Wszystkie 218 operacji z parametrami znajdziesz na [pamcp.pl/docs](https://pamcp.pl/docs#operacje).
 
 | Narzędzie                           | Baza danych                                                                                            | Opis                                                                                                                                      |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -151,7 +151,7 @@ Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np.
 | `karta_list_records` | [Ośrodek KARTA](https://karta.org.pl/archiwum) | Przegląd metadanych OAI-PMH według kolekcji i daty aktualizacji |
 | `karta_get_record` | Ośrodek KARTA | Odczyt metadanych rekordu po identyfikatorze OAI |
 | `niw_opp_search` | [Wykaz OPP NIW](https://niw.gov.pl/opp/wykaz-opp/) | Wyszukiwanie po nazwie w aktualnym wykazie OPP uprawnionych do otrzymania 1,5% podatku |
-| `krs_get_organization` | [Otwarte API KRS](https://prs.ms.gov.pl/krs/openApi) | Dane organizacji z rejestru S po numerze KRS |
+| `krs_get_organization` | [Otwarte API KRS](https://prs.ms.gov.pl/krs/openApi) | Dane firmy, stowarzyszenia lub fundacji po numerze KRS |
 | `nbp_get_rates` | [API NBP](https://api.nbp.pl) | Kursy walut: jedna waluta lub cała tabela, także za zakres dat |
 | `nbp_get_gold` | API NBP | Ceny złota |
 | `gios_search_stations` | [GIOŚ — jakość powietrza](https://powietrze.gios.gov.pl/pjp/content/api) | Stacje pomiarowe po miejscowości |
@@ -188,6 +188,18 @@ Tabela pomija część bibliotek cyfrowych, archiwów i baz genealogicznych, np.
 | `smup_get` | GUS SMUP | Wartość wskaźnika dla gminy, powiatu lub województwa |
 | `bzp_search` | [Biuletyn Zamówień Publicznych](https://ezamowienia.gov.pl) | Ogłoszenia o zamówieniach publicznych |
 | `bzp_get_notice` | BZP | Pełna treść ogłoszenia |
+| `ted_search` | [TED](https://ted.europa.eu) | Unijne ogłoszenia o zamówieniach i ich wyniki, domyślnie z Polski |
+| `ted_get_notice` | TED | Pełna treść ogłoszenia po polsku |
+| `bk_search` | [Baza Konkurencyjności](https://bazakonkurencyjnosci.funduszeeuropejskie.gov.pl) | Zapytania ofertowe w projektach z Funduszy Europejskich |
+| `bk_get_announcement` | Baza Konkurencyjności | Opis, warunki, kryteria i załączniki ogłoszenia |
+| `eureka_search` | [EUREKA](https://eureka.mf.gov.pl) | Interpretacje podatkowe i celne, WIS i WIA |
+| `eureka_get_document` | EUREKA | Pełna treść interpretacji |
+| `eurlex_search` | [EUR-Lex](https://eur-lex.europa.eu) | Akty UE, wyroki TSUE i projekty po tytule lub numerze |
+| `eurlex_get_act` | EUR-Lex | Pełny tekst po polsku po numerze CELEX |
+| `cordis_search` | [CORDIS](https://cordis.europa.eu) | Projekty badawcze UE, domyślnie z udziałem Polski |
+| `cordis_get_project` | CORDIS | Cel, budżet, uczestnicy i rezultaty projektu |
+| `ncn_search` | [Projekty NCN](https://projekty.ncn.gov.pl) | Granty NCN po słowach, jednostce, kierowniku lub numerze |
+| `ncn_get_project` | Projekty NCN | Kwota, daty, aparatura i publikacje projektu |
 | `nfz_search` | [NFZ](https://api.nfz.gov.pl) | Kolejki do świadczeń albo umowy ze świadczeniodawcami |
 | `nfz_get_record` | NFZ | Szczegóły kolejki lub umowy |
 | `sudop_search` | [SUDOP](https://sudop.uokik.gov.pl) | Pomoc publiczna po NIP beneficjenta lub gminie |

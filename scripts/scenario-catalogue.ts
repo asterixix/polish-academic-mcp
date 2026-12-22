@@ -746,6 +746,12 @@ export const SCENARIOS: Scenario[] = [
     steps: [{ tool: "krs_get_organization", args: { id: "0000030897" } }],
   },
   {
+    id: "krs-odpis-orlen",
+    source: "krs",
+    question: "Jaki kapitał i przedmiot działalności ma ORLEN według KRS?",
+    steps: [{ tool: "krs_get_organization", args: { id: "0000028860" } }],
+  },
+  {
     id: "gwa-kowalski",
     source: "gwa",
     question: "Osoby o nazwisku Kowalski w Genealogii w Archiwach.",
@@ -1147,6 +1153,60 @@ export const SCENARIOS: Scenario[] = [
     steps: [
       { tool: "bzp_search", args: { query: "bibliot", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"bzp:([^"]+)"' } },
       { tool: "bzp_get_notice", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "ted-polskie-firmy-za-granica",
+    source: "ted",
+    question: "Jakie zagraniczne przetargi na tabor wygrała ostatnio Pesa?",
+    steps: [
+      { tool: "ted_search", args: { wykonawca: "Pesa Bydgoszcz", kraj: "ALL", typ: "wynik", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"ted:([^"]+)"' } },
+      { tool: "ted_get_notice", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "bk-oprogramowanie",
+    source: "bk",
+    question: "Jakie firmy i uczelnie szukają teraz dostawcy oprogramowania w projektach unijnych?",
+    steps: [
+      { tool: "bk_search", args: { query: "oprogramowanie", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"bk:([^"]+)"' } },
+      { tool: "bk_get_announcement", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "eureka-ulga-br",
+    source: "eureka",
+    question: "Jak skarbówka interpretuje ostatnio ulgę badawczo-rozwojową?",
+    steps: [
+      { tool: "eureka_search", args: { query: "ulga badawczo-rozwojowa", typ: "interpretacja_indywidualna", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"eureka:([^"]+)"' } },
+      { tool: "eureka_get_document", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "eurlex-rodo",
+    source: "eurlex",
+    question: "Co mówi rozporządzenie 2016/679?",
+    steps: [
+      { tool: "eurlex_search", args: { query: "2016/679" }, capture: { item: '"get_record"\\s*:\\s*"eurlex:([^"]+)"' } },
+      { tool: "eurlex_get_act", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "cordis-agh",
+    source: "cordis",
+    question: "W jakich projektach UE uczestniczy ostatnio AGH i jaki ma budżet?",
+    steps: [
+      { tool: "cordis_search", args: { organizacja: "Akademia Górniczo-Hutnicza", sort: "najnowsze", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"cordis:([^"]+)"' } },
+      { tool: "cordis_get_project", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "ncn-grafen",
+    source: "ncn",
+    question: "Jakie projekty NCN dotyczą grafenu i ile dostał jeden z nich?",
+    steps: [
+      { tool: "ncn_search", args: { query: "grafen", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"ncn:([^"]+)"' } },
+      { tool: "ncn_get_project", args: { id: "$item" } },
     ],
   },
   {

@@ -120,6 +120,12 @@ import { registerDspaceTools } from "./tools/dspace.js";
 import { registerDvuwTools } from "./tools/dvuw.js";
 import { registerDbwTools } from "./tools/dbw.js";
 import { registerBzpTools } from "./tools/bzp.js";
+import { registerTedTools } from "./tools/ted.js";
+import { registerBkTools } from "./tools/bk.js";
+import { registerEurekaTools } from "./tools/eureka.js";
+import { registerEurlexTools } from "./tools/eurlex.js";
+import { registerCordisTools } from "./tools/cordis.js";
+import { registerNcnTools } from "./tools/ncn.js";
 import { registerNfzTools } from "./tools/nfz.js";
 import { registerSudopTools } from "./tools/sudop.js";
 import { registerRplTools } from "./tools/rpl.js";
@@ -224,6 +230,12 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   dvuw: registerDvuwTools,
   dbw: registerDbwTools,
   bzp: registerBzpTools,
+  ted: registerTedTools,
+  bk: registerBkTools,
+  eureka: registerEurekaTools,
+  eurlex: registerEurlexTools,
+  cordis: registerCordisTools,
+  ncn: registerNcnTools,
   nfz: registerNfzTools,
   sudop: registerSudopTools,
   rpl: registerRplTools,
@@ -288,7 +300,7 @@ function buildInstructions(ids: readonly SourceId[], mode: ServerMode): string {
     .join("; ");
   if (mode === "router") {
     return [
-      "Serwer udostępnia 3 skonsolidowane narzędzia (Meta-Router): list_sources, search oraz get_record.",
+      "Serwer udostępnia 3 narzędzia: list_sources, search oraz get_record.",
       "1. Gdy znasz bazę, od razu wywołaj search z sources (np. sources=['isap','saos']) albo category (np. category='nauka'). list_sources tylko wtedy, gdy nie wiesz, która baza ma dane, albo potrzebujesz parametrów operacji (source=<id>).",
       "2. Konkretną operację natywną wywołasz przez search z operation i parametrami w filters; nieznane filtry są pomijane.",
       "3. Użyj get_record z identyfikatorem 'źródło:id' (np. 'ruj:207985', 'isap:DU/2023/123') lub parametrami source + id, aby pobrać pełne metadane i treść rekordu.",
@@ -344,7 +356,10 @@ const ACTION_TITLE_LABELS: Record<string, string> = {
   search: "Wyszukiwanie w polskich bazach",
   get_record: "Pobranie rekordu i pełnego tekstu",
   get_fonds: "Pobranie zespołu archiwalnego",
-  get_organization: "Pobranie danych organizacji",
+  get_organization: "Pobranie danych firmy lub organizacji",
+  get_announcement: "Pobranie ogłoszenia",
+  get_document: "Pobranie dokumentu",
+  get_project: "Pobranie karty projektu",
   search_publications: "Wyszukiwanie publikacji",
   search_articles: "Listowanie artykułów OAI-PMH",
   get_article: "Pobranie artykułu",

@@ -12,9 +12,9 @@
  */
 
 export const SOURCE_GROUPS = {
-  nauka: "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców, rejestr repozytoriów danych (re3data), katalogi bibliotek (KVK), korpusy językowe (CLARIN-PL), graf wiedzy WikiHum",
-  dane: "dane publiczne: statystyka GUS (BDL, DBW, SMUP) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe (GUGiK), plany zagospodarowania (Rejestr Urbanistyczny), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa",
-  prawo: "akty prawne (ISAP, eli.gov.pl), prawo miejscowe (dzienniki wojewódzkie), prace Sejmu, orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej, KRS, wykaz podatników VAT, zamówienia publiczne (BZP)",
+  nauka: "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców, repozytoria danych (re3data), katalogi bibliotek (KVK), korpusy (CLARIN-PL), graf wiedzy WikiHum, projekty NCN i UE (CORDIS)",
+  dane: "statystyka GUS (BDL, DBW, SMUP) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe (GUGiK), plany zagospodarowania, formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa",
+  prawo: "akty prawne (ISAP, eli.gov.pl), prawo miejscowe (dzienniki wojewódzkie), prawo UE (EUR-Lex), interpretacje podatkowe (EUREKA), prace Sejmu, orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej, firmy i organizacje (KRS), wykaz podatników VAT, zamówienia (BZP, TED, Baza Konkurencyjności)",
   normy: "normy i Polski Komitet Normalizacyjny",
   kultura: "literatura, film, fotografia, plakat, archiwa, sztuka, muzea, Polona, nuty (IMSLP), rejestr zabytków (NID)",
 } as const;
@@ -57,6 +57,8 @@ export const SOURCES = [
   { id: "kvk", group: "nauka", name: "KVK — Karlsruher Virtueller Katalog", localOnly: true },
   { id: "clarin", group: "nauka", name: "CLARIN-PL — korpusy językowe" },
   { id: "wikihum", group: "nauka", name: "WikiHum — graf wiedzy DARIAH-PL" },
+  { id: "ncn", group: "nauka", name: "NCN — projekty badawcze Narodowego Centrum Nauki" },
+  { id: "cordis", group: "nauka", name: "CORDIS — projekty badawcze UE" },
   { id: "uprp", group: "nauka", name: "Urząd Patentowy RP (wymaga klucza)", requiresAuth: true, localOnly: true },
   { id: "dane", group: "dane", name: "dane.gov.pl" },
   { id: "niw_opp", group: "dane", name: "NIW — Wykaz OPP uprawnionych do 1,5%" },
@@ -83,11 +85,15 @@ export const SOURCES = [
   { id: "eli", group: "prawo", name: "ELI — akty prawne (eli.gov.pl)" },
   { id: "saos", group: "prawo", name: "SAOS — orzeczenia sądów" },
   { id: "bs_sejm", group: "prawo", name: "Biblioteka Sejmowa" },
-  { id: "krs", group: "prawo", name: "KRS — rejestr stowarzyszeń i fundacji" },
+  { id: "krs", group: "prawo", name: "KRS — firmy, stowarzyszenia i fundacje" },
   { id: "vat", group: "prawo", name: "Wykaz podatników VAT (biała lista)", localOnly: true },
   { id: "sejm", group: "prawo", name: "Sejm RP — procesy, interpelacje, głosowania" },
   { id: "dzienniki", group: "prawo", name: "Wojewódzkie dzienniki urzędowe" },
   { id: "bzp", group: "prawo", name: "Biuletyn Zamówień Publicznych" },
+  { id: "ted", group: "prawo", name: "TED — unijne ogłoszenia o zamówieniach" },
+  { id: "bk", group: "prawo", name: "Baza Konkurencyjności — zapytania ofertowe z Funduszy Europejskich" },
+  { id: "eureka", group: "prawo", name: "EUREKA — interpretacje podatkowe i celne" },
+  { id: "eurlex", group: "prawo", name: "EUR-Lex — prawo Unii Europejskiej" },
   { id: "ceidg", group: "prawo", name: "CEIDG — działalności gospodarcze (wymaga klucza)", requiresAuth: true, localOnly: true },
   { id: "pkn", group: "normy", name: "PKN — www.pkn.pl" },
   { id: "wiedza", group: "normy", name: "WIEDZA — katalog norm PKN" },

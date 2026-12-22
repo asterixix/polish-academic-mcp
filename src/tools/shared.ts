@@ -51,3 +51,19 @@ export function upstreamError(label: string, err: unknown, hint = ""): unknown {
 export function fold(value: string): string {
   return value.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/\p{M}/gu, "");
 }
+
+/** Words of a query without punctuation and boolean operators, which would change the meaning of a source's query language. */
+export function queryWords(query: string): string[] {
+  const words = (query.match(/[\p{L}\p{N}]+\*?/gu) ?? []).filter((word) => !/^(and|or|not|near)$/i.test(word));
+  if (words.length === 0) throw new InputError("Podaj w query co najmniej jedno słowo.");
+  return words;
+}
+
+/**
+ * Prefix pattern that also finds inflected Polish forms: ochrona gives ochro*.
+ * shortcut: cuts endings by length, so sieć does not find sieci; use a stemmer when that starts to matter.
+ */
+export function wordStem(word: string): string {
+  if (word.endsWith("*") || word.length < 5 || /\d/.test(word)) return word;
+  return `${word.slice(0, word.length >= 7 ? -2 : -1)}*`;
+}

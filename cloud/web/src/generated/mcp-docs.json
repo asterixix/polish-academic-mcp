@@ -1,10 +1,10 @@
 {
   "version": "1.6.0",
   "stats": {
-    "sourcesCount": 99,
+    "sourcesCount": 105,
     "groupsCount": 5,
     "routerToolsCount": 3,
-    "granularToolsCount": 206,
+    "granularToolsCount": 218,
     "clientsCount": 22,
     "autoClientsCount": 13,
     "manualClientsCount": 9
@@ -12,15 +12,15 @@
   "groups": [
     {
       "id": "nauka",
-      "label": "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców, rejestr repozytoriów danych (re3data), katalogi bibliotek (KVK), korpusy językowe (CLARIN-PL), graf wiedzy WikiHum"
+      "label": "publikacje, katalog Biblioteki Narodowej, repozytoria uczelni, dane badawcze, profile naukowców, repozytoria danych (re3data), katalogi bibliotek (KVK), korpusy (CLARIN-PL), graf wiedzy WikiHum, projekty NCN i UE (CORDIS)"
     },
     {
       "id": "dane",
-      "label": "dane publiczne: statystyka GUS (BDL, DBW, SMUP) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe (GUGiK), plany zagospodarowania (Rejestr Urbanistyczny), formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej samorządów i instytucji (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa"
+      "label": "statystyka GUS (BDL, DBW, SMUP) i Eurostat, dane.gov.pl, kursy NBP, pogoda i wody (IMGW), jakość powietrza (GIOŚ), kolejki i umowy NFZ, rejestr leków, pomoc publiczna (SUDOP), adresy, działki i usługi mapowe (GUGiK), plany zagospodarowania, formy ochrony przyrody (GDOŚ), Biuletyny Informacji Publicznej (BIP, SSDIP), Otwarte Dane, MSIP i Strategia Krakowa"
     },
     {
       "id": "prawo",
-      "label": "akty prawne (ISAP, eli.gov.pl), prawo miejscowe (dzienniki wojewódzkie), prace Sejmu, orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej, KRS, wykaz podatników VAT, zamówienia publiczne (BZP)"
+      "label": "akty prawne (ISAP, eli.gov.pl), prawo miejscowe (dzienniki wojewódzkie), prawo UE (EUR-Lex), interpretacje podatkowe (EUREKA), prace Sejmu, orzeczenia sądów (SAOS), katalog Biblioteki Sejmowej, firmy i organizacje (KRS), wykaz podatników VAT, zamówienia (BZP, TED, Baza Konkurencyjności)"
     },
     {
       "id": "normy",
@@ -694,6 +694,40 @@
       ]
     },
     {
+      "id": "ncn",
+      "group": "nauka",
+      "name": "NCN: projekty badawcze Narodowego Centrum Nauki",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://projekty.ncn.gov.pl",
+      "apiUrl": "https://projekty.ncn.gov.pl",
+      "protocol": "HTML",
+      "notes": "Projekty badawcze finansowane przez Narodowe Centrum Nauki: kwoty, jednostki, kierownicy i publikacje.",
+      "primarySearch": "ncn_search",
+      "primaryGet": "ncn_get_project",
+      "operations": [
+        "ncn_search",
+        "ncn_get_project"
+      ]
+    },
+    {
+      "id": "cordis",
+      "group": "nauka",
+      "name": "CORDIS: projekty badawcze UE",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://cordis.europa.eu",
+      "apiUrl": "https://cordis.europa.eu/search/en?format=json",
+      "protocol": "HTTP JSON",
+      "notes": "Projekty badawcze UE z budżetem, uczestnikami i rezultatami. Opisy po angielsku.",
+      "primarySearch": "cordis_search",
+      "primaryGet": "cordis_get_project",
+      "operations": [
+        "cordis_search",
+        "cordis_get_project"
+      ]
+    },
+    {
       "id": "uprp",
       "group": "nauka",
       "name": "Urząd Patentowy RP (wymaga klucza)",
@@ -1149,13 +1183,13 @@
     {
       "id": "krs",
       "group": "prawo",
-      "name": "KRS: rejestr stowarzyszeń i fundacji",
+      "name": "KRS: firmy, stowarzyszenia i fundacje",
       "requiresAuth": false,
       "localOnly": false,
       "portalUrl": "https://prs.ms.gov.pl/krs/openApi",
       "apiUrl": "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny",
       "protocol": "Otwarte API KRS / REST JSON",
-      "notes": "Aktualne dane organizacji z rejestru S po numerze KRS, bez danych osób reprezentujących i adresów ulicznych.",
+      "notes": "Aktualne dane firm (rejestr P) oraz stowarzyszeń i fundacji (rejestr S) po numerze KRS, bez danych osób reprezentujących.",
       "primarySearch": null,
       "primaryGet": "krs_get_organization",
       "operations": [
@@ -1228,6 +1262,74 @@
       "operations": [
         "bzp_search",
         "bzp_get_notice"
+      ]
+    },
+    {
+      "id": "ted",
+      "group": "prawo",
+      "name": "TED: unijne ogłoszenia o zamówieniach",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://ted.europa.eu/pl/",
+      "apiUrl": "https://api.ted.europa.eu/v3/notices/search",
+      "protocol": "REST JSON (POST)",
+      "notes": "Unijne ogłoszenia o zamówieniach publicznych: przetargi, wyniki z wykonawcami i plany. Domyślnie zamawiający z Polski.",
+      "primarySearch": "ted_search",
+      "primaryGet": "ted_get_notice",
+      "operations": [
+        "ted_search",
+        "ted_get_notice"
+      ]
+    },
+    {
+      "id": "bk",
+      "group": "prawo",
+      "name": "Baza Konkurencyjności: zapytania ofertowe z Funduszy Europejskich",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://bazakonkurencyjnosci.funduszeeuropejskie.gov.pl",
+      "apiUrl": "https://bazakonkurencyjnosci.funduszeeuropejskie.gov.pl/api/announcements/search",
+      "protocol": "REST JSON (nieudokumentowane)",
+      "notes": "Zapytania ofertowe firm, uczelni i organizacji w projektach z Funduszy Europejskich.",
+      "primarySearch": "bk_search",
+      "primaryGet": "bk_get_announcement",
+      "operations": [
+        "bk_search",
+        "bk_get_announcement"
+      ]
+    },
+    {
+      "id": "eureka",
+      "group": "prawo",
+      "name": "EUREKA: interpretacje podatkowe i celne",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://eureka.mf.gov.pl",
+      "apiUrl": "https://eureka.mf.gov.pl/api/public/v1",
+      "protocol": "REST JSON (nieudokumentowane)",
+      "notes": "Interpretacje podatkowe i celne Ministerstwa Finansów i KAS, objaśnienia, WIS i WIA.",
+      "primarySearch": "eureka_search",
+      "primaryGet": "eureka_get_document",
+      "operations": [
+        "eureka_search",
+        "eureka_get_document"
+      ]
+    },
+    {
+      "id": "eurlex",
+      "group": "prawo",
+      "name": "EUR-Lex: prawo Unii Europejskiej",
+      "requiresAuth": false,
+      "localOnly": false,
+      "portalUrl": "https://eur-lex.europa.eu/homepage.html?locale=pl",
+      "apiUrl": "https://publications.europa.eu/webapi/rdf/sparql",
+      "protocol": "SPARQL i REST (Cellar)",
+      "notes": "Akty prawne UE, wyroki TSUE i projekty aktów po polsku, z pełnym tekstem po numerze CELEX.",
+      "primarySearch": "eurlex_search",
+      "primaryGet": "eurlex_get_act",
+      "operations": [
+        "eurlex_search",
+        "eurlex_get_act"
       ]
     },
     {
@@ -4400,6 +4502,168 @@
       ]
     },
     {
+      "name": "ncn_search",
+      "title": "NCN: Wyszukiwanie w polskich bazach",
+      "sourceId": "ncn",
+      "sourceName": "NCN — projekty badawcze Narodowego Centrum Nauki",
+      "group": "nauka",
+      "description": "Wyszukuje projekty badawcze finansowane przez Narodowe Centrum Nauki po tytule i słowach kluczowych, jednostce lub kierowniku.",
+      "annotations": {
+        "title": "NCN: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Słowa z tytułu lub słów kluczowych projektu, po polsku albo angielsku, np. grafen."
+        },
+        {
+          "name": "jednostka",
+          "type": "string",
+          "required": false,
+          "description": "Fragment nazwy jednostki realizującej, np. Politechnika Warszawska."
+        },
+        {
+          "name": "kierownik",
+          "type": "string",
+          "required": false,
+          "description": "Nazwisko kierownika projektu, np. Sitko. Zwraca projekty wszystkich osób o tym nazwisku."
+        },
+        {
+          "name": "numer",
+          "type": "string",
+          "required": false,
+          "description": "Numer rejestracyjny projektu, np. 2012/07/B/ST4/00568."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba projektów."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników."
+        }
+      ]
+    },
+    {
+      "name": "ncn_get_project",
+      "title": "NCN: Pobranie karty projektu",
+      "sourceId": "ncn",
+      "sourceName": "NCN — projekty badawcze Narodowego Centrum Nauki",
+      "group": "nauka",
+      "description": "Karta projektu NCN: numer, słowa kluczowe, panel, jednostka, kierownik, konkurs, przyznana kwota, daty, aparatura i publikacje z raportu.",
+      "annotations": {
+        "title": "NCN: Pobranie karty projektu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Identyfikator projektu z ncn_search, np. 197241."
+        }
+      ]
+    },
+    {
+      "name": "cordis_search",
+      "title": "CORDIS: Wyszukiwanie w polskich bazach",
+      "sourceId": "cordis",
+      "sourceName": "CORDIS — projekty badawcze UE",
+      "group": "nauka",
+      "description": "Wyszukuje projekty badawcze finansowane przez UE (Horyzont Europa, Horyzont 2020 i starsze) w bazie CORDIS. Domyślnie tylko projekty z udziałem Polski.",
+      "annotations": {
+        "title": "CORDIS: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Słowa po angielsku, np. graphene sensors; wszystkie muszą wystąpić w opisie projektu."
+        },
+        {
+          "name": "organizacja",
+          "type": "string",
+          "required": false,
+          "description": "Oficjalna nazwa uczestnika lub jej część w języku oryginału, np. akademia górniczo-hutnicza albo uniwersytet gdański."
+        },
+        {
+          "name": "kraj",
+          "type": "string",
+          "required": false,
+          "default": "PL",
+          "description": "Kraj uczestnika, kod dwuliterowy. Domyślnie PL, a ALL oznacza wszystkie kraje."
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "required": false,
+          "default": "trafnosc",
+          "enum": [
+            "trafnosc",
+            "najnowsze"
+          ],
+          "description": "Kolejność wyników: trafnosc albo najnowsze według daty rozpoczęcia."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba projektów."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników."
+        }
+      ]
+    },
+    {
+      "name": "cordis_get_project",
+      "title": "CORDIS: Pobranie karty projektu",
+      "sourceId": "cordis",
+      "sourceName": "CORDIS — projekty badawcze UE",
+      "group": "nauka",
+      "description": "Projekt UE z CORDIS: cel, budżet, daty, konkurs, koordynator, uczestnicy z kwotami dofinansowania i lista rezultatów.",
+      "annotations": {
+        "title": "CORDIS: Pobranie karty projektu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Numer umowy o dofinansowanie z cordis_search, np. 101057404."
+        }
+      ]
+    },
+    {
       "name": "uprp_search",
       "title": "Urząd Patentowy RP: Wyszukiwanie w polskich bazach",
       "sourceId": "uprp",
@@ -7299,13 +7563,13 @@
     },
     {
       "name": "krs_get_organization",
-      "title": "KRS: Pobranie danych organizacji",
+      "title": "KRS: Pobranie danych firmy lub organizacji",
       "sourceId": "krs",
-      "sourceName": "KRS — rejestr stowarzyszeń i fundacji",
+      "sourceName": "KRS — firmy, stowarzyszenia i fundacje",
       "group": "prawo",
-      "description": "Pobiera po numerze KRS aktualne dane organizacji z rejestru stowarzyszeń, fundacji i innych podmiotów (rejestr S). Zwraca JSON z nazwą, formą prawną, identyfikatorami organizacji, siedzibą, statusem OPP i datami wpisu, jeśli są dostępne. Dokumentacja: https://prs.ms.gov.pl/krs/openApi.",
+      "description": "Pobiera po numerze KRS aktualne dane stowarzyszenia, fundacji (rejestr S) albo firmy (rejestr przedsiębiorców P): nazwę, formę prawną, NIP, REGON, siedzibę i daty wpisu, a dla firm także adres, kapitał, PKD, sposób reprezentacji i złożone sprawozdania. Bez nazwisk; nie szuka po nazwie. Dokumentacja: https://prs.ms.gov.pl/krs/openApi.",
       "annotations": {
-        "title": "KRS: Pobranie danych organizacji",
+        "title": "KRS: Pobranie danych firmy lub organizacji",
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
@@ -7316,7 +7580,7 @@
           "name": "id",
           "type": "string",
           "required": true,
-          "description": "Numer KRS organizacji, np. 0000030897. Można pominąć zera wiodące."
+          "description": "Numer KRS firmy lub organizacji, np. 0000030897. Można pominąć zera wiodące."
         }
       ]
     },
@@ -7678,6 +7942,394 @@
           "type": "string",
           "required": true,
           "description": "Identyfikator z bzp_search: rodzaj i numer ogłoszenia."
+        }
+      ]
+    },
+    {
+      "name": "ted_search",
+      "title": "TED: Wyszukiwanie w polskich bazach",
+      "sourceId": "ted",
+      "sourceName": "TED — unijne ogłoszenia o zamówieniach",
+      "group": "prawo",
+      "description": "Wyszukuje unijne ogłoszenia o zamówieniach publicznych w TED: przetargi, wyniki z wykonawcami i plany, od najnowszych. Domyślnie zamawiający z Polski.",
+      "annotations": {
+        "title": "TED: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Słowa z tytułu zamówienia, wszystkie muszą wystąpić, np. „tramwaje niskopodłogowe”. Odmiana słów jest uwzględniana."
+        },
+        {
+          "name": "pelny_tekst",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "Szuka słów w całej treści ogłoszenia, nie tylko w tytule. Daje dużo więcej wyników."
+        },
+        {
+          "name": "typ",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "ogloszenie",
+            "wynik",
+            "plan"
+          ],
+          "description": "Rodzaj: ogloszenie o zamówieniu, wynik postępowania albo plan zamówień."
+        },
+        {
+          "name": "zamawiajacy",
+          "type": "string",
+          "required": false,
+          "description": "Słowa z nazwy zamawiającego, np. „uniwersytet gdański”."
+        },
+        {
+          "name": "wykonawca",
+          "type": "string",
+          "required": false,
+          "description": "Słowa z nazwy zwycięzcy postępowania, np. „Pesa Bydgoszcz”."
+        },
+        {
+          "name": "kraj",
+          "type": "string",
+          "required": false,
+          "default": "POL",
+          "description": "Kraj zamawiającego, kod ISO alpha-3, np. DEU. ALL oznacza wszystkie kraje."
+        },
+        {
+          "name": "kraj_wykonawcy",
+          "type": "string",
+          "required": false,
+          "description": "Kraj zwycięzcy, kod ISO alpha-3. Polskie firmy za granicą: kraj=ALL i kraj_wykonawcy=POL."
+        },
+        {
+          "name": "cpv",
+          "type": "string",
+          "required": false,
+          "description": "Kod CPV lub jego początek, np. 302."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Data publikacji od, włącznie (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Data publikacji do, włącznie (RRRR-MM-DD)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba ogłoszeń."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników."
+        }
+      ]
+    },
+    {
+      "name": "ted_get_notice",
+      "title": "TED: Pobranie ogłoszenia",
+      "sourceId": "ted",
+      "sourceName": "TED — unijne ogłoszenia o zamówieniach",
+      "group": "prawo",
+      "description": "Pełna treść ogłoszenia z TED po polsku: przedmiot, części, warunki udziału, kryteria, terminy, a w wynikach wykonawcy i kwoty.",
+      "annotations": {
+        "title": "TED: Pobranie ogłoszenia",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Numer publikacji z ted_search, np. 885445-2026."
+        }
+      ]
+    },
+    {
+      "name": "bk_search",
+      "title": "Baza Konkurencyjności: Wyszukiwanie w polskich bazach",
+      "sourceId": "bk",
+      "sourceName": "Baza Konkurencyjności — zapytania ofertowe z Funduszy Europejskich",
+      "group": "prawo",
+      "description": "Wyszukuje zapytania ofertowe w Bazie Konkurencyjności, czyli zamówienia firm, uczelni i organizacji w projektach z Funduszy Europejskich. Domyślnie tylko otwarte.",
+      "annotations": {
+        "title": "Baza Konkurencyjności: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": "",
+          "description": "Słowa z tytułu lub opisu zamówienia, np. drukarka laserowa. Puste zwraca wszystkie."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "default": "otwarte",
+          "enum": [
+            "otwarte",
+            "rozstrzygniete",
+            "zamkniete",
+            "anulowane"
+          ],
+          "description": "Stan ogłoszenia."
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "required": false,
+          "default": "trafnosc",
+          "enum": [
+            "trafnosc",
+            "publikacja",
+            "termin"
+          ],
+          "description": "Kolejność: trafnosc, data publikacji albo termin składania ofert."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba ogłoszeń."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników."
+        }
+      ]
+    },
+    {
+      "name": "bk_get_announcement",
+      "title": "Baza Konkurencyjności: Pobranie ogłoszenia",
+      "sourceId": "bk",
+      "sourceName": "Baza Konkurencyjności — zapytania ofertowe z Funduszy Europejskich",
+      "group": "prawo",
+      "description": "Pełne ogłoszenie z Bazy Konkurencyjności: opis zamówienia, kody CPV, warunki udziału, kryteria oceny, projekt i adresy załączników. Osoby do kontaktu są na stronie ogłoszenia.",
+      "annotations": {
+        "title": "Baza Konkurencyjności: Pobranie ogłoszenia",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "Identyfikator ogłoszenia z bk_search, np. 301278."
+        }
+      ]
+    },
+    {
+      "name": "eureka_search",
+      "title": "EUREKA: Wyszukiwanie w polskich bazach",
+      "sourceId": "eureka",
+      "sourceName": "EUREKA — interpretacje podatkowe i celne",
+      "group": "prawo",
+      "description": "Wyszukuje interpretacje podatkowe i celne w systemie EUREKA Ministerstwa Finansów: interpretacje indywidualne i ogólne, objaśnienia, WIS, WIA. Wyniki od najnowszych.",
+      "annotations": {
+        "title": "EUREKA: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Fraza z tezy lub treści, np. „ulga badawczo-rozwojowa” albo „estoński CIT”. Odmiana słów jest uwzględniana."
+        },
+        {
+          "name": "sygnatura",
+          "type": "string",
+          "required": false,
+          "description": "Dokładna sygnatura, np. 0111-KDIB2-1.4010.443.2026.1.KW."
+        },
+        {
+          "name": "typ",
+          "type": "string",
+          "required": false,
+          "enum": [
+            "interpretacja_indywidualna",
+            "interpretacja_ogolna",
+            "objasnienia",
+            "wis",
+            "wia",
+            "broszura",
+            "odpowiedz_na_interpelacje",
+            "orzeczenie"
+          ],
+          "description": "Rodzaj dokumentu: wis to wiążąca informacja stawkowa, wia akcyzowa."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Data wydania od, włącznie (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Data wydania do, włącznie (RRRR-MM-DD)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba dokumentów."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "description": "Numer strony wyników."
+        }
+      ]
+    },
+    {
+      "name": "eureka_get_document",
+      "title": "EUREKA: Pobranie dokumentu",
+      "sourceId": "eureka",
+      "sourceName": "EUREKA — interpretacje podatkowe i celne",
+      "group": "prawo",
+      "description": "Pełna treść interpretacji lub innego dokumentu z systemu EUREKA, z sygnaturą, datą i tezą. Interpretacja indywidualna chroni tylko wnioskodawcę.",
+      "annotations": {
+        "title": "EUREKA: Pobranie dokumentu",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "integer",
+          "required": true,
+          "description": "Identyfikator dokumentu z eureka_search, np. 710055."
+        }
+      ]
+    },
+    {
+      "name": "eurlex_search",
+      "title": "EUR-Lex: Wyszukiwanie w polskich bazach",
+      "sourceId": "eurlex",
+      "sourceName": "EUR-Lex — prawo Unii Europejskiej",
+      "group": "prawo",
+      "description": "Wyszukuje prawo Unii Europejskiej po polsku w EUR-Lex: rozporządzenia, dyrektywy, decyzje, wyroki TSUE i projekty aktów. Szuka w tytułach albo po numerze aktu.",
+      "annotations": {
+        "title": "EUR-Lex: Wyszukiwanie w polskich bazach",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Słowa z tytułu, np. „ochrona danych osobowych”, albo numer aktu lub sprawy, np. 2016/679 albo C-311/18. Odmiana słów jest uwzględniana."
+        },
+        {
+          "name": "rodzaj",
+          "type": "string",
+          "required": false,
+          "default": "akty",
+          "enum": [
+            "akty",
+            "rozporzadzenia",
+            "dyrektywy",
+            "decyzje",
+            "wyroki",
+            "projekty"
+          ],
+          "description": "Typ dokumentu: akty to wszystkie akty prawne, wyroki to wyroki TSUE i Sądu UE, projekty to wnioski i komunikaty Komisji."
+        },
+        {
+          "name": "wykonawcze",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "Dołącza akty wykonawcze, delegowane, zmieniające i sprostowania."
+        },
+        {
+          "name": "date_from",
+          "type": "string",
+          "required": false,
+          "description": "Data dokumentu od, włącznie (RRRR-MM-DD)."
+        },
+        {
+          "name": "date_to",
+          "type": "string",
+          "required": false,
+          "description": "Data dokumentu do, włącznie (RRRR-MM-DD)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "description": "Liczba dokumentów, od najnowszych."
+        }
+      ]
+    },
+    {
+      "name": "eurlex_get_act",
+      "title": "EUR-Lex: Pobranie aktu prawnego",
+      "sourceId": "eurlex",
+      "sourceName": "EUR-Lex — prawo Unii Europejskiej",
+      "group": "prawo",
+      "description": "Pełny tekst dokumentu z EUR-Lex po polsku po numerze CELEX. Wersję skonsolidowaną aktu wskazuje link do strony EUR-Lex.",
+      "annotations": {
+        "title": "EUR-Lex: Pobranie aktu prawnego",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Numer CELEX z eurlex_search, np. 32016R0679, albo wersja skonsolidowana, np. 02016R0679-20160504."
         }
       ]
     },
