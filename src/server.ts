@@ -19,7 +19,7 @@ import {
 } from "./router.js";
 
 /** Fallback when package.json is unavailable (e.g. Cloudflare Workers bundle). */
-export const PACKAGE_VERSION_FALLBACK = "1.5.0";
+export const PACKAGE_VERSION_FALLBACK = "1.6.0";
 
 // Mirror src/index.ts: read the version from package.json so the handshake
 // value cannot drift from the published package. On Workers the filesystem
@@ -120,10 +120,20 @@ import { registerDspaceTools } from "./tools/dspace.js";
 import { registerDvuwTools } from "./tools/dvuw.js";
 import { registerDbwTools } from "./tools/dbw.js";
 import { registerBzpTools } from "./tools/bzp.js";
+import { registerTedTools } from "./tools/ted.js";
+import { registerBkTools } from "./tools/bk.js";
+import { registerEurekaTools } from "./tools/eureka.js";
+import { registerEurlexTools } from "./tools/eurlex.js";
+import { registerCordisTools } from "./tools/cordis.js";
+import { registerNcnTools } from "./tools/ncn.js";
 import { registerNfzTools } from "./tools/nfz.js";
 import { registerSudopTools } from "./tools/sudop.js";
 import { registerRplTools } from "./tools/rpl.js";
 import { registerGugikTools } from "./tools/gugik.js";
+import { registerBipTools } from "./tools/bip.js";
+import { registerSmupTools } from "./tools/smup.js";
+import { registerSsdipTools } from "./tools/ssdip.js";
+import { registerUrbanistykaTools } from "./tools/urbanistyka.js";
 import { registerGdosTools } from "./tools/gdos.js";
 import { registerNidTools } from "./tools/nid.js";
 import { registerClarinTools } from "./tools/clarin.js";
@@ -220,10 +230,20 @@ const REGISTER: Record<SourceId, RegisterFn> = {
   dvuw: registerDvuwTools,
   dbw: registerDbwTools,
   bzp: registerBzpTools,
+  ted: registerTedTools,
+  bk: registerBkTools,
+  eureka: registerEurekaTools,
+  eurlex: registerEurlexTools,
+  cordis: registerCordisTools,
+  ncn: registerNcnTools,
   nfz: registerNfzTools,
   sudop: registerSudopTools,
   rpl: registerRplTools,
   gugik: registerGugikTools,
+  bip: registerBipTools,
+  ssdip: registerSsdipTools,
+  smup: registerSmupTools,
+  urbanistyka: registerUrbanistykaTools,
   gdos: registerGdosTools,
   nid: registerNidTools,
   clarin: registerClarinTools,
@@ -280,7 +300,7 @@ function buildInstructions(ids: readonly SourceId[], mode: ServerMode): string {
     .join("; ");
   if (mode === "router") {
     return [
-      "Serwer udostępnia 3 skonsolidowane narzędzia (Meta-Router): list_sources, search oraz get_record.",
+      "Serwer udostępnia 3 narzędzia: list_sources, search oraz get_record.",
       "1. Gdy znasz bazę, od razu wywołaj search z sources (np. sources=['isap','saos']) albo category (np. category='nauka'). list_sources tylko wtedy, gdy nie wiesz, która baza ma dane, albo potrzebujesz parametrów operacji (source=<id>).",
       "2. Konkretną operację natywną wywołasz przez search z operation i parametrami w filters; nieznane filtry są pomijane.",
       "3. Użyj get_record z identyfikatorem 'źródło:id' (np. 'ruj:207985', 'isap:DU/2023/123') lub parametrami source + id, aby pobrać pełne metadane i treść rekordu.",
@@ -288,6 +308,12 @@ function buildInstructions(ids: readonly SourceId[], mode: ServerMode): string {
         ? ["Uwaga na nazwy: bn to Biblioteka Nauki (artykuły), katalog_bn to katalog Biblioteki Narodowej (książki, kartoteki wzorcowe)."]
         : []),
       ...(ids.includes("dzienniki") ? ["dzienniki (prawo miejscowe) wymagają filters.wojewodztwo."] : []),
+      ...(ids.includes("bip")
+        ? ["bip: podaj filters.jednostka (gmina, powiat, województwo albo TERYT); szkoły i urzędy: bip_find_institution."]
+        : []),
+      ...(ids.includes("urbanistyka")
+        ? ["urbanistyka: filters.jednostka albo filters.punkt (x,y z gugik_geocode); query zawęża tytuł."]
+        : []),
       "Odpowiedzi są automatycznie oczyszczane z szumu HTML/XML; długie dokumenty możesz stronicować parametrami offset i max_chars.",
       ...(ids.includes("pbn")
         ? ["Operacje pbn_* działają tylko po ustawieniu PBN_APP_ID i PBN_APP_TOKEN."]
@@ -330,7 +356,10 @@ const ACTION_TITLE_LABELS: Record<string, string> = {
   search: "Wyszukiwanie w polskich bazach",
   get_record: "Pobranie rekordu i pełnego tekstu",
   get_fonds: "Pobranie zespołu archiwalnego",
-  get_organization: "Pobranie danych organizacji",
+  get_organization: "Pobranie danych firmy lub organizacji",
+  get_announcement: "Pobranie ogłoszenia",
+  get_document: "Pobranie dokumentu",
+  get_project: "Pobranie karty projektu",
   search_publications: "Wyszukiwanie publikacji",
   search_articles: "Listowanie artykułów OAI-PMH",
   get_article: "Pobranie artykułu",

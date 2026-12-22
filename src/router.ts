@@ -16,6 +16,8 @@ import {
   type ParsedDocument,
 } from "./content-fetcher.js";
 import { saveDocument } from "./document-store.js";
+import { isDocumentHost } from "./source-url.js";
+import { isBipHost } from "./tools/bip.js";
 import { fold } from "./tools/shared.js";
 
 export async function unreadableDocumentNote(
@@ -84,11 +86,19 @@ export const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | nu
   dvuw: "dvuw_search",
   dbw: "dbw_search_variables",
   bzp: "bzp_search",
+  ted: "ted_search",
+  bk: "bk_search",
+  eureka: "eureka_search",
+  eurlex: "eurlex_search",
+  cordis: "cordis_search",
+  ncn: "ncn_search",
   nfz: "nfz_search",
   sudop: "sudop_search",
   rpl: "rpl_search",
   gugik: "gugik_geocode",
   gdos: "gdos_search",
+  smup: "smup_search",
+  urbanistyka: "urbanistyka_search",
   nid: "nid_search",
   clarin: "clarin_search",
   wikihum: "wikihum_search",
@@ -163,6 +173,8 @@ export const PRIMARY_SEARCH_TOOL_BY_SOURCE: Partial<Record<SourceId, string | nu
 };
 
 export const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>> = {
+  bip: "bip_get",
+  ssdip: null, // ogłoszenie otwiera bip_get
   niw_opp: null,
   nbp: "nbp_get_rates",
   vat: "vat_get_entity",
@@ -181,11 +193,19 @@ export const PRIMARY_GET_TOOL_BY_SOURCE: Partial<Record<SourceId, string | null>
   dvuw: "dvuw_get_dataset",
   dbw: "dbw_get_data",
   bzp: "bzp_get_notice",
+  ted: "ted_get_notice",
+  bk: "bk_get_announcement",
+  eureka: "eureka_get_document",
+  eurlex: "eurlex_get_act",
+  cordis: "cordis_get_project",
+  ncn: "ncn_get_project",
   nfz: "nfz_get_record",
   sudop: null,
   rpl: null,
   gugik: "gugik_get_parcel",
   gdos: null,
+  smup: "smup_get",
+  urbanistyka: "urbanistyka_get",
   nid: null,
   clarin: null,
   wikihum: "wikihum_get_entity",
@@ -266,11 +286,19 @@ const SKIP_CATEGORY_FANOUT_WITHOUT_EXPLICIT: ReadonlySet<SourceId> = new Set<Sou
   "dzienniki", // wymaga wskazania województwa
   "dbw", // kilka zapytań o katalog zmiennych przy limicie 100 na 15 minut
   "bzp", // limit 30 zapytań na minutę, a dopasowanie jest dosłowne
+  "ted", // tytuły zamówień, a nie akty prawne
+  "bk", // zapytania ofertowe, a nie akty prawne
+  "eureka", // tylko podatki i cła, odpowiedź po 2–4 sekundach
+  "cordis", // opisy projektów po angielsku
+  "ncn", // projekty, a nie publikacje
   "nfz", // nazwy świadczeń, nie ogólne frazy
   "sudop", // tylko NIP lub gmina, odpowiedź po kilku sekundach
   "rpl", // tylko nazwy leków
   "gugik", // geokoder, nie wyszukiwarka
+  "bip", // wymaga wskazania jednostki
+  "ssdip", // tylko nazwy ogłoszeń o zamówieniach i naborach
   "gdos", // nazwy form ochrony przyrody
+  "urbanistyka", // plany po gminie albo punkcie
   "nid", // pierwsze zapytanie pobiera do 34 MB
   "clarin", // zdania z korpusów, a nie rekordy o temacie
   "wikihum", // nazwy własne
@@ -644,9 +672,51 @@ export function formatDeepenFooter(candidates: DeepenCandidate[]): string {
 }
 
 /** Ucina wynik wyszukiwania i mówi, jak zdobyć resztę (search nie ma parametru offset). */
-function cutSearchOutput(text: string, max: number, advice: string): string {
+export function cutSearchOutput(text: string, max: number, advice: string): string {
   if (text.length <= max) return text;
-  return `${text.slice(0, max)}\n--- [Przycięto: ${max} z ${text.length} znaków. ${advice}] ---`;
+  return cutJsonRecords(text, max, advice) ?? `${text.slice(0, max)}\n--- [Przycięto: ${max} z ${text.length} znaków. ${advice}] ---`;
+}
+
+/** The longest list in a JSON answer, at the top or one level down (results, items, hits…). */
+function longestList(value: unknown): { list: unknown[]; put: (records: unknown[]) => unknown } | null {
+  if (Array.isArray(value)) return { list: value, put: (records) => records };
+  if (!value || typeof value !== "object") return null;
+  let best: { list: unknown[]; put: (records: unknown[]) => unknown } | null = null;
+  let bestLength = 0;
+  for (const [key, field] of Object.entries(value)) {
+    if (!Array.isArray(field)) continue;
+    const length = JSON.stringify(field).length;
+    if (length <= bestLength) continue;
+    bestLength = length;
+    best = { list: field, put: (records) => ({ ...value, [key]: records }) };
+  }
+  return best;
+}
+
+/**
+ * Cuts a JSON answer by whole records, so the model gets valid JSON instead of
+ * half a record. Null when the text is not JSON with a list, or not even one record fits.
+ */
+function cutJsonRecords(text: string, max: number, advice: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const found = longestList(parsed);
+  if (!found || found.list.length < 2) return null;
+  const total = found.list.length;
+  const render = (count: number) =>
+    `${JSON.stringify(found.put(found.list.slice(0, count)))}\n--- [Pokazano ${count} z ${total} rekordów. ${advice}] ---`;
+  let low = 0;
+  let high = total - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (render(middle).length <= max) low = middle;
+    else high = middle - 1;
+  }
+  return low > 0 ? render(low) : null;
 }
 
 const NARROW_ONE_SOURCE =
@@ -1237,8 +1307,16 @@ export function registerRouterTools(
       const directUrl =
         url?.trim() ||
         (id && /^https?:\/\//i.test(id.trim()) ? id.trim() : undefined);
+      // Pages of local governments and institutions go through bip_get: its host list and robots.txt.
+      let directHost = "";
+      try {
+        directHost = directUrl ? new URL(directUrl).hostname : "";
+      } catch {
+        // fetchAndParseUrl reports the bad address.
+      }
+      const bipUrl = Boolean(directHost) && enabledSources.has("bip") && !isDocumentHost(directHost) && isBipHost(directHost);
 
-      if (directUrl) {
+      if (directUrl && !bipUrl) {
         try {
           const parsedDoc = await fetchAndParseUrl(directUrl, {
             grep,
@@ -1288,8 +1366,8 @@ export function registerRouterTools(
         }
       }
 
-      let resolvedSource = source ? (resolveSource(source) ?? source.trim()) : undefined;
-      let resolvedId = id?.trim();
+      let resolvedSource = bipUrl ? "bip" : source ? (resolveSource(source) ?? source.trim()) : undefined;
+      let resolvedId = bipUrl ? directUrl : id?.trim();
 
       // Identyfikator skopiowany z wyników ("saos:123") razem z source="saos".
       if (resolvedSource && resolvedId?.toLowerCase().startsWith(`${resolvedSource.toLowerCase()}:`)) {
@@ -1339,7 +1417,9 @@ export function registerRouterTools(
         };
       }
 
-      const args = buildGetRecordArgs(targetTool, resolvedId, params);
+      // bip_get cuts and searches its own text, so it gets the paging arguments and its answer is not cut again.
+      const pagesItself = "max_chars" in targetTool.schema;
+      const args = buildGetRecordArgs(targetTool, resolvedId, pagesItself ? { grep, offset, max_chars, ...params } : params);
       const result = unusableArgs(targetTool, args) ?? (await targetTool.handler(args));
       const rawText = result.content
         .filter((c): c is { type: "text"; text: string } => c.type === "text")
@@ -1352,7 +1432,7 @@ export function registerRouterTools(
       const discoveredFiles = discoverBitstreamsInText(rawText, targetTool.sourceId);
       let bodyText = rawText;
 
-      if (grep && grep.trim().length > 0 && !include_fulltext) {
+      if (grep && grep.trim().length > 0 && !include_fulltext && !pagesItself) {
         const cleanedForGrep = formatAndSliceOutput(rawText, {
           format: format === "raw" ? "raw" : "detailed",
           offset: 0,
@@ -1364,8 +1444,8 @@ export function registerRouterTools(
 
       const slicedMeta = formatAndSliceOutput(bodyText, {
         format: grep ? "raw" : format,
-        offset: include_fulltext ? 0 : offset,
-        maxChars: include_fulltext ? Math.min(6000, Math.floor(max_chars / 2)) : max_chars,
+        offset: include_fulltext || pagesItself ? 0 : offset,
+        maxChars: include_fulltext ? Math.min(6000, Math.floor(max_chars / 2)) : pagesItself ? Infinity : max_chars,
         maxItems: 50,
       });
 

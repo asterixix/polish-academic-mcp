@@ -166,6 +166,54 @@ export function isBlockPage(text: string): boolean {
   );
 }
 
+/** Largest response read into memory. fetch decodes gzip, br and zstd, so the cap counts decoded bytes. */
+export const MAX_RESPONSE_BYTES = 25_000_000;
+
+/** Reads at most `cap` bytes of the body and cancels the rest. */
+export async function readBodyCapped(
+  res: Response,
+  cap: number,
+): Promise<{ buf: Buffer; truncated: boolean; totalHint: number | null }> {
+  const totalHint = Number(res.headers.get("content-length") ?? "");
+  const announced = Number.isFinite(totalHint) && totalHint > 0 ? totalHint : null;
+  if (!res.body) {
+    const buf = Buffer.from(await res.arrayBuffer());
+    return { buf: buf.subarray(0, cap), truncated: buf.length > cap, totalHint: announced ?? buf.length };
+  }
+  const reader = res.body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+  let truncated = false;
+  // Reads one chunk past the cap, so a body that ends exactly at the cap is not called truncated and one that goes on is.
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = Buffer.from(value);
+    if (total + chunk.length > cap) {
+      chunks.push(chunk.subarray(0, cap - total));
+      truncated = true;
+      await reader.cancel();
+      break;
+    }
+    chunks.push(chunk);
+    total += chunk.length;
+  }
+  if (announced !== null && announced > cap) truncated = true;
+  return { buf: Buffer.concat(chunks), truncated, totalHint: announced };
+}
+
+/** Reads a whole text body or fails: half of a JSON document is worse than an error. */
+export async function readTextCapped(res: Response, url: string, cap = MAX_RESPONSE_BYTES): Promise<string> {
+  const tooLarge = () => new Error(`Odpowiedź źródła ma ponad ${Math.round(cap / 1_000_000)} MB, więc jej nie odczytano: ${url}`);
+  if (Number(res.headers.get("content-length")) > cap) {
+    await res.body?.cancel();
+    throw tooLarge();
+  }
+  const { buf, truncated } = await readBodyCapped(res, cap);
+  if (truncated) throw tooLarge();
+  return new TextDecoder().decode(buf);
+}
+
 export const blockedMessage = (url: string): string =>
   `Źródło zablokowało zapytanie zaporą (${new URL(url).hostname}); spróbuj później albo innym źródłem.`;
 
@@ -231,7 +279,7 @@ export async function cachedFetch(
     // Collect response body (truncated to 1KB for error reporting)
     let responseBody: string | undefined;
     try {
-      responseBody = (await response.text()).slice(0, 1024);
+      responseBody = (await readBodyCapped(response, 1024)).buf.toString("utf8");
     } catch {
       responseBody = "[unable to read response body]";
     }
@@ -252,7 +300,7 @@ export async function cachedFetch(
     throw customErr;
   }
 
-  const text = await response.text();
+  const text = await readTextCapped(response, url);
 
   if (isBlockPage(text)) {
     const blocked = new Error(blockedMessage(url)) as CacheError;

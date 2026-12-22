@@ -5,7 +5,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { cachedFetch, makeCacheKey } from "../cache.js";
-import { decodeHtmlEntities } from "../extract.js";
+import { decodeHtmlEntities, stripTags } from "../extract.js";
 import type { Env } from "../types.js";
 import { InputError, readTool, upstreamError } from "./shared.js";
 
@@ -76,7 +76,7 @@ export function registerClarinTools(server: McpServer, env: Env): void {
         const ref = /<fcs:ResourceFragment ref="([^"]+)"/.exec(block)?.[1];
         return {
           corpus: decodeHtmlEntities(pid).slice(PID.length),
-          text: decodeHtmlEntities(hit.replace(/<hits:Hit>/g, "«").replace(/<\/hits:Hit>/g, "»").replace(/<[^>]+>/g, "")),
+          text: decodeHtmlEntities(stripTags(hit.replace(/<hits:Hit>/g, "«").replace(/<\/hits:Hit>/g, "»"), "")),
           url: ref ? decodeHtmlEntities(ref) : undefined,
         };
       });

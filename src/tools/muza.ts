@@ -6,7 +6,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { cachedFetch, makeCacheKey } from "../cache.js";
-import { decodeHtmlEntities } from "../extract.js";
+import { decodeHtmlEntities, stripTags } from "../extract.js";
 import type { Env } from "../types.js";
 import { readTool, upstreamError } from "./shared.js";
 
@@ -49,7 +49,7 @@ type MuseumObject = {
 const names = (list?: Named[]) => list?.flatMap((x) => x.name ?? []).join("; ") || undefined;
 const authors = (list?: Named[]) => list?.map((a) => (a.role ? `${a.name} (${a.role})` : a.name)).join("; ") || undefined;
 const plain = (html?: string | null) =>
-  html ? decodeHtmlEntities(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim() : undefined;
+  html ? decodeHtmlEntities(stripTags(html)).replace(/\s+/g, " ").trim() : undefined;
 
 function register(server: McpServer, env: Env, source: keyof typeof MUSEUMS): void {
   const museum = MUSEUMS[source];

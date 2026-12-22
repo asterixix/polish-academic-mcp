@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { cachedFetch, makeCacheKey } from "../cache.js";
-import { decodeHtmlEntities } from "../extract.js";
+import { decodeHtmlEntities, stripTags } from "../extract.js";
 import { toToolErrorText } from "../tool-error-handling.js";
 import type { Env } from "../types.js";
 
@@ -28,7 +28,7 @@ async function getCatalogue(env: Env) {
   for (const [, id, href, label] of html.matchAll(rows)) {
     const url = new URL(decodeHtmlEntities(href.trim()), CATALOGUE_URL);
     if (url.protocol !== "https:" && url.protocol !== "http:") continue;
-    const title = decodeHtmlEntities(label.replace(/<[^>]+>/g, " "))
+    const title = decodeHtmlEntities(stripTags(label))
       .replace(/\s+/g, " ")
       .trim();
     if (title) items.push({ id, title, url: url.href });

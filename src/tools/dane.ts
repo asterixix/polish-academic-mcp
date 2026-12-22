@@ -1,7 +1,7 @@
 import { toToolErrorText } from "../tool-error-handling.js";
 /**
  * dane.gov.pl — Poland's national open data portal.
- * 43 000+ datasets from 500+ public institutions.
+ * About 30 000 datasets from 500+ public institutions.
  * Scored 100 % on the EU Open Data Maturity portal dimension in 2024.
  * No API key required.  API version: 1.4.
  *
@@ -28,12 +28,20 @@ export function registerDaneTools(server: McpServer, env: Env): void {
     "dane_search",
     [
       "Wyszukiwanie w polskim portalu danych otwartych (dane.gov.pl).",
-      "Zawiera ponad 43 000 zbiorów danych z ministerstw, samorządów i instytucji publicznych.",
+      "Zawiera ok. 30 tys. zbiorów danych z ministerstw, samorządów i instytucji publicznych.",
+      "samorzad zawęża wyniki do zbiorów urzędów i jednostek jednego samorządu (np. Zabrze).",
       "Zbiory z flagą has_research_data=true są konkretnie akademickie.",
       "Zwraca JSON z tytułem, kategorią, licencją (przeważnie CC0), instytucją i statystykami pobrań.",
     ].join(" "),
     {
-      query: z.string().describe("Wyrażenia wyszukiwania"),
+      query: z.string().default("").describe("Wyrażenia wyszukiwania; z samorzad może być puste, wtedy zwraca wszystkie zbiory samorządu."),
+      samorzad: z
+        .string()
+        .trim()
+        .min(2)
+        .max(100)
+        .optional()
+        .describe("Nazwa gminy, miasta, powiatu lub województwa, np. Zabrze; zbiory jego urzędów i jednostek samorządowych."),
       category: z
         .string()
         .optional()
@@ -47,9 +55,27 @@ export function registerDaneTools(server: McpServer, env: Env): void {
         .default("relevance")
         .describe("Kolejność sortowania (-date = najnowsze najpierw)"),
     },
-    async ({ query, category, per_page, page, sort }) => {
+    async ({ query, samorzad, category, per_page, page, sort }) => {
       return (async () => {
         try {
+          let institutions: { id: string; name: string }[] = [];
+          if (samorzad) {
+            const params = new URLSearchParams({ q: samorzad, type: "local", per_page: "20" });
+            const found = JSON.parse(
+              await cachedFetch(env.CACHE_KV, makeCacheKey("dane_institutions", { samorzad }), `${API_BASE}/institutions?${params}`, { headers: JSON_HEADERS }, 86_400),
+            ) as { data?: { id: string; attributes: { title: string } }[] };
+            institutions = (found.data ?? []).map((i) => ({ id: String(i.id), name: i.attributes.title.replace(/<[^<>]*>/g, "") }));
+            if (!institutions.length) {
+              return { content: [{ type: "text", text: `dane.gov.pl nie ma instytucji samorządowej pasującej do „${samorzad}”. Szukaj bez samorzad.` }], isError: true };
+            }
+          }
+          // Which institutions the samorzad filter matched, so the model can tell a wrong town at once.
+          const withInstitutions = (data: string): string => {
+            if (!institutions.length) return data;
+            const parsed = JSON.parse(data) as { meta?: Record<string, unknown> };
+            parsed.meta = { ...parsed.meta, samorzad_institutions: institutions };
+            return JSON.stringify(parsed);
+          };
           const buildParams = (withCategory: boolean): URLSearchParams => {
             const params = new URLSearchParams({
               q: query,
@@ -58,6 +84,7 @@ export function registerDaneTools(server: McpServer, env: Env): void {
               sort,
             });
             if (withCategory && category) params.set("category[id]", category);
+            if (institutions.length) params.set("institution[id][terms]", institutions.map((i) => i.id).join(","));
             return params;
           };
 
@@ -65,6 +92,7 @@ export function registerDaneTools(server: McpServer, env: Env): void {
           const url = `${API_BASE}/datasets?${searchParams}`;
           const cacheKey = makeCacheKey("dane_search", {
             q: query,
+            samorzad,
             category,
             per_page,
             page,
@@ -78,7 +106,7 @@ export function registerDaneTools(server: McpServer, env: Env): void {
               { headers: JSON_HEADERS },
               SEARCH_TTL,
             );
-            return { content: [{ type: "text", text: data }] };
+            return { content: [{ type: "text", text: withInstitutions(data) }] };
           } catch (err) {
             const msg = toToolErrorText(err);
             // Robustness fallback: some category values (labels vs IDs) cause 400.
@@ -88,6 +116,7 @@ export function registerDaneTools(server: McpServer, env: Env): void {
               const fallbackUrl = `${API_BASE}/datasets?${fallbackParams}`;
               const fallbackKey = makeCacheKey("dane_search_fallback", {
                 query,
+                samorzad,
                 per_page,
                 page,
                 sort,
@@ -99,7 +128,7 @@ export function registerDaneTools(server: McpServer, env: Env): void {
                 { headers: JSON_HEADERS },
                 SEARCH_TTL,
               );
-              return { content: [{ type: "text", text: data }] };
+              return { content: [{ type: "text", text: withInstitutions(data) }] };
             }
             throw err;
           }

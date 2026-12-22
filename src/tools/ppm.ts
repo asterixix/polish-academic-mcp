@@ -21,7 +21,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
-import { decodeHtmlEntities, extractCompactHtml } from "../extract.js";
+import { decodeHtmlEntities, extractCompactHtml, replaceUpToLastClose, stripTags } from "../extract.js";
 import { openalexPpmRecord, openalexPpmSearch } from "./open-metadata.js";
 
 const PPM_ORIGIN = "https://ppm.edu.pl";
@@ -56,11 +56,14 @@ export interface PpmSearchItem {
 
 function cleanHtmlText(html: string): string {
   return decodeHtmlEntities(
-    html
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<br\s*\/?>/gi, " ")
-      .replace(/<[^>]+>/g, " "),
+    stripTags(
+      replaceUpToLastClose(
+        replaceUpToLastClose(html, /<\/script>/gi, /<script[\s\S]*?<\/script>/gi, " "),
+        /<\/style>/gi,
+        /<style[\s\S]*?<\/style>/gi,
+        " ",
+      ).replace(/<br\s*\/?>/gi, " "),
+    ),
   )
     .replace(/\s+/g, " ")
     .trim();
@@ -379,7 +382,7 @@ export function registerPpmTools(server: McpServer, env: Env): void {
                 const parsed = parsePpmRecordDetailHtml(html, candidate, recordId);
                 if (parsed.title) {
                   return {
-                    content: [{ type: "text", text: JSON.stringify(parsed, null, 2) }],
+                    content: [{ type: "text", text: JSON.stringify(parsed) }],
                   };
                 }
               }
@@ -400,7 +403,7 @@ export function registerPpmTools(server: McpServer, env: Env): void {
         );
         const parsed = parsePpmRecordDetailHtml(html, entityType, recordId);
         return {
-          content: [{ type: "text", text: JSON.stringify(parsed, null, 2) }],
+          content: [{ type: "text", text: JSON.stringify(parsed) }],
         };
       } catch (err) {
         const msg = toToolErrorText(err);

@@ -43,7 +43,7 @@ function summarize(xml: string): string {
   if (items.length === 1 && items[0].url.includes("/api/errors")) {
     throw new Error(`arXiv API: ${items[0].abstract}`);
   }
-  return JSON.stringify({ total: Number(tag(xml, "opensearch:totalResults")) || 0, items }, null, 2);
+  return JSON.stringify({ total: Number(tag(xml, "opensearch:totalResults")) || 0, items });
 }
 
 /** Zwykłe słowa dostają prefiks all:, a operatory między nimi zostają operatorami. */

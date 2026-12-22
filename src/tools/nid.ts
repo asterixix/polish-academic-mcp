@@ -5,6 +5,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
+import { readTextCapped } from "../cache.js";
 import { InputError, fold, readTool } from "./shared.js";
 
 const API = "https://api.zabytek.gov.pl/nidrestapi/api/data/geoportal";
@@ -17,9 +18,11 @@ type Monument = Record<string, string | number | null>;
 const dumps = new Map<string, { until: number; rows: Promise<{ row: Monument; text: string }[]> }>();
 
 async function download(set: string) {
-  const response = await fetch(`${API}/otwarteDaneZestawienie${set}?format=json`, { signal: AbortSignal.timeout(120_000) });
+  const url = `${API}/otwarteDaneZestawienie${set}?format=json`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
   if (!response.ok) throw new InputError(`NID: HTTP ${response.status} przy pobieraniu rejestru.`);
-  const { data } = (await response.json()) as { data: Monument[] };
+  // The largest set (Zrn) had 34 MB of JSON in December 2026.
+  const { data } = JSON.parse(await readTextCapped(response, url, 100_000_000)) as { data: Monument[] };
   return data.map((row) => ({ row, text: fold(Object.values(row).filter((v) => typeof v === "string").join(" ")) }));
 }
 

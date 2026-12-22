@@ -5,7 +5,7 @@
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { cachedFetch, makeCacheKey } from "../cache.js";
+import { cachedFetch, makeCacheKey, readTextCapped } from "../cache.js";
 import type { Env } from "../types.js";
 import { InputError, readTool, upstreamError, isoDate } from "./shared.js";
 
@@ -31,7 +31,7 @@ export function registerUprpTools(server: McpServer, env: Env): void {
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
-    const text = await response.text();
+    const text = await readTextCapped(response, url);
     if (!response.ok) {
       const key = env.UPRP_API_KEY?.trim();
       const shown = key ? text.replaceAll(key, "KLUCZ") : text;

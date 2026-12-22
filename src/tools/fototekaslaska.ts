@@ -15,6 +15,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
 import { cachedFetch, makeCacheKey } from "../cache.js";
+import { replaceUpToLastClose, stripTags } from "../extract.js";
 
 const SITE = "https://fototekaslaska.pl";
 
@@ -40,11 +41,11 @@ function decodeEntities(s: string): string {
 }
 
 function stripToPlain(html: string): string {
-  let s = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-  s = s.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
+  let s = replaceUpToLastClose(html, /<\/script>/gi, /<script\b[^<>]*>[\s\S]*?<\/script>/gi, "");
+  s = replaceUpToLastClose(s, /<\/style>/gi, /<style\b[^<>]*>[\s\S]*?<\/style>/gi, "");
   s = s.replace(/<br\s*\/?>/gi, "\n");
   s = s.replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n");
-  s = s.replace(/<[^>]+>/g, " ");
+  s = stripTags(s);
   s = decodeEntities(s);
   return s
     .replace(/[ \t\f\v]+/g, " ")
@@ -181,7 +182,7 @@ export function registerFototekaslaskaTools(server: McpServer, env: Env): void {
             search_url: url,
             ...parsed,
           };
-          return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
+          return { content: [{ type: "text", text: JSON.stringify(payload) }] };
         } catch (err) {
           const msg = toToolErrorText(err);
           return {
@@ -241,7 +242,7 @@ export function registerFototekaslaskaTools(server: McpServer, env: Env): void {
             ...parsed,
             source: "fototekaslaska.pl",
           };
-          return { content: [{ type: "text", text: JSON.stringify(payload, null, 2) }] };
+          return { content: [{ type: "text", text: JSON.stringify(payload) }] };
         } catch (err) {
           const msg = toToolErrorText(err);
           return {

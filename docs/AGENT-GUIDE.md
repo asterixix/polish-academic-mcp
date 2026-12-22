@@ -119,7 +119,7 @@ Jeśli sam jesteś klientem MCP z dostępem do tego serwera (np. Claude Code po 
 | `bn_`                                                                                                                                             | Biblioteka Nauki                              | nauka   |
 | `katalog_bn_` | Katalog Biblioteki Narodowej | nauka |
 | `niw_opp_` | Wykaz OPP NIW | dane |
-| `krs_` | KRS — rejestr S | prawo |
+| `krs_` | KRS — firmy (rejestr P), stowarzyszenia i fundacje (rejestr S), tylko po numerze | prawo |
 | `nbp_`, `gios_`, `eurostat_` | kursy NBP, jakość powietrza GIOŚ, Eurostat | dane |
 | `vat_` | wykaz podatników VAT (tylko serwer lokalny) | prawo |
 | `re3data_` | rejestr repozytoriów danych | nauka |
@@ -132,10 +132,20 @@ Jeśli sam jesteś klientem MCP z dostępem do tego serwera (np. Claude Code po 
 | `dzienniki_` | wojewódzkie dzienniki urzędowe (wymaga `wojewodztwo`) | prawo |
 | `dspace_`, `dvuw_` | repozytoria uczelni DSpace, Dane Badawcze UW | nauka |
 | `dbw_` | GUS, Dziedzinowe Bazy Wiedzy | dane |
+| `smup_` | GUS, wskaźniki usług publicznych dla gmin, powiatów i województw | dane |
 | `bzp_` | Biuletyn Zamówień Publicznych | prawo |
+| `ted_` | unijne ogłoszenia o zamówieniach (TED); polskie firmy za granicą: `kraj=ALL` i `kraj_wykonawcy=POL` | prawo |
+| `bk_` | Baza Konkurencyjności, zapytania ofertowe z Funduszy Europejskich | prawo |
+| `eureka_` | interpretacje podatkowe i celne; `query` jest frazą, nie zbiorem słów | prawo |
+| `eurlex_` | prawo UE i wyroki TSUE po polsku, po tytule lub numerze (`2016/679`, `C-311/18`) | prawo |
+| `cordis_` | projekty badawcze UE, słowa po angielsku | nauka |
+| `ncn_` | projekty Narodowego Centrum Nauki | nauka |
 | `nfz_`, `rpl_` | kolejki i umowy NFZ, rejestr leków | dane |
 | `sudop_` | pomoc publiczna (NIP beneficjenta lub kod gminy) | dane |
-| `gugik_`, `gdos_` | adresy i działki, formy ochrony przyrody | dane |
+| `gugik_`, `gdos_` | adresy, działki i usługi mapowe samorządów (EZiUDP), formy ochrony przyrody | dane |
+| `urbanistyka_` | plany miejscowe i ogólne z Rejestru Urbanistycznego, po gminie albo punkcie z `gugik_geocode` | dane |
+| `bip_` | BIP gmin, powiatów, województw i instytucji (`bip_search` wymaga `jednostka`) | dane |
+| `ssdip_` | zamówienia i ogłoszenia o pracę z SSDIP; treść otwiera `bip_get` | dane |
 | `nid_` | rejestr zabytków (tylko serwer lokalny) | kultura |
 | `clarin_`, `wikihum_` | korpusy CLARIN-PL, graf wiedzy WikiHum | nauka |
 | `ceidg_` | jednoosobowe działalności gospodarcze (wymaga `CEIDG_TOKEN`, tylko serwer lokalny) | prawo |

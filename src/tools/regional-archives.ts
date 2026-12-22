@@ -1,8 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
-import { cachedFetch, makeCacheKey } from "../cache.js";
-import { extractCompactHtml, decodeHtmlEntities } from "../extract.js";
+import { cachedFetch, makeCacheKey, MAX_RESPONSE_BYTES, readBodyCapped, readTextCapped } from "../cache.js";
+import { extractCompactHtml, decodeHtmlEntities, stripTags } from "../extract.js";
 import { parseXlsxBuffer } from "../content-fetcher.js";
 
 const CACHE_TTL = 86_400;
@@ -24,8 +24,12 @@ async function getGeneaXlsxBuffer(): Promise<Buffer> {
         geneaBufferPromise = null;
         throw new Error(`HTTP ${res.status} podczas pobierania ${GENEA_XLSX_URL}`);
       }
-      const arr = await res.arrayBuffer();
-      return Buffer.from(arr);
+      const { buf, truncated } = await readBodyCapped(res, MAX_RESPONSE_BYTES);
+      if (truncated) {
+        geneaBufferPromise = null;
+        throw new Error(`Plik GENEA ma ponad ${MAX_RESPONSE_BYTES / 1_000_000} MB: ${GENEA_XLSX_URL}`);
+      }
+      return buf;
     })();
   }
   return geneaBufferPromise;
@@ -56,7 +60,8 @@ export function registerPlockGeneaTools(server: McpServer, _env: Env): void {
     async ({ query, max_rows }) => {
       try {
         const buf = await getGeneaXlsxBuffer();
-        const parsed = parseXlsxBuffer(buf, { grep: query, maxRows: max_rows });
+        // GENEA unpacks to 84 MB; the file is fixed, so it gets more than the 50 MB default.
+        const parsed = parseXlsxBuffer(buf, { grep: query, maxRows: max_rows, maxInflatedBytes: 200_000_000 });
         const summary = [
           `Baza GENEA — Archiwum Państwowe w Płocku (${GENEA_XLSX_URL})`,
           `Łącznie rekordów w arkuszu: ${parsed.totalRows} | Pasujących do "${query}": ${parsed.matchedRows}`,
@@ -260,7 +265,7 @@ export function registerZamoscApTools(server: McpServer, env: Env): void {
           headers: { "User-Agent": BROWSER_UA },
           signal: AbortSignal.timeout(20_000),
         });
-        const pageHtml = await pageRes.text();
+        const pageHtml = await readTextCapped(pageRes, pageRes.url);
         const nonceMatch =
           pageHtml.match(/wpnonce["'\s:=]+["']([0-9a-fA-F]{10})["']/) ??
           pageHtml.match(/data-wpnonce=["']([0-9a-fA-F]{10})["']/);
@@ -287,7 +292,7 @@ export function registerZamoscApTools(server: McpServer, env: Env): void {
           body: form.toString(),
           signal: AbortSignal.timeout(30_000),
         });
-        const text = await ajaxRes.text();
+        const text = await readTextCapped(ajaxRes, ajaxRes.url);
         env.CACHE_KV.put(key, text, { expirationTtl: CACHE_TTL }).catch(() => {});
         return { content: [{ type: "text", text }] };
       } catch (err) {
@@ -317,7 +322,7 @@ export interface JencyRecord {
 }
 
 function cleanCellHtml(cell: string): string {
-  return decodeHtmlEntities(cell.replace(/<[^>]+>/g, " "))
+  return decodeHtmlEntities(stripTags(cell))
     .replace(/\s+/g, " ")
     .trim();
 }

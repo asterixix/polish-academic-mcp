@@ -33,7 +33,7 @@ function hasNoRecordsMatch(xml: string): boolean {
 function scrubPiiXml(xml: string): string {
   return xml
     .replace(/\d{4}-\d{4}-\d{4}-\d{3}[\dX]/g, "[REDACTED_ORCID]")
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[REDACTED_EMAIL]")
+    .replace(/[a-zA-Z0-9._%+-]{1,64}@[a-zA-Z0-9.-]{1,253}\.[a-zA-Z]{2,}/g, "[REDACTED_EMAIL]")
     .replace(/\b\d{11}\b/g, "[REDACTED_PESEL]")
     .replace(/\+?[\d\s\-()]{9,}/g, "[REDACTED_PHONE]");
 }

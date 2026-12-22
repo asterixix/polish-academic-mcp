@@ -12,6 +12,7 @@ import { toToolErrorText } from "../tool-error-handling.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Env } from "../types.js";
+import { readTextCapped } from "../cache.js";
 
 const WIEDZA_ORIGIN = "https://wiedza.pkn.pl";
 const PREFIX = "_searchstandards_WAR_p4scustomerpknzwnelsearchstandardsportlet";
@@ -61,7 +62,7 @@ async function fetchLandingSession(
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} ${res.statusText} — ${url}`);
   }
-  const html = await res.text();
+  const html = await readTextCapped(res, url);
   const cookieHeader = collectCookieHeader(res.headers);
   return { html, cookieHeader, landingPath };
 }
@@ -254,7 +255,7 @@ export function registerWiedzaTools(server: McpServer, _env: Env): void {
           if (!res.ok) {
             throw new Error(`HTTP ${res.status} ${res.statusText} — wyszukiwanie norm`);
           }
-          const out = await res.text();
+          const out = await readTextCapped(res, res.url);
           return { content: [{ type: "text", text: out }] };
         } catch (err) {
           const msg = toToolErrorText(err);
@@ -309,7 +310,7 @@ export function registerWiedzaTools(server: McpServer, _env: Env): void {
           if (!res.ok) {
             throw new Error(`HTTP ${res.status} ${res.statusText} — szczegóły normy`);
           }
-          const out = await res.text();
+          const out = await readTextCapped(res, res.url);
           return { content: [{ type: "text", text: out }] };
         } catch (err) {
           const msg = toToolErrorText(err);

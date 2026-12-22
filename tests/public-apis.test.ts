@@ -528,3 +528,281 @@ test("RSPO: Basic auth z nazwą miejscowości, bez danych dostępowych instrukcj
   const without = await router(t, "rspo", () => json([]));
   assert.match((await without.call("search", { query: "Niedzica", sources: ["rspo"] })).text, /RSPO_USER/);
 });
+
+test("SSDIP: wiersze tabeli wyników z adresem dla bip_get, fraza w ścieżce bez ukośnika", async (t) => {
+  const page = [
+    'Ilość znalezionych: 25 <table class="wyniki_szukania"><tr><th>Nazwa zamówienia</th></tr>',
+    '<tr class="color"><td>1</td><td><a href="/publiccontracts/view/67228">Dzierżawa pojemników na odpady</a></td><td>ŚLĄSKIE</td>',
+    "<td>2026-12-10 23:59</td><td>zamówienia do 170 tys. zł</td><td>2026-12-08</td><td><a href=\"/publiccontracts/view/67228\">Zobacz</a></td></tr></table>",
+  ].join("");
+  const { call, upstream } = await router(t, "ssdip", (url) => {
+    assert.equal(url, "https://ssdip.bip.gov.pl/search/publiccontracts/page:2/name:odpady%20komunalne");
+    return new Response(page);
+  });
+  const out = await call("search", { sources: ["ssdip"], query: "odpady/komunalne", filters: { strona: 2 } });
+  assert.equal(out.error, false, out.text);
+  assert.match(out.text, /"total":25/);
+  assert.match(out.text, /"title":"Dzierżawa pojemników na odpady","wojewodztwo":"ŚLĄSKIE","termin":"2026-12-10 23:59","tryb":"zamówienia do 170 tys. zł"/);
+  assert.match(out.text, /"get_record":"bip:https:\/\/ssdip\.bip\.gov\.pl\/publiccontracts\/view\/67228"/);
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test("SSDIP: brak wyników to zero, a nierozpoznana strona to błąd", async (t) => {
+  const { call } = await router(t, "ssdip", (url) =>
+    new Response(url.includes("name:brak") ? "<p>Brak wyników wyszukiwania dla podanych kryteriów</p>" : "<h1>Przerwa techniczna</h1>"),
+  );
+  assert.match((await call("search", { sources: ["ssdip"], query: "brak" })).text, /"total":0/);
+  assert.match((await call("search", { sources: ["ssdip"], query: "odpady" })).text, /nie rozpoznano strony wyników/);
+});
+
+test("dane.gov.pl: samorzad zawęża wyszukiwanie do instytucji samorządowych", async (t) => {
+  const { call } = await router(t, "dane", (url) => {
+    if (url.includes("/institutions?")) {
+      assert.match(url, /q=Zabrze&type=local/);
+      return json({ data: [{ id: 468, attributes: { title: "<mark>Zabrze</mark>" } }, { id: 7054, attributes: { title: "Urząd Miejski w <mark>Zabrzu</mark>" } }] });
+    }
+    assert.match(url, /institution%5Bid%5D%5Bterms%5D=468%2C7054/);
+    return json({ meta: { count: 1 }, data: [{ id: 1, attributes: { title: "Ludność Zabrza" } }] });
+  });
+  const out = await call("search", { sources: ["dane"], query: "ludność", filters: { samorzad: "Zabrze" } });
+  assert.equal(out.error, false, out.text);
+  assert.match(out.text, /Urząd Miejski w Zabrzu/);
+  assert.match(out.text, /Ludność Zabrza/);
+  const all = await call("search", { sources: ["dane"], filters: { samorzad: "Zabrze" } });
+  assert.equal(all.error, false, all.text);
+});
+
+test("Rejestr Urbanistyczny: punkt idzie do WMS jako x,y, gmina do CQL po TERYT, plan z uchwałami", async (t) => {
+  const act = [
+    'numberMatched="7"><wfs:member><app-mpzp:AktPlanowaniaPrzestrzennego gml:id="PL.ZIPPZP.2245_120616-MPZP_P46-2022_20261005T181721">',
+    "<app-mpzp:tytul>Zmiana planu Bolechowice &amp; Ujazd</app-mpzp:tytul><app-mpzp:tytulAlternatywny>Bolechowice 3W</app-mpzp:tytulAlternatywny>",
+    '<app-mpzp:status xlink:href="http://inspire.ec.europa.eu/codelist/ProcessStepGeneralValue/adoption" xlink:title="w trakcie przyjmowania"/>',
+    "<app-mpzp:obowiazujeOd>2026-10-22</app-mpzp:obowiazujeOd>",
+    '<app-mpzp:dokumentPrzystepujacy xlink:href="https://www.gov.pl/zagospodarowanieprzestrzenne/app/DokumentFormalny/PL.ZIPPZP.2245/120616-MPZP/U1"/>',
+    "</app-mpzp:AktPlanowaniaPrzestrzennego></wfs:member>",
+  ].join("");
+  const doc = '<wfs:member><app-mpzp:DokumentFormalny gml:id="PL.ZIPPZP.2245_120616-MPZP_U1"><app-mpzp:tytul>Uchwała Nr XLIII/473/22</app-mpzp:tytul><gco:Date>2022-09-30</gco:Date><app-mpzp:lacze>https://bip.malopolska.pl/u.pdf</app-mpzp:lacze></app-mpzp:DokumentFormalny></wfs:member>';
+  const urls: string[] = [];
+  const { call } = await router(t, "urbanistyka", (url) => {
+    urls.push(url);
+    if (url.includes("/wms?")) {
+      const p = { Identyfikator: "PL.ZIPPZP.2245_120616-MPZP_P46-2022_20261005T181721", "Tytuł": "ZMIANA PLANU", Status: "W TRAKCIE PRZYJMOWANIA" };
+      return json({ features: url.includes("wms-mpzp") ? [{ properties: p }] : [] });
+    }
+    return new Response(url.includes("DokumentFormalny") ? doc : act);
+  });
+  const point = await call("search", { sources: ["urbanistyka"], filters: { punkt: "556455.21,253911.54" } });
+  assert.equal(point.error, false, point.text);
+  assert.equal(new URL(urls[0]).searchParams.get("BBOX"), "556454.21,253910.54,556456.21,253912.54");
+  assert.match(point.text, /"title":"ZMIANA PLANU"/);
+
+  urls.length = 0;
+  const gmina = await call("search", { sources: ["urbanistyka"], filters: { jednostka: "1206162", rodzaj: "mpzp" } });
+  assert.equal(gmina.error, false, gmina.text);
+  assert.equal(new URL(urls[0]).searchParams.get("cql_filter"), `"app-mpzp:idIIP/app-mpzp:Identyfikator/app-mpzp:przestrzenNazw" LIKE '%/120616%-MPZP'`);
+  assert.match(gmina.text, /"mpzp":7/);
+  assert.match(gmina.text, /"title":"Zmiana planu Bolechowice & Ujazd","alt_title":"Bolechowice 3W","status":"w trakcie przyjmowania"/);
+
+  urls.length = 0;
+  const plan = await call("get_record", { id: "urbanistyka:PL.ZIPPZP.2245_120616-MPZP_P46-2022_20261005T181721" });
+  assert.equal(plan.error, false, plan.text);
+  assert.equal(new URL(urls[1]).searchParams.get("resourceId"), "PL.ZIPPZP.2245_120616-MPZP_U1");
+  assert.match(plan.text, /"relacja":"dokumentPrzystepujacy","title":"Uchwała Nr XLIII\/473\/22","data":"2022-09-30","linki":\["https:\/\/bip\.malopolska\.pl\/u\.pdf"\]/);
+  assert.equal((await call("get_record", { id: "urbanistyka:x' OR 1=1" })).error, true);
+});
+
+test("EZiUDP: tylko wpisy samej jednostki, bez przedrostków WMS= i WFS=", async (t) => {
+  let asked = "";
+  const { call } = await router(t, "gugik", (url) => {
+    asked = url;
+    return json({
+      data: [
+        { teryt: "1206", zbior: "Ewidencja Gruntów i Budynków (EGiB)", uslugi: { przegladania: ["WMS=https://a.example/wms"] } },
+        { teryt: "120616_2", zbior: "Zbiór danych przestrzennych dla miejscowych planów (MPZP)", uslugi: { pobierania: ["WFS=https://b.example/wfs"] } },
+        { teryt: "1261", zbior: "Wpis pod kodem powiatu" },
+        { teryt: "126101_1", zbior: "Wpis pod kodem gminy" },
+      ],
+    });
+  });
+  const out = await call("search", { operation: "gugik_find_services", filters: { jednostka: "powiat krakowski" } });
+  assert.equal(out.error, false, out.text);
+  assert.equal(new URL(asked).searchParams.get("teryt"), "1206");
+  assert.match(out.text, /"uslugi":\[\{"typ":"WMS","url":"https:\/\/a\.example\/wms"\}\]/);
+  assert.doesNotMatch(out.text, /MPZP/);
+  // A city with powiat rights has entries under both codes.
+  const city = await call("search", { operation: "gugik_find_services", filters: { jednostka: "Kraków" } });
+  assert.equal(new URL(asked).searchParams.get("teryt"), "1261");
+  assert.match(city.text, /pod kodem powiatu.*pod kodem gminy/s);
+});
+
+test("SMUP: wskaźnik dla gminy po numerze SMUP ze spisu, brak roku przechodzi do poprzedniego", async (t) => {
+  const bodies: string[] = [];
+  const { call } = await router(t, "smup", (url, init) => {
+    if (url.includes("GetWyszukajWskazniki/nieznane")) return new Response('{"title":"Not Found"}', { status: 404 });
+    if (url.includes("GetWyszukajWskazniki")) {
+      assert.match(url, /GetWyszukajWskazniki\/odpady%20komunalne\/true\/pl$/);
+      return json([{ id_zmiennej: 201, nazwa_zmiennej: "Odpady biodegradowalne zebrane selektywnie", nazwa_obszaru: "Ochrona Środowiska", nazwa_uslugi: "Odpady", nazwa_wymiaru: "Jakość" }]);
+    }
+    bodies.push(String(init?.body));
+    if (bodies.length === 1) return new Response("", { status: 404 });
+    return json([{ dimentions: [{ name: "Brak wymiaru", values: [{ name: "Ogółem", value: 28.9, met_jednostka: "%" }] }] }]);
+  });
+  const found = await call("search", { sources: ["smup"], query: "odpady/komunalne" });
+  assert.match(found.text, /"get_record":"smup:201"/);
+  const none = await call("search", { sources: ["smup"], query: "nieznane" });
+  assert.equal(none.error, false, none.text);
+  assert.match(none.text, /"total":0/);
+  const out = await call("get_record", { id: "smup:201", params: { jednostka: "1206162" } });
+  assert.equal(out.error, false, out.text);
+  const year = new Date().getUTCFullYear();
+  assert.deepEqual(bodies.map((b) => JSON.parse(b)), [
+    { id_teryt: "1618", id_daty: `${year - 1}1231`, id_zmiennej: "201" },
+    { id_teryt: "1618", id_daty: `${year - 2}1231`, id_zmiennej: "201" },
+  ]);
+  assert.match(out.text, new RegExp(`"rok":${year - 2},"wymiary":\\[\\{"nazwa":"Brak wymiaru","wartosci":\\[\\{"nazwa":"Ogółem","wartosc":28.9,"jednostka":"%"\\}`));
+});
+
+test("TED: słowa bez operatorów i z odmianą, tytuł po polsku, brak ogłoszenia to czytelny błąd", async (t) => {
+  let asked = "";
+  const { call } = await router(t, "ted", (url, init) => {
+    if (url.endsWith("/9-2026/html")) return new Response("", { status: 404 });
+    asked = JSON.parse(String(init?.body)).query;
+    return json({ totalNoticeCount: 1, notices: [{
+      "publication-number": "885445-2026", "publication-date": "2026-12-21+01:00",
+      "notice-title": { eng: "Trams", pol: "Tramwaje" }, "buyer-name": { pol: ["Gmina", "Gmina"] }, "winner-name": { deu: ["Firma GmbH"] },
+      "classification-cpv": ["34622100", "34622100"], "total-value": 5, "total-value-cur": ["PLN"],
+    }] });
+  });
+  const search = await call("search", { query: 'tramwaje) OR (sieć', sources: ["ted"], filters: { cpv: "346", date_from: "2026-11-01" } });
+  assert.equal(asked, "notice-title~(tramwa* sieć) AND classification-cpv=346* AND publication-date>=20261101 AND buyer-country=POL SORT BY publication-date DESC");
+  assert.match(search.text, /"get_record":"ted:885445-2026","title":"Tramwaje","published_at":"2026-12-21","buyer":"Gmina","cpv":\["34622100"\],"value":"5 PLN","winner":"Firma GmbH"/);
+  assert.match((await call("get_record", { id: "ted:9-2026" })).text, /nie ma ogłoszenia 9-2026/);
+});
+
+test("Baza Konkurencyjności: tytuł bez znaczników, rekord bez osób do kontaktu", async (t) => {
+  const { call } = await router(t, "bk", (url) => {
+    if (url.includes("/search?")) {
+      assert.match(decodeURIComponent(url), /query=drukarka&status\[0\]=PUBLISHED/);
+      return json({ data: { advertisements: [{ id: 7, title: ["Zakup <mark>drukarki</mark> 3D"], advertiser_name: "Firma" }], meta: { total: 1 } } });
+    }
+    return json({ data: { advertisement: {
+      title: "Zakup drukarki", status: { name: "Opublikowane" }, advertisement: { number: "2026-1-7" }, contact_persons: [{ surname: "Kowalska", email: "k@example.pl" }],
+      advertiser_address_details: { name: "Firma", identification_number: "1", address: { locality: "Kaniów", voivodeship: "śląskie" } },
+      orders: [{ title: "Część 1", estimated_value: null, evaluation_criteria: [{ description: "Cena 100%" }],
+        order_items: [{ description: "Drukarka", cpv_items: [{ code: "30232100-5", name: "Drukarki" }], fulfillment_places: [], participation_conditions: [{ type: { name: "Doświadczenie" }, description: "brak" }] }] }],
+      attachments: [{ name: "Zapytanie", file: { uri: "/api/files/3", created_by: { surname: "Kowalska" } } }],
+    } } });
+  });
+  assert.match((await call("search", { query: "drukarka", sources: ["bk"] })).text, /"title":"Zakup drukarki 3D"/);
+  const record = await call("get_record", { id: "bk:7" });
+  assert.match(record.text, /30232100-5 Drukarki/);
+  assert.match(record.text, /Doświadczenie: brak/);
+  assert.match(record.text, /funduszeeuropejskie\.gov\.pl\/api\/files\/3/);
+  assert.doesNotMatch(record.text, /Kowalska|k@example/);
+});
+
+test("EUREKA: fraza zamiast luźnych słów, a łamanie wierszy źródła nie dzieli zdań", async (t) => {
+  const { call } = await router(t, "eureka", (url, init) => {
+    if (url.endsWith("/informacje/404")) return new Response("{}", { status: 404 });
+    if (url.endsWith("/informacje/5")) {
+      const fields = [{ key: "SYG", value: "0111-X" }, { key: "DT_WYD", value: "2026-09-21T00:00" }, { key: "TRESC_INTERESARIUSZ", value: "<p>Państwa\nstanowisko jest\nprawidłowe.</p>" }];
+      return json({ nazwa: "Interpretacja indywidualna", dokument: { fields } });
+    }
+    assert.match(url, /\/informacje\/\?size=5&page=0&sort=DT_WYD%2Cdesc$/);
+    const body = JSON.parse(String(init?.body));
+    assert.deepEqual([body.searchQuery, body.searchInFullPhrase, body.filter], ["estoński CIT", true, { KATEGORIA_INFORMACJI: [18], DT_WYD_start: "2026-01-01" }]);
+    return json({ totalHits: 1, results: [{ ID_INFORMACJI: "5", SYG: "0111-X", KATEGORIA_INFORMACJI: "WIS", STATUS_INFORMACJI: ["Aktualna"], TEZA: "Teza" }] });
+  });
+  const search = await call("search", { query: "estoński CIT", sources: ["eureka"], filters: { typ: "wis", date_from: "2026-01-01" } });
+  assert.match(search.text, /"get_record":"eureka:5","signature":"0111-X","type":"WIS","status":"Aktualna"/);
+  assert.match((await call("get_record", { id: "eureka:5" })).text, /Data wydania: 2026-09-21[^]*Państwa stanowisko jest prawidłowe\./);
+  assert.match((await call("get_record", { id: "eureka:404" })).text, /nie ma dokumentu 404/);
+});
+
+test("CORDIS: apostrof w pytaniu nie zmienia zapytania, uczestnicy z rolą i kwotą", async (t) => {
+  let asked = "";
+  const project = { id: "101057404", title: "Zero waste", acronym: "ZDZW", ecMaxContribution: "10", relations: { associations: [
+    { contenttype: "organization", legalName: "AGH", address: { city: "Krakow", country: "PL" }, attributes: { type: "participant", netEcContribution: "4" } },
+    { contenttype: "organization", legalName: "IKERLAN", attributes: { type: "coordinator" } },
+    { contenttype: "result", title: "Report" },
+  ] } };
+  const { call } = await router(t, "cordis", (url) => {
+    if (!url.includes("/search/en?")) return json(project);
+    asked = new URL(url).searchParams.get("q") ?? "";
+    return json({ content: { header: { total: 1 }, hits: [{ source: project }] } });
+  });
+  const search = await call("search", { query: "women's OR health", sources: ["cordis"], filters: { organizacja: "Akademia Górniczo-Hutnicza'" } });
+  assert.equal(asked, "contenttype='project' AND 'women' AND 's' AND 'health' AND /project/relations/associations/organization/legalName='akademia gorniczo-hutnicza' AND relatedRegion/region/euCode='PL'");
+  assert.match(search.text, /"get_record":"cordis:101057404"[^]*"coordinator":"IKERLAN"/);
+  const record = await call("get_record", { id: "cordis:101057404" });
+  assert.match(record.text, /\{"name":"AGH","role":"participant","city":"Krakow","country":"PL","eu_contribution_eur":"4"\}/);
+  assert.match(record.text, /"results_total":1,"results":\["Report"\]/);
+});
+
+test("NCN: lista i karta z HTML, a nieznany układ strony to błąd, nie zero wyników", async (t) => {
+  const { call } = await router(t, "ncn", (url) => {
+    const params = new URL(url).searchParams;
+    if (params.get("projekt_id") === "9") return new Response("", { status: 404 });
+    if (params.has("projekt_id")) return new Response('<nav>Menu</nav><article class="projekt"><h1>Grafen</h1><p>575 900 PLN</p></article><footer>Stopka</footer>');
+    if (params.get("slowokluczowe") === "nic") return new Response("<h2>Brak wyników</h2>");
+    if (params.get("slowokluczowe") === "awaria") return new Response("<h1>Przerwa techniczna</h1>");
+    const entry = (id: number) => `<li class="wyniki__projekt"><p class="wyniki__tytul">${id}. <a href="/?projekt_id=${id}">Grafen &amp; tlenek</a></p><p class="wyniki__kierownik">Kierownik: dr Anna Nowak</p><p class="wyniki__jednostka">UŚ</p></li>`;
+    const ids = params.get("strona") === "2" ? [51] : Array.from({ length: 50 }, (_, index) => index + 1);
+    return new Response(`<p>Znaleziono 51 projektów</p><ul>${ids.map(entry).join("")}</ul>`);
+  });
+  const find = (query: string, page = 1) => call("search", { query, sources: ["ncn"], limit_per_source: 20, filters: { page } });
+  assert.match((await find("grafen")).text, /"total":51[^]*"get_record":"ncn:1","title":"Grafen & tlenek","leader":"dr Anna Nowak","institution":"UŚ"/);
+  assert.deepEqual([...(await find("grafen", 3)).text.matchAll(/"get_record":"ncn:(\d+)"/g)].map((match) => Number(match[1])), [41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]);
+  assert.match((await find("grafen", 4)).text, /"total":51,"page":4,"items":\[\]/);
+  assert.match((await find("nic")).text, /"total":0/);
+  assert.equal((await find("awaria")).error, true);
+  const record = await call("get_record", { id: "ncn:197241" });
+  assert.match(record.text, /Grafen\s+575 900 PLN/);
+  assert.doesNotMatch(record.text, /Menu|Stopka/);
+  assert.match((await call("get_record", { id: "ncn:9" })).text, /nie ma projektu 9/);
+});
+
+test("EUR-Lex: numer aktu i sprawy to CELEX, słowa z odmianą bez aktów zmieniających, dokument w kilku plikach", async (t) => {
+  let sparql = "";
+  const { call } = await router(t, "eurlex", (url) => {
+    if (url.endsWith("/celex/52021PC0206")) {
+      return new Response('<a href="http://publications.europa.eu/resource/cellar/e0-11eb.0012.03/DOC_1">akt</a><a href="http://publications.europa.eu/resource/cellar/e0-11eb.0012.03/DOC_3">załącznik</a>', { status: 300 });
+    }
+    if (url === "https://publications.europa.eu/resource/cellar/e0-11eb.0012.03/DOC_1") return new Response("<p>Wniosek Komisji</p>");
+    sparql = new URL(url).searchParams.get("query") ?? "";
+    const row = (title: string) => ({ celex: { value: "32016R0679" }, title: { value: title }, in_force: { value: "1" } });
+    return json({ results: { bindings: [row("RODO"), row("RODO, drugi tytuł")] } });
+  });
+  const find = async (query: string, filters = {}) => (await call("search", { query, sources: ["eurlex"], filters })).text;
+  assert.equal((await find("2016/679")).match(/"get_record":"eurlex:32016R0679"/g)?.length, 1);
+  assert.match(sparql, /VALUES \?celex \{ "32016R0679"\^\^xsd:string "32016L0679"/);
+  await find("rozporządzenie nr 269/2014");
+  assert.match(sparql, /VALUES \?celex \{ "32014R0269"/);
+  await find("sprawa C-311/18");
+  assert.match(sparql, /VALUES \?celex \{ "62018CJ0311"\^\^xsd:string \}/);
+  await find(`ochrona" . } danych ryb*`, { rodzaj: "dyrektywy" });
+  assert.match(sparql, /bif:contains "'ochro\*' AND 'danyc\*' AND 'ryb' AND NOT 'wykonawcz\*'[^"]*" \. FILTER\(REGEX\(STR\(\?celex\), '\^3\[0-9\]\{4\}L/);
+  assert.match((await call("get_record", { id: "eurlex:52021PC0206" })).text, /Wniosek Komisji/);
+});
+
+test("KRS: firma z rejestru P po braku w S, bez osób i numerów PESEL", async (t) => {
+  const { call } = await router(t, "krs", (url) => {
+    if (url.includes("rejestr=S")) return new Response("", { status: 404 });
+    if (url.includes("0000511513")) return new Response(null, { status: 204 });
+    assert.match(url, /0000028860\?rejestr=P&format=json$/);
+    const statement = (year: number) => ({ dataZlozenia: `01.06.${year + 1}`, zaOkresOdDo: String(year) });
+    return json({ odpis: { naglowekA: { rejestr: "RejP", numerKRS: "0000028860" }, dane: {
+      dzial1: { danePodmiotu: { nazwa: "SPÓŁKA AKCYJNA" }, siedzibaIAdres: { adres: { ulica: "CHEMIKÓW", nrDomu: "7", kodPocztowy: "09-411", miejscowosc: "PŁOCK" } },
+        kapital: { wysokoscKapitaluZakladowego: { wartosc: "5000,00", waluta: "PLN" } } },
+      dzial2: { reprezentacja: { nazwaOrganu: "ZARZĄD", sposobReprezentacji: "SAMODZIELNIE (PESEL 12345678901)", sklad: [{ nazwisko: "KOWALSKA" }] }, prokurenci: [{ rodzajProkury: "ŁĄCZNIE Z KOWALSKĄ" }] },
+      dzial3: { przedmiotDzialalnosci: { przedmiotPrzewazajacejDzialalnosci: [{ opis: "RAFINACJA", kodDzial: "19", kodKlasa: "20", kodPodklasa: "Z" }] },
+        wzmiankiOZlozonychDokumentach: { wzmiankaOZlozeniuRocznegoSprawozdaniaFinansowego: [2019, 2020, 2021, 2022, 2023, 2024].map(statement) } },
+    } } });
+  });
+  const { text, error } = await call("get_record", { id: "krs:28860" });
+  assert.equal(error, false, text);
+  assert.match(text, /"address":"CHEMIKÓW 7, 09-411 PŁOCK"[^]*"share_capital":"5000,00 PLN","main_activity":\["19\.20\.Z RAFINACJA"\]/);
+  assert.match(text, /"latest_financial_statements":\[\{"filed":"01\.06\.2025","period":"2024"\}/);
+  assert.doesNotMatch(text, /KOWALSK|12345678901|"2019"/);
+  assert.match((await call("get_record", { id: "krs:511513" })).text, /nie ma aktualnego odpisu podmiotu 0000511513/);
+});

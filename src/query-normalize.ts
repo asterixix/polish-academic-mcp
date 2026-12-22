@@ -217,6 +217,7 @@ const BDL_GEO_ADMIN =
 const LITERAL_SOURCES = new Set([
   "katalog_bn", "ank", "sejm", "dzienniki",
   "bzp", "nfz", "sudop", "rpl", "gugik", "gdos", "nid", "clarin", "wikihum", "ceidg", "uprp", "rspo",
+  "ted", "bk", "eureka", "eurlex", "cordis", "ncn",
 ]);
 
 /**

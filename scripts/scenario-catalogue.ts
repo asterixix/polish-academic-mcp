@@ -746,6 +746,12 @@ export const SCENARIOS: Scenario[] = [
     steps: [{ tool: "krs_get_organization", args: { id: "0000030897" } }],
   },
   {
+    id: "krs-odpis-orlen",
+    source: "krs",
+    question: "Jaki kapitał i przedmiot działalności ma ORLEN według KRS?",
+    steps: [{ tool: "krs_get_organization", args: { id: "0000028860" } }],
+  },
+  {
     id: "gwa-kowalski",
     source: "gwa",
     question: "Osoby o nazwisku Kowalski w Genealogii w Archiwach.",
@@ -1132,12 +1138,75 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: "smup-odpady-zabierzow",
+    source: "smup",
+    question: "Jaki odsetek odpadów biodegradowalnych zbiera selektywnie gmina Zabierzów?",
+    steps: [
+      { tool: "smup_search", args: { query: "odpady", limit: 5 } },
+      { tool: "smup_get", args: { id: 201, jednostka: "Zabierzów" } },
+    ],
+  },
+  {
     id: "bzp-biblioteki",
     source: "bzp",
     question: "Jakie ostatnio ogłoszono zamówienia dotyczące bibliotek i co zawiera jedno z nich?",
     steps: [
       { tool: "bzp_search", args: { query: "bibliot", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"bzp:([^"]+)"' } },
       { tool: "bzp_get_notice", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "ted-polskie-firmy-za-granica",
+    source: "ted",
+    question: "Jakie zagraniczne przetargi na tabor wygrała ostatnio Pesa?",
+    steps: [
+      { tool: "ted_search", args: { wykonawca: "Pesa Bydgoszcz", kraj: "ALL", typ: "wynik", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"ted:([^"]+)"' } },
+      { tool: "ted_get_notice", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "bk-oprogramowanie",
+    source: "bk",
+    question: "Jakie firmy i uczelnie szukają teraz dostawcy oprogramowania w projektach unijnych?",
+    steps: [
+      { tool: "bk_search", args: { query: "oprogramowanie", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"bk:([^"]+)"' } },
+      { tool: "bk_get_announcement", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "eureka-ulga-br",
+    source: "eureka",
+    question: "Jak skarbówka interpretuje ostatnio ulgę badawczo-rozwojową?",
+    steps: [
+      { tool: "eureka_search", args: { query: "ulga badawczo-rozwojowa", typ: "interpretacja_indywidualna", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"eureka:([^"]+)"' } },
+      { tool: "eureka_get_document", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "eurlex-rodo",
+    source: "eurlex",
+    question: "Co mówi rozporządzenie 2016/679?",
+    steps: [
+      { tool: "eurlex_search", args: { query: "2016/679" }, capture: { item: '"get_record"\\s*:\\s*"eurlex:([^"]+)"' } },
+      { tool: "eurlex_get_act", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "cordis-agh",
+    source: "cordis",
+    question: "W jakich projektach UE uczestniczy ostatnio AGH i jaki ma budżet?",
+    steps: [
+      { tool: "cordis_search", args: { organizacja: "Akademia Górniczo-Hutnicza", sort: "najnowsze", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"cordis:([^"]+)"' } },
+      { tool: "cordis_get_project", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "ncn-grafen",
+    source: "ncn",
+    question: "Jakie projekty NCN dotyczą grafenu i ile dostał jeden z nich?",
+    steps: [
+      { tool: "ncn_search", args: { query: "grafen", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"ncn:([^"]+)"' } },
+      { tool: "ncn_get_project", args: { id: "$item" } },
     ],
   },
   {
@@ -1172,6 +1241,39 @@ export const SCENARIOS: Scenario[] = [
     steps: [
       { tool: "gugik_geocode", args: { query: "Kraków, Rynek Główny 1", limit: 1 }, capture: { item: '"get_record"\\s*:\\s*"gugik:([^"]+)"' } },
       { tool: "gugik_get_parcel", args: { id: "$item" } },
+    ],
+  },
+  {
+    id: "bip-zabierzow-odpady",
+    source: "bip",
+    question: "Co gmina Zabierzów publikuje w BIP o odbiorze odpadów komunalnych?",
+    steps: [
+      { tool: "bip_find_institution", args: { query: "Zabierzów", limit: 3 } },
+      { tool: "bip_search", args: { query: "odpady komunalne", jednostka: "1206162", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"bip:([^"]+)"' } },
+      { tool: "bip_get", args: { id: "$item", max_chars: 4000 } },
+    ],
+  },
+  {
+    id: "ssdip-odpady",
+    source: "ssdip",
+    question: "Jakie małe jednostki publiczne ogłaszają zamówienia na odbiór odpadów?",
+    steps: [
+      { tool: "ssdip_search", args: { query: "odpady", rodzaj: "zamowienia" } },
+    ],
+  },
+  {
+    id: "gugik-uslugi-zabierzow",
+    source: "gugik",
+    question: "Gdzie są usługi mapowe planów miejscowych gminy Zabierzów?",
+    steps: [{ tool: "gugik_find_services", args: { jednostka: "Zabierzów", temat: "plan" } }],
+  },
+  {
+    id: "urbanistyka-zabierzow",
+    source: "urbanistyka",
+    question: "Jakie plany miejscowe ma Zabierzów w Rejestrze Urbanistycznym i jakie uchwały za nimi stoją?",
+    steps: [
+      { tool: "urbanistyka_search", args: { jednostka: "Zabierzów", rodzaj: "mpzp", limit: 3 }, capture: { item: '"get_record"\\s*:\\s*"urbanistyka:([^"]+)"' } },
+      { tool: "urbanistyka_get", args: { id: "$item" } },
     ],
   },
   {

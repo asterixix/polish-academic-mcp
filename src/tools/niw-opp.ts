@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { cachedFetch, makeCacheKey, type CacheStore } from "../cache.js";
-import { decodeHtmlEntities } from "../extract.js";
+import { decodeHtmlEntities, stripTags, upToLastClose } from "../extract.js";
 import { toToolErrorText } from "../tool-error-handling.js";
 import type { Env } from "../types.js";
 
@@ -41,7 +41,7 @@ const SEARCH_SCHEMA = z.object({
 });
 
 function cellText(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]*>/g, ""))
+  return decodeHtmlEntities(stripTags(html, ""))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -62,10 +62,10 @@ function parseCatalogue(html: string, limit: number) {
   }
   if (!table) throw new Error("Nie rozpoznano wyników wyszukiwania w wykazie OPP.");
 
-  const [header, ...rows] = [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(
+  const [header, ...rows] = [...upToLastClose(table, /<\/tr>/gi).matchAll(/<tr\b[^<>]*>([\s\S]*?)<\/tr>/gi)].map(
     (row) => row[1],
   );
-  const names = [...(header ?? "").matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi)].map((cell) =>
+  const names = [...upToLastClose(header ?? "", /<\/th>/gi).matchAll(/<th\b[^<>]*>([\s\S]*?)<\/th>/gi)].map((cell) =>
     cellText(cell[1]),
   );
   const columns = Object.entries(COLUMNS).map(
@@ -84,7 +84,7 @@ function parseCatalogue(html: string, limit: number) {
     throw new Error("Układ tabeli wyników wykazu OPP uległ zmianie.");
   }
   const results = rows.slice(0, limit).map((row) => {
-    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => cell[1]);
+    const cells = [...upToLastClose(row, /<\/td>/gi).matchAll(/<td\b[^<>]*>([\s\S]*?)<\/td>/gi)].map((cell) => cell[1]);
     if (cells.length !== names.length)
       throw new Error("Wiersz wykazu OPP ma nieoczekiwaną liczbę pól.");
     const entry = Object.fromEntries(columns.map(([key, index]) => [key, cellText(cells[index])]));

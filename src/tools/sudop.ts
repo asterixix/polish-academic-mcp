@@ -4,7 +4,7 @@
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { makeCacheKey } from "../cache.js";
+import { makeCacheKey, readBodyCapped, readTextCapped } from "../cache.js";
 import type { Env } from "../types.js";
 import { InputError, readTool, isoDate } from "./shared.js";
 
@@ -18,7 +18,7 @@ const POLL_MS = 5000;
 type Result = { "liczba-wynikow": number; wyniki: Record<string, unknown>[] };
 
 const failed = async (response: Response) =>
-  new InputError(`SUDOP: HTTP ${response.status} ${(await response.text()).slice(0, 500)}`.trim());
+  new InputError(`SUDOP: HTTP ${response.status} ${(await readBodyCapped(response, 500)).buf.toString("utf8")}`.trim());
 
 export function registerSudopTools(server: McpServer, env: Env): void {
   /** A repeated question goes on waiting for the ticket it already has instead of joining the end of the queue. */
@@ -46,7 +46,7 @@ export function registerSudopTools(server: McpServer, env: Env): void {
         throw await failed(response);
       }
       if (!waiting) {
-        const text = await response.text();
+        const text = await readTextCapped(response, target);
         env.CACHE_KV.put(key, text, { expirationTtl: TTL }).catch(() => {});
         return text;
       }

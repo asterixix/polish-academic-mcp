@@ -328,7 +328,7 @@ const SOURCE_META = {
     apiUrl: "https://api-krs.ms.gov.pl/api/krs/OdpisAktualny",
     protocol: "Otwarte API KRS / REST JSON",
     primarySearch: null,
-    notes: "Aktualne dane organizacji z rejestru S po numerze KRS, bez danych osób reprezentujących i adresów ulicznych.",
+    notes: "Aktualne dane firm (rejestr P) oraz stowarzyszeń i fundacji (rejestr S) po numerze KRS, bez danych osób reprezentujących.",
   },
   niw_opp: {
     portalUrl: "https://niw.gov.pl/opp/wykaz-opp/",
@@ -432,6 +432,13 @@ const SOURCE_META = {
     protocol: "Dataverse REST JSON",
     notes: "Dane badawcze Uniwersytetu Warszawskiego. Serwer zdalny czyta metadane z DataCite, bez listy plików.",
   },
+  smup: {
+    portalUrl: "https://smup.gov.pl",
+    apiUrl: "https://smup.gov.pl/api/v1/Data/GetWyszukajWskazniki/przedszkol/true/pl",
+    protocol: "REST JSON",
+    primaryGet: "smup_get",
+    notes: "System Monitorowania Usług Publicznych GUS: wskaźniki edukacji, odpadów, wodociągów, kultury i innych usług dla każdej gminy, powiatu i województwa.",
+  },
   dbw: {
     portalUrl: "https://dbw.stat.gov.pl",
     apiUrl: "https://api-dbw.stat.gov.pl/api/1.1.0",
@@ -443,6 +450,42 @@ const SOURCE_META = {
     apiUrl: "https://ezamowienia.gov.pl/mo-board/api/v1/notice",
     protocol: "REST JSON",
     notes: "Ogłoszenia o zamówieniach publicznych. Limit 30 zapytań na minutę z adresu IP.",
+  },
+  ted: {
+    portalUrl: "https://ted.europa.eu/pl/",
+    apiUrl: "https://api.ted.europa.eu/v3/notices/search",
+    protocol: "REST JSON (POST)",
+    notes: "Unijne ogłoszenia o zamówieniach publicznych: przetargi, wyniki z wykonawcami i plany. Domyślnie zamawiający z Polski.",
+  },
+  bk: {
+    portalUrl: "https://bazakonkurencyjnosci.funduszeeuropejskie.gov.pl",
+    apiUrl: "https://bazakonkurencyjnosci.funduszeeuropejskie.gov.pl/api/announcements/search",
+    protocol: "REST JSON (nieudokumentowane)",
+    notes: "Zapytania ofertowe firm, uczelni i organizacji w projektach z Funduszy Europejskich.",
+  },
+  eureka: {
+    portalUrl: "https://eureka.mf.gov.pl",
+    apiUrl: "https://eureka.mf.gov.pl/api/public/v1",
+    protocol: "REST JSON (nieudokumentowane)",
+    notes: "Interpretacje podatkowe i celne Ministerstwa Finansów i KAS, objaśnienia, WIS i WIA.",
+  },
+  eurlex: {
+    portalUrl: "https://eur-lex.europa.eu/homepage.html?locale=pl",
+    apiUrl: "https://publications.europa.eu/webapi/rdf/sparql",
+    protocol: "SPARQL i REST (Cellar)",
+    notes: "Akty prawne UE, wyroki TSUE i projekty aktów po polsku, z pełnym tekstem po numerze CELEX.",
+  },
+  cordis: {
+    portalUrl: "https://cordis.europa.eu",
+    apiUrl: "https://cordis.europa.eu/search/en?format=json",
+    protocol: "HTTP JSON",
+    notes: "Projekty badawcze UE z budżetem, uczestnikami i rezultatami. Opisy po angielsku.",
+  },
+  ncn: {
+    portalUrl: "https://projekty.ncn.gov.pl",
+    apiUrl: "https://projekty.ncn.gov.pl",
+    protocol: "HTML",
+    notes: "Projekty badawcze finansowane przez Narodowe Centrum Nauki: kwoty, jednostki, kierownicy i publikacje.",
   },
   nfz: {
     portalUrl: "https://api.nfz.gov.pl",
@@ -468,7 +511,28 @@ const SOURCE_META = {
     portalUrl: "https://www.geoportal.gov.pl",
     apiUrl: "https://uldk.gugik.gov.pl",
     protocol: "REST JSON i tekst",
-    notes: "Geokodowanie adresów (UUG) i działki ewidencyjne (ULDK).",
+    notes: "Geokodowanie adresów (UUG), działki ewidencyjne (ULDK) i usługi mapowe samorządów z ewidencji EZiUDP.",
+  },
+  bip: {
+    portalUrl: "https://www.gov.pl/web/bip",
+    apiUrl: "https://aplikacje.gov.pl/app/bip-back/api/subjects",
+    protocol: "Strony BIP (HTML, JSON Madkom) i rejestr BIP (REST JSON)",
+    notes:
+      "Spis 2825 jednostek samorządu z adresami BIP (baza teleadresowa JST, CC0) i krajowy rejestr BIP. Szuka na żywo w BIP jednej jednostki; 9 platform ma obsługiwaną wyszukiwarkę, pozostałe dają menu strony. Przestrzega robots.txt; wyniki w cache 1 h, treści dokumentów bez cache.",
+  },
+  urbanistyka: {
+    portalUrl: "https://rejestr-urbanistyczny.gov.pl",
+    apiUrl: "https://rejestr-urbanistyczny.gov.pl/uslugi-sieciowe/app-mpzp/wfs",
+    protocol: "WFS 2.0 (GML) i WMS GetFeatureInfo (JSON)",
+    primaryGet: "urbanistyka_get",
+    notes: "Plany miejscowe i ogólne gmin z uchwałami. Rejestr nie obejmuje wszystkich gmin, więc pusty wynik nie znaczy, że planu nie ma.",
+  },
+  ssdip: {
+    portalUrl: "https://ssdip.bip.gov.pl",
+    apiUrl: "https://ssdip.bip.gov.pl/search/publiccontracts/",
+    protocol: "Strony HTML",
+    primaryGet: null,
+    notes: "Wyszukiwarka zamówień publicznych i ogłoszeń o pracę jednostek publikujących BIP w SSDIP. Treść ogłoszenia otwiera bip_get.",
   },
   gdos: {
     portalUrl: "https://crfop.gdos.gov.pl",

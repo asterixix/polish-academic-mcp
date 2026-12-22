@@ -17,7 +17,7 @@ test("brak wyboru baz włącza wszystkie źródła", () => {
 });
 
 test("grupy, pojedyncze bazy i wykluczenia", () => {
-  assert.deepEqual(parseSourceSelection("prawo").ids, ["isap", "eli", "saos", "bs_sejm", "krs", "vat", "sejm", "dzienniki", "bzp", "ceidg"]);
+  assert.deepEqual(parseSourceSelection("prawo").ids, ["isap", "eli", "saos", "bs_sejm", "krs", "vat", "sejm", "dzienniki", "bzp", "ted", "bk", "eureka", "eurlex", "ceidg"]);
   assert.deepEqual(parseSourceSelection("isap, bn").ids, ["bn", "isap"]);
   assert.deepEqual(parseSourceSelection("normy;kultura -blz").ids, [
     "pkn",
@@ -74,13 +74,13 @@ test("grupy, pojedyncze bazy i wykluczenia", () => {
 
 test("nieznane nazwy są zgłaszane, a nie przerywają działania", () => {
   assert.deepEqual(parseSourceSelection("prawo,foo"), {
-    ids: ["isap", "eli", "saos", "bs_sejm", "krs", "vat", "sejm", "dzienniki", "bzp", "ceidg"],
+    ids: ["isap", "eli", "saos", "bs_sejm", "krs", "vat", "sejm", "dzienniki", "bzp", "ted", "bk", "eureka", "eurlex", "ceidg"],
     unknown: ["foo"],
   });
   assert.deepEqual(parseSourceSelection("foo").ids, allIds);
 });
 
-test("katalog źródeł pokrywa wszystkie 197 narzędzi, a prefiksy nazw zgadzają się z id", () => {
+test("katalog źródeł pokrywa wszystkie 218 narzędzi, a prefiksy nazw zgadzają się z id", () => {
   assert.equal(new Set(allIds).size, allIds.length, "zdublowane id źródła");
   for (const group of Object.keys(SOURCE_GROUPS)) {
     assert.ok(
@@ -97,7 +97,7 @@ test("katalog źródeł pokrywa wszystkie 197 narzędzi, a prefiksy nazw zgadzaj
       assert.ok(name.startsWith(`${id}_`), `${name} nie ma prefiksu ${id}_`);
     total += tools.length;
   }
-  assert.equal(total, 197);
+  assert.equal(total, 218);
 });
 
 test("--list-sources wypisuje grupy z liczbą narzędzi", () => {
@@ -108,9 +108,9 @@ test("--list-sources wypisuje grupy z liczbą narzędzi", () => {
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, "");
-  assert.match(result.stdout, /prawo — .*\(24 narzędzia\)/);
+  assert.match(result.stdout, /prawo — .*\(32 narzędzia\)/);
   assert.match(result.stdout, /normy — .*\(3 narzędzia\)/);
-  assert.match(result.stdout, /Razem: 197 narzędzi\./);
+  assert.match(result.stdout, /Razem: 218 narzędzi\./);
 });
 
 test("serwer z --sources udostępnia tylko wybrane narzędzia, oznaczone jako tylko do odczytu", async () => {
@@ -125,6 +125,8 @@ test("serwer z --sources udostępnia tylko wybrane narzędzia, oznaczone jako ty
     await client.connect(transport);
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map((t) => t.name).sort(), [
+      "bk_get_announcement",
+      "bk_search",
       "bs_sejm_get_item",
       "bs_sejm_search",
       "bzp_get_notice",
@@ -135,6 +137,10 @@ test("serwer z --sources udostępnia tylko wybrane narzędzia, oznaczone jako ty
       "dzienniki_search",
       "eli_get_act",
       "eli_search_acts",
+      "eureka_get_document",
+      "eureka_search",
+      "eurlex_get_act",
+      "eurlex_search",
       "isap_get_act",
       "isap_search_acts",
       "krs_get_organization",
@@ -147,6 +153,8 @@ test("serwer z --sources udostępnia tylko wybrane narzędzia, oznaczone jako ty
       "saos_search_judgments",
       "sejm_get_record",
       "sejm_search",
+      "ted_get_notice",
+      "ted_search",
       "vat_check_account",
       "vat_get_entity",
     ]);

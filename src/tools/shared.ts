@@ -1,7 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CacheError } from "../cache.js";
+import { stripInvisible } from "../extract.js";
 import { toToolErrorText } from "../tool-error-handling.js";
+
+/** A point "x,y" in PUWG 1992 (EPSG:2180), as gugik_geocode gives it. */
+export const POINT = /^(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)$/;
 
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "data w formacie RRRR-MM-DD, np. 2026-01-15");
 
@@ -29,7 +33,7 @@ export function readTool<S extends z.ZodRawShape>(
     }
     try {
       const out = await run(args.data as z.infer<z.ZodObject<S>>);
-      return { content: [{ type: "text" as const, text: typeof out === "string" ? out : JSON.stringify(out) }] };
+      return { content: [{ type: "text" as const, text: stripInvisible(typeof out === "string" ? out : JSON.stringify(out)) }] };
     } catch (err) {
       return fail(err instanceof InputError ? err.message : `Błąd ${name}: ${toToolErrorText(err)}`);
     }
@@ -46,4 +50,20 @@ export function upstreamError(label: string, err: unknown, hint = ""): unknown {
 /** Lower case without Polish diacritics, for matching inside downloaded catalogues. */
 export function fold(value: string): string {
   return value.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+/** Words of a query without punctuation and boolean operators, which would change the meaning of a source's query language. */
+export function queryWords(query: string): string[] {
+  const words = (query.match(/[\p{L}\p{N}]+\*?/gu) ?? []).filter((word) => !/^(and|or|not|near)$/i.test(word));
+  if (words.length === 0) throw new InputError("Podaj w query co najmniej jedno słowo.");
+  return words;
+}
+
+/**
+ * Prefix pattern that also finds inflected Polish forms: ochrona gives ochro*.
+ * shortcut: cuts endings by length, so sieć does not find sieci; use a stemmer when that starts to matter.
+ */
+export function wordStem(word: string): string {
+  if (word.endsWith("*") || word.length < 5 || /\d/.test(word)) return word;
+  return `${word.slice(0, word.length >= 7 ? -2 : -1)}*`;
 }

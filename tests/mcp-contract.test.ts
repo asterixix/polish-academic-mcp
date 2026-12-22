@@ -6,7 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const targetVersion = "1.5.0";
+const targetVersion = "1.6.0";
 const expectedToolNames = [
   "agad_search",
   "agh_get_item",
@@ -34,6 +34,11 @@ const expectedToolNames = [
   "bdl_search_subjects",
   "bdl_search_units",
   "bdl_search_variables",
+  "bip_find_institution",
+  "bip_get",
+  "bip_search",
+  "bk_get_announcement",
+  "bk_search",
   "blz_get_listing",
   "blz_listing_categories",
   "blz_search",
@@ -48,6 +53,8 @@ const expectedToolNames = [
   "ceidg_search",
   "clarin_list_corpora",
   "clarin_search",
+  "cordis_get_project",
+  "cordis_search",
   "core_get_work",
   "core_search",
   "dane_get_dataset",
@@ -65,6 +72,10 @@ const expectedToolNames = [
   "ekartoteka_search",
   "eli_get_act",
   "eli_search_acts",
+  "eureka_get_document",
+  "eureka_search",
+  "eurlex_get_act",
+  "eurlex_search",
   "europeana_get_record",
   "europeana_search",
   "eurostat_get_data",
@@ -88,6 +99,7 @@ const expectedToolNames = [
   "gdos_search",
   "gios_get_air_quality",
   "gios_search_stations",
+  "gugik_find_services",
   "gugik_geocode",
   "gugik_get_parcel",
   "gwa_search",
@@ -134,6 +146,8 @@ const expectedToolNames = [
   "nac_site_search",
   "nbp_get_gold",
   "nbp_get_rates",
+  "ncn_get_project",
+  "ncn_search",
   "nfz_get_record",
   "nfz_search",
   "nid_search",
@@ -181,6 +195,9 @@ const expectedToolNames = [
   "sbc_search",
   "sejm_get_record",
   "sejm_search",
+  "smup_get",
+  "smup_search",
+  "ssdip_search",
   "straty_get_person",
   "straty_search",
   "sudop_search",
@@ -188,10 +205,14 @@ const expectedToolNames = [
   "sum_aleph_present",
   "swa_get_unit",
   "swa_search",
+  "ted_get_notice",
+  "ted_search",
   "uafm_get_item",
   "uafm_search",
   "uprp_get_record",
   "uprp_search",
+  "urbanistyka_get",
+  "urbanistyka_search",
   "vat_check_account",
   "vat_get_entity",
   "warszawa_ap_search",
@@ -363,12 +384,12 @@ after(async () => {
   await client.close();
 });
 
-test("handshake MCP zgłasza wersję serwera 1.5.0", () => {
+test("handshake MCP zgłasza wersję serwera 1.6.0", () => {
   if (listTimedOut) throw new Error("handshake never completed");
   assert.equal(client.getServerVersion()?.version, targetVersion);
 });
 
-test("tools/list zachowuje dokładnie 197 stabilnych identyfikatorów", () => {
+test("tools/list zachowuje dokładnie 218 stabilnych identyfikatorów", () => {
   assert.deepEqual(tools.map(({ name }) => name).sort(), [...expectedToolNames]);
 });
 
