@@ -7,7 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { type CacheError, cachedFetch, makeCacheKey } from "../cache.js";
 import type { Env } from "../types.js";
-import { chooseUnit } from "./bip.js";
+import { chooseUnit } from "./jst-units.js";
 import { InputError, readTool, upstreamError } from "./shared.js";
 
 const API = "https://smup.gov.pl/api/v1";
@@ -27,15 +27,17 @@ export function registerSmupTools(server: McpServer, env: Env): void {
     },
     async ({ query, limit }) => {
       const url = `${API}/Data/GetWyszukajWskazniki/${encodeURIComponent(query.replaceAll("/", " "))}/true/pl`;
-      let data: Indicator[];
+      let indicators: Indicator[];
       try {
-        data = JSON.parse(await cachedFetch(env.CACHE_KV, makeCacheKey("smup_search", { url }), url, {}, TTL)) as Indicator[];
+        indicators = JSON.parse(await cachedFetch(env.CACHE_KV, makeCacheKey("smup_search", { url }), url, {}, TTL)) as Indicator[];
       } catch (err) {
-        throw upstreamError("SMUP", err);
+        // SMUP answers 404 when no indicator matches the phrase.
+        if ((err as Partial<CacheError>).status !== 404) throw upstreamError("SMUP", err);
+        indicators = [];
       }
       return {
-        total: data.length,
-        items: data.slice(0, limit).map((d) => ({
+        total: indicators.length,
+        items: indicators.slice(0, limit).map((d) => ({
           id: d.id_zmiennej,
           nazwa: d.nazwa_zmiennej,
           obszar: d.nazwa_obszaru,

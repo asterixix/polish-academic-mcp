@@ -1,7 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { CacheError } from "../cache.js";
+import { stripInvisible } from "../extract.js";
 import { toToolErrorText } from "../tool-error-handling.js";
+
+/** A point "x,y" in PUWG 1992 (EPSG:2180), as gugik_geocode gives it. */
+export const POINT = /^(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)$/;
 
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "data w formacie RRRR-MM-DD, np. 2026-01-15");
 
@@ -29,7 +33,7 @@ export function readTool<S extends z.ZodRawShape>(
     }
     try {
       const out = await run(args.data as z.infer<z.ZodObject<S>>);
-      return { content: [{ type: "text" as const, text: typeof out === "string" ? out : JSON.stringify(out) }] };
+      return { content: [{ type: "text" as const, text: stripInvisible(typeof out === "string" ? out : JSON.stringify(out)) }] };
     } catch (err) {
       return fail(err instanceof InputError ? err.message : `Błąd ${name}: ${toToolErrorText(err)}`);
     }

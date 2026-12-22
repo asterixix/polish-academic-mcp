@@ -1594,7 +1594,7 @@ export const JST: readonly JstRow[] = [
 ["1805092", "Skołyszyn", "GW", "https://bip.skolyszyn.pl/", "", "https://skolyszyn.pl/", 0, 2368],
 ["1805112", "Tarnowiec", "GW", "https://bip.tarnowiec.eu/", "", "https://www.tarnowiec.eu/", 0, 2370],
 ["1806012", "Cmolas", "GW", "https://cmolas.biuletyn.net/?bip=1&cid=1126&bsc=N", "intermedia", "https://www.cmolas.pl/asp/pl_licznik.asp", 0, 2371],
-["1806062", "Dzikowiec", "GW", "https://www.onet.pl/", "", "https://gminadzikowiec.pl/", 0, 2378],
+["1806062", "Dzikowiec", "GW", "", "", "https://gminadzikowiec.pl/", 0, 2378],
 ["1806023", "Kolbuszowa", "GMW", "http://bip.kolbuszowa.pl/", "netkoncept", "https://kolbuszowa.pl/", 0, 2372],
 ["1806032", "Majdan Królewski", "GW", "https://majdankrolewski.biuletyn.net/", "intermedia", "https://www.majdankrolewski.pl/asp/pl_start.asp?typ=13&menu=2&strona=1&sub=115", 0, 2375],
 ["1806042", "Niwiska", "GW", "https://niwiska.biuletyn.net/", "intermedia", "https://niwiska.pl/", 0, 2376],
@@ -3132,7 +3132,7 @@ dzierzgowo.naszabiblioteka.com dzierzoniowpinb.bip.gov.pl e-bip.org.pl eb_szkola
 edukacja.bip.czestochowa.pl edukacja.bip.jeleniagora.pl edukacjasieradz.bip.gov.pl edukacjawprzechodzie.pl egidadps.pl eko-brzesc.rbip.mojregion.info eko-rzepin.bip.gov.pl ekonomik.bip.powiatwodzislawski.pl
 ekonomik.mielec.pl ekonomik.ssdip.bip.gov.pl ekowisla.bip.gov.pl elblag.kbw.gov.pl elblag.pinb.gov.pl elblag.so.gov.pl elblag.sr.gov.pl elekcyjna.pl
 elektryk.bip.gov.pl empecustka.e-bip.org.pl empegek.com.pl ensemble3.eu epuapgopssmoldzino.ssdip.bip.gov.pl esselblag.nbip.pl etnopark.pl eunmis.edu.pl
-euob.eu eust.bip.gov.pl exatel.pl ezgdk.pl facebook.com filharmoniakaliska.ssdip.bip.gov.pl filharmonialublin.bip.lubelskie.pl fina.bip.gov.pl
+euob.eu eust.bip.gov.pl exatel.pl ezgdk.pl filharmoniakaliska.ssdip.bip.gov.pl filharmonialublin.bip.lubelskie.pl fina.bip.gov.pl
 fppp.ssdip.bip.gov.pl frrg.ssdip.bip.gov.pl frs.com.pl fundacja-promyk.com.pl fundacjacandela.ssdip.bip.gov.pl fundacjakamelot.pl fundacjaksj.bip.gov.pl fundacjatolubie.bip.gov.pl
 fundacjauj.pl fundacjazloteserce.pl funom.org fwz.ssdip.bip.gov.pl gait.pl gak.nbip.pl galerwlc.nbip.pl gapomyszyniec.naszbip.pl
 gapr.pl gbp-loniow.biuletyn.net gbp-mniow.biuletyn.net gbp-poswietne.bip-e.pl gbp-samsonow.biuletyn.net gbp.bip.gov.pl gbp.chynow.pl gbp.gminagrybow.pl
@@ -3538,7 +3538,7 @@ sdsorzeszkowej.ssdip.bip.gov.pl sdsostrowek.naszsds.pl sdspachnaca.bip.um.warsza
 sdsswiecie.bip.gov.pl sdstomaszow.naszbip.pl sdsturek.naszbip.pl sdsturowo.naszsds.pl sdswisniowagora.sisco.info sdswolsztyn.bipweb.pl sdszmigrod.naszbip.pl seka.pl
 sekretariatzs2s.bip.gov.pl selekt.biuletyn.net senior-plus.mirobip.pl senior.kolobrzeg.eu sepolno.bip.policja.gov.pl sgk.bip.gov.pl sgzozlutocin.bip.gov.pl siedlce.kbw.gov.pl
 siedliskabogusz.pl siemianowice.pinb.gov.pl siemianowice.sr.gov.pl sieradz.kbw.gov.pl sigma.org.pl simkujawy.pl simkznkaszuby.pl simmazowsze.pl
-siodemka.tarnow.pl sites.google.com skarpa.naszdps.pl skarzysko.sr.gov.pl skarzyskozkm.bip.gov.pl skdgorzkowice.bip.wikom.pl skierniewice.kbw.gov.pl skierniewice.pinb.gov.pl
+siodemka.tarnow.pl skarpa.naszdps.pl skarzysko.sr.gov.pl skarzyskozkm.bip.gov.pl skdgorzkowice.bip.wikom.pl skierniewice.kbw.gov.pl skierniewice.pinb.gov.pl
 skmgorzkowice.bip.wikom.pl sko-plock.pl sko-skierniewice.bip-e.pl sko-wloclawek.pl sko.nbip.pl sko.tarnobrzeg.pl skobialystok.bip.gov.pl skokrosno.bip.gov.pl
 skopiotrkow.finn.pl skosiedlce.finn.pl skoszczecin.ssdip.bip.gov.pl skrzyszow.naszzlobek.com slaboslyszacyszczecin.bip.gov.pl slaska.bip.policja.gov.pl slawno.sr.gov.pl sliwice.naszops.pl
 slobodka.naszabiblioteka.com sloddwm.bip.gov.pl slowiki.szczecin.pl slubice.policja.gov.pl slubice.sr.gov.pl slupca.sr.gov.pl slupsk.bip.policja.gov.pl slupsk.kbw.gov.pl

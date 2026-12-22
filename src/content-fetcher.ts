@@ -27,6 +27,8 @@ import {
   formatAndSliceOutput,
   looksLikeHtml,
   looksLikeXml,
+  stripInvisible,
+  stripTags,
   upToLastClose,
 } from "./extract.js";
 
@@ -75,6 +77,7 @@ const BROWSER_UA =
 export type DetectedFormat =
   | "pdf"
   | "xlsx"
+  | "docx"
   | "zip"
   | "csv"
   | "tsv"
@@ -155,6 +158,7 @@ export function detectBufferFormat(
     ) {
       return "xlsx";
     }
+    if (buf.includes(Buffer.from("word/document.xml"))) return "docx";
     return "zip";
   }
 
@@ -258,7 +262,8 @@ export function extractTextFromPdfBuffer(buf: Buffer): {
     const dictHeader = rawLatin1.slice(Math.max(0, streamIdx - 350), streamIdx);
     const slice = buf.subarray(dataStart, dataEnd);
 
-    if (/\/Subtype\s*\/Image\b/.test(dictHeader.slice(dictHeader.lastIndexOf("obj")))) {
+    // Without "obj" in the window, all of it belongs to this stream's dictionary.
+    if (/\/Subtype\s*\/Image\b/.test(dictHeader.slice(Math.max(0, dictHeader.lastIndexOf("obj"))))) {
       // Image pixels hold no text and would use up the decompression budget.
     } else if (/\/FlateDecode\b/.test(dictHeader)) {
       let inflated: Buffer | null = null;
@@ -477,9 +482,9 @@ function extractPdfContentStreamText(stream: string, toUnicode: Map<number, stri
     let blockOut = "";
     // Match TJ arrays, Tj literals/hex, or line-break operators (Td, TD, T*, ', ").
     // An array is strings (one level of nested parentheses), hex strings and numbers,
-    // so a `[` without `]` cannot make the scan reread the block.
+    // so a `[` without `]` cannot make the scan reread the block. A number starts only at its first digit.
     const tokenRegex =
-      /\[((?:\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)|<[0-9A-Fa-f\s]*>|[^[\]()<>])*)\]\s*TJ|\((?:\\.|[^\\()])*\)\s*(?:Tj|'|")|<([0-9A-Fa-f\s]+)>\s*Tj|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+T[dD]\b|\bT\*/g;
+      /\[((?:\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)|<[0-9A-Fa-f\s]*>|[^[\]()<>])*)\]\s*TJ|\((?:\\.|[^\\()])*\)\s*(?:Tj|'|")|<([0-9A-Fa-f\s]+)>\s*Tj|(?<![\d.])(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+T[dD]\b|\bT\*/g;
     let tok: RegExpExecArray | null;
     while ((tok = tokenRegex.exec(body)) !== null) {
       if (tok[1] !== undefined) {
@@ -606,6 +611,17 @@ export function readZipArchive(buf: Buffer, maxEntries = 30, maxInflatedBytes = 
   }
 
   return entries;
+}
+
+/** Text of a Word file: a line per paragraph, `|` between table cells, without deleted text and field codes. */
+function extractDocxText(buf: Buffer): string {
+  const document = readZipArchive(buf, 50).find((entry) => entry.fileName === "word/document.xml");
+  const xml = (document?.data.toString("utf8") ?? "")
+    .replace(/<w:(delText|instrText)\b[^<>]*>[^<]*<\/w:\1>/g, "")
+    .replace(/<\/w:p>\s*<\/w:tc>/g, " | ")
+    .replace(/<w:tab\/>/g, " ")
+    .replace(/<\/w:(?:p|tr)>|<w:br\/>/g, "\n");
+  return decodeHtmlEntities(stripTags(xml, "")).trim();
 }
 
 /**
@@ -848,7 +864,7 @@ export function discoverBitstreamsInText(rawText: string, sourceHint?: string): 
   }
 
   // 3) Dataverse (RODBuK, RePOD, ICM): extract datafile IDs or persistentIds
-  const dvFileRegex = /"datafile"\s*:\s*\{[\s\S]*?"id"\s*:\s*(\d+)[\s\S]*?"filename"\s*:\s*"([^"]+)"/g;
+  const dvFileRegex = /"datafile"\s*:\s*\{[^{}]{0,2000}?"id"\s*:\s*(\d+)[^{}]{0,2000}?"filename"\s*:\s*"([^"]+)"/g;
   let dvMatch: RegExpExecArray | null;
   while ((dvMatch = dvFileRegex.exec(rawText)) !== null) {
     const fileId = dvMatch[1];
@@ -870,7 +886,9 @@ export function discoverBitstreamsInText(rawText: string, sourceHint?: string): 
   const urlRegex = /https?:\/\/[^\s"'<>\\)\]]+/gi;
   let uMatch: RegExpExecArray | null;
   while ((uMatch = urlRegex.exec(rawText)) !== null) {
-    const url = uMatch[0].replace(/[.,;]+$/, "");
+    let end = uMatch[0].length;
+    while (".,;".includes(uMatch[0][end - 1])) end -= 1;
+    const url = uMatch[0].slice(0, end);
     const lower = url.toLowerCase();
     // Skip XML schema definitions and namespaces (W3C, OAI-PMH XSD, JATS DTD)
     if (
@@ -942,19 +960,19 @@ export function grepExtractedText(
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].length > 400) {
       longLineRegex.lastIndex = 0;
-      let local = 0;
+      let shownUntil = 0;
       let match: RegExpExecArray | null;
       while ((match = longLineRegex.exec(lines[i])) !== null) {
         matchCount += 1;
-        local += 1;
-        if (snippets.length < maxMatches) {
+        // Compact JSON is one long line, so near matches share a snippet.
+        if (match.index >= shownUntil && snippets.length < maxMatches) {
           const start = Math.max(0, match.index - 180);
           const end = Math.min(lines[i].length, match.index + match[0].length + 180);
+          shownUntil = end;
           const slice = lines[i].slice(start, end).replace(/\s+/g, " ");
           snippets.push(`>> [L${i + 1}] ${start > 0 ? "…" : ""}${slice}${end < lines[i].length ? "…" : ""}`);
         }
         if (match[0].length === 0) longLineRegex.lastIndex += 1;
-        if (local >= 8) break;
       }
       continue;
     }
@@ -1085,7 +1103,10 @@ function parseDocument(buf: Buffer, url: string, contentType: string, options: F
   let discoveredFiles: DiscoveredFile[] = [];
 
   const kind = classifyDocument(buf, url, contentType);
-  if (kind === "image" || kind === "office" || kind === "epub") {
+  if (detectedFormat === "docx") {
+    extractedText = extractDocxText(buf);
+    if (!extractedText) metadata.needsFile = true;
+  } else if (kind === "image" || kind === "office" || kind === "epub") {
     metadata.needsFile = true;
   } else if (detectedFormat === "pdf") {
     const pdf = extractTextFromPdfBuffer(buf);
@@ -1145,6 +1166,8 @@ function parseDocument(buf: Buffer, url: string, contentType: string, options: F
       extractedText = rawText;
     }
   }
+
+  if (options.format !== "raw") extractedText = stripInvisible(extractedText);
 
   // Apply grep for non-tabular formats (XLSX and CSV/TSV already filter rows by grep)
   if (

@@ -35,8 +35,10 @@ export function parseSsdipResults(html: string, columns: readonly string[]) {
       get_record: `bip:${url}`,
     });
   }
-  const total = /znalezionych:\s*(\d+)/.exec(stripTags(html))?.[1];
-  return { total: total === undefined ? rows.length : Number(total), rows };
+  const page = stripTags(html);
+  const total = /znalezionych:\s*(\d+)/.exec(page)?.[1] ?? (/Brak wyników/i.test(page) ? 0 : undefined);
+  if (total === undefined) throw new Error("SSDIP: nie rozpoznano strony wyników, więc nie wiadomo, czy są ogłoszenia.");
+  return { total: Number(total), rows };
 }
 
 export function registerSsdipTools(server: McpServer, env: Env): void {

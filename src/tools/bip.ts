@@ -7,28 +7,20 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { blockedMessage, cachedFetch, FETCH_TIMEOUT_MS, isBlockPage, makeCacheKey, readBodyCapped } from "../cache.js";
-import { decodeBufferWithCharset, fetchAndParseUrl } from "../content-fetcher.js";
+import { decodeBufferWithCharset, fetchAndParseUrl, grepExtractedText } from "../content-fetcher.js";
 import { decodeHtmlEntities, extractCompactHtml, stripTags, upToLastClose } from "../extract.js";
 import { BIP_REGISTER_HOSTS, JST, JST_INDEX_DATE, type JstRow } from "../jst-index.js";
 import { robotsAllows } from "../robots.js";
 import { fetchSourceUrl } from "../source-url.js";
 import type { Env } from "../types.js";
+import { chooseUnit, findUnits, unitPlace } from "./jst-units.js";
 import { fold, InputError, readTool } from "./shared.js";
 
 const UA = "Mozilla/5.0 (compatible; PAMCP; +https://pamcp.pl/connectors)";
 const REGISTER_API = "https://aplikacje.gov.pl/app/bip-back/api/subjects";
 const SEARCH_TTL = 3600;
 const MAX_PAGE_BYTES = 5_000_000;
-
-const TYPES: Record<string, string> = {
-  GM: "gmina miejska",
-  GW: "gmina wiejska",
-  GMW: "gmina miejsko-wiejska",
-  MNP: "miasto na prawach powiatu",
-  P: "powiat",
-  W: "województwo",
-  dzielnica: "dzielnica Warszawy",
-};
+const MAX_MENU_LINKS = 60;
 
 const hostOf = (url: string) => {
   try {
@@ -38,7 +30,6 @@ const hostOf = (url: string) => {
   }
 };
 
-const BY_TERYT = new Map(JST.map((row) => [row[0], row]));
 const PLATFORM_BY_HOST = new Map(JST.filter((row) => row[3]).map((row) => [hostOf(row[3]), row[4]]));
 const JST_HOSTS = new Set(JST.flatMap((row) => [hostOf(row[3]), hostOf(row[5])]).filter(Boolean));
 
@@ -122,14 +113,9 @@ const TOO_MANY = /lista wyników jest zbyt długa|zawęzić kryteria/i;
 const TOTAL = /(?:znaleziono stron|odnalezionych wyników|liczba wyników wyszukiwania|pasujących wyników|liczba znalezionych pozycji)\D{0,20}?(\d+(?:[ \u00a0]\d{3}(?!\d))*)/i;
 
 function unitInfo(row: JstRow) {
-  const [teryt, name, type, bip, platform, www, wordpress, smup] = row;
-  const powiat = type === "P" || type === "W" || type === "MNP" ? undefined : BY_TERYT.get(`${teryt.slice(0, 4)}000`)?.[1];
+  const [, , , bip, platform, www, wordpress, smup] = row;
   return {
-    teryt,
-    name,
-    type: TYPES[type] ?? type,
-    powiat,
-    wojewodztwo: type === "W" ? undefined : BY_TERYT.get(`${teryt.slice(0, 2)}00000`)?.[1],
+    ...unitPlace(row),
     bip: bip || undefined,
     bip_search: bip ? SEARCHABLE.has(platform) : undefined,
     www: www || undefined,
@@ -138,53 +124,16 @@ function unitInfo(row: JstRow) {
   };
 }
 
-const TYPE_WORDS: [RegExp, string[]][] = [
-  [/^(?:powiat|starostwo(?: powiatowe)?)\s+/, ["P"]],
-  [/^(?:wojewodztwo|urzad marszalkowski(?: wojewodztwa)?)\s+/, ["W"]],
-  [/^(?:miasto|urzad miasta)\s+/, ["GM", "MNP", "GMW"]],
-  [/^(?:gmina|urzad gminy|urzad miasta i gminy|wojt gminy)\s+/, ["GW", "GMW", "GM"]],
-  [/^dzielnica\s+/, ["dzielnica"]],
-];
-
-/** Units matching a TERYT prefix or a name; exact names first. */
-function findUnits(query: string): JstRow[] {
-  const q = query.trim();
-  if (/^\d{2,7}$/.test(q)) return JST.filter((row) => row[0].startsWith(q));
-  let name = fold(q).replace(/\s+/g, " ");
-  let types: string[] | undefined;
-  for (const [re, t] of TYPE_WORDS) {
-    if (re.test(name)) {
-      name = name.replace(re, "");
-      types = t;
-      break;
-    }
-  }
-  const pool = types ? JST.filter((row) => types.includes(row[2])) : JST;
-  const folded = (row: JstRow) => fold(row[1]).replace(/^(powiat|wojewodztwo) /, "");
-  const exact = pool.filter((row) => folded(row) === name || fold(row[1]) === name);
-  return exact.length ? exact : pool.filter((row) => folded(row).includes(name));
-}
-
-/** The one census unit for a name or TERYT; several or none raise an InputError naming the source. */
-export function chooseUnit(jednostka: string, source = "BIP"): JstRow {
-  const found = findUnits(jednostka);
-  if (found.length === 1) return found[0];
-  if (!found.length) {
-    throw new InputError(`${source}: nie znaleziono jednostki „${jednostka}” w spisie ${JST_INDEX_DATE}. Podaj nazwę gminy, powiatu lub województwa albo kod TERYT (bip_find_institution).`);
-  }
-  const list = found.slice(0, 12).map((row) => {
-    const info = unitInfo(row);
-    return `${info.teryt} ${info.name} (${info.type}${info.powiat ? `, ${info.powiat}` : ""}${info.wojewodztwo ? `, ${info.wojewodztwo}` : ""})`;
-  });
-  throw new InputError(`${source}: „${jednostka}” pasuje do ${found.length} jednostek. Podaj kod TERYT jako jednostka: ${list.join("; ")}${found.length > 12 ? "; …" : ""}`);
-}
-
 export function registerBipTools(server: McpServer, env: Env): void {
-  /** A page of an allowed host, decoded with its charset. Search pages are cached for an hour, documents not at all. */
-  async function getPage(url: string, init: RequestInit = {}, ttl = SEARCH_TTL): Promise<{ text: string; url: string }> {
+  async function requireRobots(url: string): Promise<void> {
     if (!(await robotsAllows(env.CACHE_KV, url, isBipHost))) {
       throw new InputError(`BIP: robots.txt strony nie pozwala czytać ${url}. Otwórz adres w przeglądarce.`);
     }
+  }
+
+  /** A page of an allowed host, decoded with its charset. Search pages are cached for an hour, documents not at all. */
+  async function getPage(url: string, init: RequestInit = {}, ttl = SEARCH_TTL): Promise<{ text: string; url: string }> {
+    await requireRobots(url);
     const key = makeCacheKey("bip_page", { url, body: init.body?.toString() });
     const cached = ttl > 0 ? await env.CACHE_KV.get(key) : null;
     if (cached !== null) return JSON.parse(cached) as { text: string; url: string };
@@ -198,6 +147,8 @@ export function registerBipTools(server: McpServer, env: Env): void {
       throw new InputError(`BIP: HTTP ${response.status} pod adresem ${finalUrl}`);
     }
     const { buf, truncated } = await readBodyCapped(response, MAX_PAGE_BYTES);
+    // A redirect can lead to a page or a host closed to robots.
+    await requireRobots(finalUrl);
     if (truncated) throw new InputError(`BIP: strona ma ponad 5 MB, nie odczytano jej: ${finalUrl}`);
     const text = decodeBufferWithCharset(buf, response.headers.get("content-type") ?? "");
     if (isBlockPage(text)) throw new InputError(blockedMessage(finalUrl));
@@ -235,10 +186,14 @@ export function registerBipTools(server: McpServer, env: Env): void {
 
   async function searchHtml(row: JstRow, query: string, limit: number) {
     const platform = HTML_PLATFORMS[row[4]];
-    const home = await getPage(row[3]);
-    const request = platform.request(new URL(home.url), query, home.text);
+    // Loads robots.txt once; the two requests below then share it.
+    await requireRobots(row[3]);
+    // Only Netkoncept needs the home page to build the address; the others search while it loads.
+    const direct = platform.request(new URL(row[3]), query, "");
+    const [home, directPage] = await Promise.all([getPage(row[3]), direct && getPage(direct.url, direct.init)]);
+    const request = direct ?? platform.request(new URL(home.url), query, home.text);
     if (!request) return null;
-    const page = await getPage(request.url, request.init);
+    const page = directPage ?? (await getPage(request.url, request.init));
     const onHome = new Set(pageLinks(home.text, home.url).map((link) => link.url));
     const searchPath = new URL(page.url).pathname;
     const start = platform.start?.exec(page.text)?.index;
@@ -259,11 +214,11 @@ export function registerBipTools(server: McpServer, env: Env): void {
     return { total: Number.isNaN(total) ? undefined : total, search_url: request.url, items, note };
   }
 
-  async function menu(row: JstRow, limit: number) {
+  async function menu(row: JstRow) {
     const home = await getPage(row[3]);
     return {
       note: `Ta strona BIP (${row[4] || "platforma nierozpoznana"}) nie ma wyszukiwarki obsługiwanej przez PAMCP, więc nie szukano w treści. Poniżej menu strony głównej; otwórz dział przez bip_get.`,
-      items: pageLinks(home.text, home.url).slice(0, Math.max(limit, 60)).map((link) => ({ title: link.label, url: link.url, get_record: `bip:${link.url}` })),
+      items: pageLinks(home.text, home.url).slice(0, MAX_MENU_LINKS).map((link) => ({ title: link.label, url: link.url, get_record: `bip:${link.url}` })),
     };
   }
 
@@ -282,7 +237,7 @@ export function registerBipTools(server: McpServer, env: Env): void {
       limit: z.number().int().min(1).max(50).default(10).describe("Maksymalna liczba wyników."),
     },
     async ({ query, jednostka, gdzie, limit }) => {
-      const row = chooseUnit(jednostka);
+      const row = chooseUnit(jednostka, "BIP");
       const unit = unitInfo(row);
       if (gdzie === "www") {
         if (!row[6] || !row[5]) throw new InputError(`BIP: strona www jednostki ${unit.name} nie ma wyszukiwarki dostępnej dla programów. Szukaj z gdzie=bip.`);
@@ -299,7 +254,7 @@ export function registerBipTools(server: McpServer, env: Env): void {
       if (!row[3]) throw new InputError(`BIP: spis nie zna adresu BIP jednostki ${unit.name}${unit.www ? `; strona www: ${unit.www}` : ""}.`);
       if (row[4] === "madkom") return { unit, platform: row[4], ...(await searchMadkom(row, query, limit)) };
       const found = HTML_PLATFORMS[row[4]] ? await searchHtml(row, query, limit) : null;
-      return { unit, platform: row[4] || undefined, ...(found ?? (await menu(row, limit))) };
+      return { unit, platform: row[4] || undefined, ...(found ?? (await menu(row))) };
     },
   );
 
@@ -362,13 +317,12 @@ export function registerBipTools(server: McpServer, env: Env): void {
         throw new InputError("BIP: podaj adres strony (https://…) z wyniku bip_search.");
       }
       if (!isBipHost(host)) throw new InputError(`BIP: ${host} nie ma w spisie jednostek ani w rejestrze BIP z ${JST_INDEX_DATE}.`);
-      if (!(await robotsAllows(env.CACHE_KV, url, isBipHost))) throw new InputError(`BIP: robots.txt strony nie pozwala czytać ${url}.`);
+      await requireRobots(url);
       const article = PLATFORM_BY_HOST.get(host.replace(/^www\./, "")) === "madkom" ? /(?:^|\/)(?:([\w-]+),)?a,(\d+),/.exec(new URL(url).pathname) : null;
       if (article) {
         const origin = new URL(url).origin;
         // The form under which Madkom lists withdrawn articles in robots.txt.
-        const robotsForm = `${origin}${article[1] ? `/${article[1]}` : ""}/Article/get/id,${article[2]}.html`;
-        if (!(await robotsAllows(env.CACHE_KV, robotsForm, isBipHost))) throw new InputError(`BIP: robots.txt strony nie pozwala czytać ${url}.`);
+        await requireRobots(`${origin}${article[1] ? `/${article[1]}` : ""}/Article/get/id,${article[2]}.html`);
         const data = JSON.parse((await getPage(`${origin}/api/articles/${article[2]}`, {}, 0)).text) as {
           title?: string;
           content?: string;
@@ -376,7 +330,8 @@ export function registerBipTools(server: McpServer, env: Env): void {
           basicData?: { createInformationDate?: string; active?: string; modify?: string | null; unitName?: string };
           attachments?: { name: string; link: string; size?: number; deleted?: boolean }[];
         };
-        const text = extractCompactHtml(data.content ?? "");
+        const content = extractCompactHtml(data.content ?? "");
+        const text = grep ? grepExtractedText(content, grep).matchedText : content;
         return {
           url,
           title: data.title?.replace(/\s+/g, " ").trim(),
@@ -391,7 +346,11 @@ export function registerBipTools(server: McpServer, env: Env): void {
         };
       }
       const doc = await fetchAndParseUrl(url, { isAllowedHost: isBipHost, grep, offset, maxChars: max_chars, format: "detailed", headers: { "User-Agent": UA } });
-      return [`Adres: ${doc.url}`, `Format: ${doc.detectedFormat}`, "", doc.text].join("\n");
+      await requireRobots(doc.url);
+      const text = doc.metadata.needsFile
+        ? `Serwer nie odczytał treści tego pliku (skan, obraz albo stary format Office). Otwórz go pod adresem powyżej.\n${doc.text}`
+        : doc.text;
+      return [`Adres: ${doc.url}`, `Format: ${doc.detectedFormat}`, "", text].join("\n");
     },
   );
 }

@@ -8,15 +8,14 @@ import { z } from "zod";
 import { cachedFetch, makeCacheKey } from "../cache.js";
 import { decodeHtmlEntities } from "../extract.js";
 import type { Env } from "../types.js";
-import { chooseUnit } from "./bip.js";
-import { InputError, readTool, upstreamError } from "./shared.js";
+import { chooseUnit } from "./jst-units.js";
+import { InputError, POINT, readTool, upstreamError } from "./shared.js";
 
 const BASE = "https://rejestr-urbanistyczny.gov.pl/uslugi-sieciowe";
 const TTL = 86_400;
 const KINDS = { mpzp: "MPZP", pog: "POG" } as const;
 type Kind = keyof typeof KINDS;
 const STATUSES = ["PrawnieWiazacyLubRealizowany", "WTrakciePrzyjmowania", "WOpracowaniu"];
-const POINT = /^(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)$/;
 const PLAN_ID = /^PL\.ZIPPZP\.\d+_\d{2,7}-(MPZP|POG)_[\w.-]{1,200}$/;
 const NOTE =
   "Rejestr Urbanistyczny nie obejmuje wszystkich gmin ani planów. Brak wyniku nie znaczy, że planu nie ma: sprawdź BIP gminy (bip_search) albo usługi mapowe gminy (gugik_find_services).";

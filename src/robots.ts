@@ -27,7 +27,9 @@ export function parseRobots(text: string): Rule[] {
       agents.push(value.toLowerCase());
     } else if (key === "allow" || key === "disallow") {
       inRules = true;
-      if (value && agents.includes("*")) rules.push({ allow: key === "allow", pattern: value });
+      // Paths from URL are percent-encoded, so Polish letters in a pattern must be too.
+      const pattern = value.replace(/[\u0080-\uffff]+/g, encodeURIComponent);
+      if (pattern && agents.includes("*")) rules.push({ allow: key === "allow", pattern });
     }
   }
   return rules;

@@ -1400,7 +1400,9 @@ export function registerRouterTools(
         };
       }
 
-      const args = buildGetRecordArgs(targetTool, resolvedId, params);
+      // bip_get cuts and searches its own text, so it gets the paging arguments and its answer is not cut again.
+      const pagesItself = "max_chars" in targetTool.schema;
+      const args = buildGetRecordArgs(targetTool, resolvedId, pagesItself ? { grep, offset, max_chars, ...params } : params);
       const result = unusableArgs(targetTool, args) ?? (await targetTool.handler(args));
       const rawText = result.content
         .filter((c): c is { type: "text"; text: string } => c.type === "text")
@@ -1413,7 +1415,7 @@ export function registerRouterTools(
       const discoveredFiles = discoverBitstreamsInText(rawText, targetTool.sourceId);
       let bodyText = rawText;
 
-      if (grep && grep.trim().length > 0 && !include_fulltext) {
+      if (grep && grep.trim().length > 0 && !include_fulltext && !pagesItself) {
         const cleanedForGrep = formatAndSliceOutput(rawText, {
           format: format === "raw" ? "raw" : "detailed",
           offset: 0,
@@ -1425,8 +1427,8 @@ export function registerRouterTools(
 
       const slicedMeta = formatAndSliceOutput(bodyText, {
         format: grep ? "raw" : format,
-        offset: include_fulltext ? 0 : offset,
-        maxChars: include_fulltext ? Math.min(6000, Math.floor(max_chars / 2)) : max_chars,
+        offset: include_fulltext || pagesItself ? 0 : offset,
+        maxChars: include_fulltext ? Math.min(6000, Math.floor(max_chars / 2)) : pagesItself ? Infinity : max_chars,
         maxItems: 50,
       });
 

@@ -61,8 +61,13 @@ export function stripInvisible(text: string): string {
 const VOID_TAG_RE = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
 // Bounded attributes: a quote-aware pattern took 11–15 s on hostile input.
 const TAG_RE = /<(\/?)([a-z][a-z0-9]*)\b([^<>]{0,2000})>/gi;
-const HIDDEN_ATTR_RE =
-  /(?:^|\s)(?:hidden(?=[\s=/]|$)|style\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d])|opacity\s*:\s*0(?![.\d])|(?:left|top|text-indent)\s*:\s*-\d{3,}))/i;
+const HIDDEN_STYLE_RE =
+  /(?:^|\s)style\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d])|opacity\s*:\s*0(?![.\d])|(?:left|top|text-indent)\s*:\s*-\d{3,})/i;
+
+/** The word `hidden` inside a quoted value is a class name (Tailwind `hidden md:block`), not the attribute. */
+function hasHiddenAttribute(attributes: string): boolean {
+  return HIDDEN_STYLE_RE.test(attributes) || /(?:^|\s)hidden(?=[\s=/]|$)/i.test(attributes.replace(/"[^"]*"|'[^']*'/g, '""'));
+}
 
 /**
  * Marks elements hidden by the `hidden` attribute or inline CSS, so text a
@@ -83,7 +88,7 @@ function markHiddenBlocks(html: string): string {
       if (top?.hidden) blocks.push([top.start, TAG_RE.lastIndex]);
     } else if (!m[3].endsWith("/")) {
       if (!stack) open.set(name, (stack = []));
-      stack.push({ start: m.index, hidden: HIDDEN_ATTR_RE.test(m[3]) });
+      stack.push({ start: m.index, hidden: hasHiddenAttribute(m[3]) });
     }
   }
   if (blocks.length === 0) return html;

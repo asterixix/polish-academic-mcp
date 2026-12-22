@@ -547,6 +547,14 @@ test("SSDIP: wiersze tabeli wyników z adresem dla bip_get, fraza w ścieżce be
   assert.equal(upstream.mock.callCount(), 1);
 });
 
+test("SSDIP: brak wyników to zero, a nierozpoznana strona to błąd", async (t) => {
+  const { call } = await router(t, "ssdip", (url) =>
+    new Response(url.includes("name:brak") ? "<p>Brak wyników wyszukiwania dla podanych kryteriów</p>" : "<h1>Przerwa techniczna</h1>"),
+  );
+  assert.match((await call("search", { sources: ["ssdip"], query: "brak" })).text, /"total":0/);
+  assert.match((await call("search", { sources: ["ssdip"], query: "odpady" })).text, /nie rozpoznano strony wyników/);
+});
+
 test("dane.gov.pl: samorzad zawęża wyszukiwanie do instytucji samorządowych", async (t) => {
   const { call } = await router(t, "dane", (url) => {
     if (url.includes("/institutions?")) {
@@ -611,6 +619,8 @@ test("EZiUDP: tylko wpisy samej jednostki, bez przedrostków WMS= i WFS=", async
       data: [
         { teryt: "1206", zbior: "Ewidencja Gruntów i Budynków (EGiB)", uslugi: { przegladania: ["WMS=https://a.example/wms"] } },
         { teryt: "120616_2", zbior: "Zbiór danych przestrzennych dla miejscowych planów (MPZP)", uslugi: { pobierania: ["WFS=https://b.example/wfs"] } },
+        { teryt: "1261", zbior: "Wpis pod kodem powiatu" },
+        { teryt: "126101_1", zbior: "Wpis pod kodem gminy" },
       ],
     });
   });
@@ -619,11 +629,16 @@ test("EZiUDP: tylko wpisy samej jednostki, bez przedrostków WMS= i WFS=", async
   assert.equal(new URL(asked).searchParams.get("teryt"), "1206");
   assert.match(out.text, /"uslugi":\[\{"typ":"WMS","url":"https:\/\/a\.example\/wms"\}\]/);
   assert.doesNotMatch(out.text, /MPZP/);
+  // A city with powiat rights has entries under both codes.
+  const city = await call("search", { operation: "gugik_find_services", filters: { jednostka: "Kraków" } });
+  assert.equal(new URL(asked).searchParams.get("teryt"), "1261");
+  assert.match(city.text, /pod kodem powiatu.*pod kodem gminy/s);
 });
 
 test("SMUP: wskaźnik dla gminy po numerze SMUP ze spisu, brak roku przechodzi do poprzedniego", async (t) => {
   const bodies: string[] = [];
   const { call } = await router(t, "smup", (url, init) => {
+    if (url.includes("GetWyszukajWskazniki/nieznane")) return new Response('{"title":"Not Found"}', { status: 404 });
     if (url.includes("GetWyszukajWskazniki")) {
       assert.match(url, /GetWyszukajWskazniki\/odpady%20komunalne\/true\/pl$/);
       return json([{ id_zmiennej: 201, nazwa_zmiennej: "Odpady biodegradowalne zebrane selektywnie", nazwa_obszaru: "Ochrona Środowiska", nazwa_uslugi: "Odpady", nazwa_wymiaru: "Jakość" }]);
@@ -634,6 +649,9 @@ test("SMUP: wskaźnik dla gminy po numerze SMUP ze spisu, brak roku przechodzi d
   });
   const found = await call("search", { sources: ["smup"], query: "odpady/komunalne" });
   assert.match(found.text, /"get_record":"smup:201"/);
+  const none = await call("search", { sources: ["smup"], query: "nieznane" });
+  assert.equal(none.error, false, none.text);
+  assert.match(none.text, /"total":0/);
   const out = await call("get_record", { id: "smup:201", params: { jednostka: "1206162" } });
   assert.equal(out.error, false, out.text);
   const year = new Date().getUTCFullYear();

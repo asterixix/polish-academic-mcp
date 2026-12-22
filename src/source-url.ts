@@ -113,7 +113,7 @@ function publicAddressCheck(): Promise<{ lookup: Lookup; refuseLiteral: (hostnam
 
 /** A read-only request through node:http(s) that connects only to public addresses. */
 async function fetchPublicAddress(url: URL, options: RequestInit): Promise<Response> {
-  const [{ lookup, refuseLiteral }, http, https, { Readable }, zlib] = await Promise.all([
+  const [{ lookup, refuseLiteral }, http, https, { pipeline, Readable }, zlib] = await Promise.all([
     publicAddressCheck(), import("node:http"), import("node:https"), import("node:stream"), import("node:zlib"),
   ]);
   refuseLiteral(url.hostname);
@@ -136,24 +136,37 @@ async function fetchPublicAddress(url: URL, options: RequestInit): Promise<Respo
       url,
       { method, headers: { "accept-encoding": "gzip", ...headers }, lookup, signal: options.signal ?? undefined },
       (res) => {
-        const gzip = res.headers["content-encoding"] === "gzip";
-        const responseHeaders = new Headers();
-        for (const [key, value] of Object.entries(res.headers)) {
-          if (value === undefined || (gzip && (key === "content-encoding" || key === "content-length"))) continue;
-          for (const item of Array.isArray(value) ? value : [value]) responseHeaders.append(key, item);
+        // An exception in this callback would leave the caller waiting: Response refuses statuses outside 200-599.
+        try {
+          const encoding = res.headers["content-encoding"]?.toLowerCase() ?? "";
+          // Some servers send br or deflate without being asked; the flush options accept an empty or cut body, as fetch does.
+          const decoder = ["gzip", "x-gzip", "deflate"].includes(encoding)
+            ? zlib.createUnzip({ finishFlush: zlib.constants.Z_SYNC_FLUSH })
+            : encoding === "br"
+              ? zlib.createBrotliDecompress({ finishFlush: zlib.constants.BROTLI_OPERATION_FLUSH })
+              : null;
+          const responseHeaders = new Headers();
+          for (const [key, value] of Object.entries(res.headers)) {
+            if (value === undefined || (decoder && (key === "content-encoding" || key === "content-length"))) continue;
+            for (const item of Array.isArray(value) ? value : [value]) responseHeaders.append(key, item);
+          }
+          const status = res.statusCode ?? 502;
+          const init = { status, statusText: res.statusMessage, headers: responseHeaders };
+          if (method === "HEAD" || [204, 205, 304].includes(status)) {
+            res.resume();
+            return resolve(new Response(null, init));
+          }
+          // pipeline closes the socket when the reader stops early; its error also reaches the returned stream.
+          const stream = decoder ? pipeline(res, decoder, () => {}) : res;
+          resolve(new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, init));
+        } catch (error) {
+          res.destroy();
+          reject(error);
         }
-        const status = res.statusCode ?? 502;
-        if (method === "HEAD" || [204, 205, 304].includes(status)) {
-          res.resume();
-          return resolve(new Response(null, { status, statusText: res.statusMessage, headers: responseHeaders }));
-        }
-        const stream = gzip ? res.pipe(zlib.createGunzip()) : res;
-        if (gzip) res.on("error", (error) => stream.destroy(error));
-        const webStream = Readable.toWeb(stream) as ReadableStream<Uint8Array>;
-        resolve(new Response(webStream, { status, statusText: res.statusMessage, headers: responseHeaders }));
       },
     );
-    request.on("error", reject);
+    // node:http reports a timeout as AbortError, which cachedFetch would retry.
+    request.on("error", (error) => reject(options.signal?.aborted ? options.signal.reason : error));
     request.end(body);
   });
 }

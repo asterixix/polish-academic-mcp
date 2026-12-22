@@ -7,14 +7,13 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { cachedFetch, makeCacheKey } from "../cache.js";
 import type { Env } from "../types.js";
-import { chooseUnit } from "./bip.js";
-import { fold, InputError, readTool, upstreamError } from "./shared.js";
+import { chooseUnit } from "./jst-units.js";
+import { fold, InputError, POINT, readTool, upstreamError } from "./shared.js";
 
 const UUG = "https://services.gugik.gov.pl/uug/";
 const ULDK = "https://uldk.gugik.gov.pl/";
 const EZIUDP = "https://integracja.gugik.gov.pl/eziudp/api.php";
 const TTL = 86_400;
-const POINT = /^(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)$/;
 const PARCEL_FIELDS = ["id", "voivodeship", "county", "commune", "region", "parcel"];
 
 type Place = Record<string, string | null>;
@@ -93,14 +92,17 @@ export function registerGugikTools(server: McpServer, env: Env): void {
     },
     async ({ jednostka, temat }) => {
       const [teryt, name, type] = chooseUnit(jednostka, "EZiUDP");
-      const code = type === "W" ? teryt.slice(0, 2) : type === "P" ? teryt.slice(0, 4) : `${teryt.slice(0, 6)}_${teryt[6]}`;
+      const gmina = `${teryt.slice(0, 6)}_${teryt[6]}`;
+      const powiat = teryt.slice(0, 4);
+      // A city with powiat rights registers its services under both codes.
+      const codes = type === "W" ? [teryt.slice(0, 2)] : type === "P" ? [powiat] : type === "MNP" ? [powiat, gmina] : [gmina];
       // The API matches a TERYT prefix, so a powiat also returns its gminy; keep the unit's own entries only.
-      const data = JSON.parse(await get(`${EZIUDP}?${new URLSearchParams({ teryt: code, format: "json" })}`)) as {
+      const data = JSON.parse(await get(`${EZIUDP}?${new URLSearchParams({ teryt: codes[0], format: "json" })}`)) as {
         data?: { teryt: string; zbior: string; organ?: string; obszar?: string; tematy?: string[]; data_dodania?: string; uslugi?: Record<string, string[]> }[];
       };
       const wanted = temat && fold(temat);
       const items = (data.data ?? [])
-        .filter((d) => d.teryt === code && (!wanted || fold(`${d.zbior} ${d.tematy?.join(" ") ?? ""}`).includes(wanted)))
+        .filter((d) => codes.includes(d.teryt) && (!wanted || fold(`${d.zbior} ${d.tematy?.join(" ") ?? ""}`).includes(wanted)))
         .map((d) => ({
           zbior: d.zbior,
           organ: d.organ,
@@ -112,7 +114,7 @@ export function registerGugikTools(server: McpServer, env: Env): void {
             return i > 0 ? { typ: s.slice(0, i), url: s.slice(i + 1) } : { url: s };
           }),
         }));
-      return { jednostka: `${teryt} ${name}`, teryt_eziudp: code, items };
+      return { jednostka: `${teryt} ${name}`, teryt_eziudp: codes.join(", "), items };
     },
   );
 }

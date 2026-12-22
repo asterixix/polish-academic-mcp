@@ -256,6 +256,9 @@ def hostname(url):
     return re.sub(r"^www\.", "", host) if "." in host else ""
 
 
+# Anyone can publish on these, so a page there is not a BIP page even if the register links to one.
+GENERAL_SITES = {"facebook.com", "sites.google.com", "onet.pl"}
+
 # "No such name" and "no address record"; anything else (timeouts, a busy resolver) proves nothing.
 NOT_FOUND = {getattr(socket, "EAI_NONAME", -2), getattr(socket, "EAI_NODATA", -5), 11001, 11004}
 
@@ -359,6 +362,7 @@ def main():
     alive = check_dns(hosts | register_hosts)
     dead = (hosts | register_hosts) - alive
     log("bez DNS albo z adresem niepublicznym:", len(dead))
+    alive -= GENERAL_SITES
     for row in rows:  # an address whose domain lapsed could be registered by anyone
         row[3], row[5] = (clean_url(u) if hostname(u) in alive else "" for u in (row[3], row[5]))
         if not row[3]:

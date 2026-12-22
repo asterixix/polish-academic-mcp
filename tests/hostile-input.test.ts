@@ -1,8 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deflateRawSync, deflateSync } from "node:zlib";
+import { once } from "node:events";
+import http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
+import type { AddressInfo } from "node:net";
+import { brotliCompressSync, deflateRawSync, deflateSync, gzipSync } from "node:zlib";
 import { readTextCapped } from "../src/cache.js";
-import { parseDocumentBuffer } from "../src/content-fetcher.js";
+import { discoverBitstreamsInText, grepExtractedText, parseDocumentBuffer } from "../src/content-fetcher.js";
 import { extractCompactHtml, stripTags } from "../src/extract.js";
 import { cutSearchOutput } from "../src/router.js";
 import { fetchSourceUrl } from "../src/source-url.js";
@@ -45,6 +49,7 @@ test("hidden text is marked, not dropped", () => {
   }
   assert.doesNotMatch(extractCompactHtml("<div hidden><p>tekst bez końca"), /ukryte/);
   assert.doesNotMatch(extractCompactHtml('<div data-style="display:none">X</div>'), /ukryte/);
+  assert.doesNotMatch(extractCompactHtml('<div class="menu hidden lg:flex">X</div>'), /ukryte/);
 });
 
 test("invisible characters and broken entities", () => {
@@ -68,6 +73,7 @@ test("hostile PDF text streams are read in linear time", () => {
   const url = "https://example.org/a.pdf";
   fast("BT without ET", () => parseDocumentBuffer(pdf({ data: "ET " + "BT ".repeat(N * 2) }), url));
   fast("[ without ]", () => parseDocumentBuffer(pdf({ data: "BT " + "[ ".repeat(N * 2) + "ET" }), url));
+  fast("digits without Td", () => parseDocumentBuffer(pdf({ data: "BT " + "1".repeat(N * 5) + " ET" }), url));
   const text = parseDocumentBuffer(pdf({ data: "BT [(Ala) -200 (ma (kota))] TJ ET" }), url).text;
   assert.match(text, /Ala/);
   assert.match(text, /kota/);
@@ -128,6 +134,38 @@ test("decompression bombs are refused with the file address", () => {
   assert.throws(() => parseDocumentBuffer(twoStreams, "https://example.org/bomb.pdf"), bomb);
 });
 
+test("file links are found in linear time", () => {
+  fast("dots after an address", () => discoverBitstreamsInText("http://" + ".".repeat(N * 5) + "x"));
+  fast("datafile without filename", () => discoverBitstreamsInText('"datafile":{"id":1,'.repeat(N / 4)));
+  const dataverse = JSON.stringify({ datafile: { id: 7, persistentId: "", filename: "wyniki.csv" } });
+  assert.deepEqual(discoverBitstreamsInText(`${dataverse} https://a.pl/b.pdf.,`).map((f) => f.url), [
+    "https://repod.icm.edu.pl/api/access/datafile/7",
+    "https://a.pl/b.pdf",
+  ]);
+});
+
+test("a PDF image with a long dictionary does not use up the decompression budget", () => {
+  const image = { dict: `/Subtype /Image /Filter /FlateDecode /Note (${"x".repeat(600)}) `, data: deflateSync(Buffer.alloc(60 * 1024 * 1024)) };
+  assert.match(parseDocumentBuffer(pdf(image, { data: "BT (Uchwala) Tj ET" }), "https://example.org/a.pdf").text, /Uchwala/);
+});
+
+test("Word files: text of .docx, a clear mark for old .doc", () => {
+  const xml = "<w:document><w:p><w:r><w:t>Zarządzenie</w:t></w:r><w:r><w:delText>stare</w:delText></w:r></w:p><w:p><w:r><w:t>Koszt &lt; 5</w:t></w:r></w:p></w:document>";
+  const docx = zip({ "[Content_Types].xml": "<Types/>", "word/document.xml": xml });
+  // Madkom serves attachments under addresses without an extension.
+  for (const url of ["https://example.org/a.docx", "https://example.org/get.html?id=5"]) {
+    assert.equal(parseDocumentBuffer(docx, url).text, "Zarządzenie\nKoszt < 5");
+  }
+  const doc = parseDocumentBuffer(Buffer.concat([Buffer.from("d0cf11e0a1b11ae1", "hex"), Buffer.alloc(600)]), "https://example.org/get.html?id=6");
+  assert.equal(doc.metadata.needsFile, true);
+  assert.equal(doc.text, "");
+});
+
+test("grep counts every match in one long JSON line", () => {
+  const rows = Array.from({ length: 60 }, (_, id) => ({ rok: 2025, id, opis: "x".repeat(20) }));
+  assert.equal(grepExtractedText(JSON.stringify({ rows }), "2025").matchCount, 60);
+});
+
 test("oversized responses are an error, not half a document", async () => {
   const body = new ReadableStream<Uint8Array>({
     pull(controller) {
@@ -148,6 +186,44 @@ test("hosts that lead to private addresses are refused before connecting", async
     await assert.rejects(fetchSourceUrl(url, anyHost, {}), /sieci prywatnej/, url);
   }
   await assert.rejects(fetchSourceUrl("http://nie-istnieje.invalid/", anyHost, {}));
+});
+
+test("local transport: compression, odd statuses, timeouts and cancelled bodies", async (t) => {
+  let closed = 0;
+  const server = http.createServer((request, response) => {
+    response.on("close", () => (closed += 1));
+    const send = (encoding: string, body: Buffer) => response.writeHead(200, { "content-encoding": encoding }).end(body);
+    if (request.url === "/br") return send("br", brotliCompressSync("treść"));
+    if (request.url === "/deflate") return send("deflate", deflateSync("treść"));
+    if (request.url === "/gzip") return send("GZIP", gzipSync("treść"));
+    if (request.url === "/empty") return send("gzip", Buffer.alloc(0));
+    if (request.url === "/999") return response.writeHead(999).end("x");
+    if (request.url === "/endless") return response.writeHead(200, { "content-encoding": "gzip" }).write(gzipSync(Buffer.alloc(1_000_000)));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address() as AddressInfo;
+  // The address check refuses 127.0.0.1, so a public name is sent to the test server here.
+  const original = http.request;
+  const replaced = t.mock.method(http, "request", ((url: URL, options: http.RequestOptions, callback: (res: http.IncomingMessage) => void) =>
+    original(`http://127.0.0.1:${port}${url.pathname}`, { ...options, lookup: undefined }, callback)) as typeof http.request);
+  syncBuiltinESMExports();
+  t.after(() => {
+    replaced.mock.restore();
+    syncBuiltinESMExports();
+    server.closeAllConnections();
+    server.close();
+  });
+  const get = async (path: string, init: RequestInit = {}) => (await fetchSourceUrl(`http://example.org${path}`, () => true, init)).response;
+
+  for (const path of ["/br", "/deflate", "/gzip"]) assert.equal(await (await get(path)).text(), "treść", path);
+  assert.equal(await (await get("/empty")).text(), "");
+  await assert.rejects(get("/999"), RangeError);
+  await assert.rejects(get("/silent", { signal: AbortSignal.timeout(100) }), { name: "TimeoutError" });
+  const before = closed;
+  await (await get("/endless")).body?.cancel();
+  for (let i = 0; i < 40 && closed === before; i++) await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.ok(closed > before, "połączenie zostało otwarte");
 });
 
 test("JSON answers are cut by whole records", () => {
