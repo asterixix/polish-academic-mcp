@@ -74,12 +74,15 @@ interface CacheEntry {
 
 class MemoryCacheStore implements CacheStore {
   private readonly entries = new Map<string, CacheEntry>();
+  private chars = 0;
+
+  constructor(private readonly maxChars: number) {}
 
   async get(key: string): Promise<string | null> {
     const entry = this.entries.get(key);
     if (!entry) return null;
     if (entry.expiresAtMs !== undefined && entry.expiresAtMs <= Date.now()) {
-      this.entries.delete(key);
+      this.remove(key);
       return null;
     }
     return entry.value;
@@ -90,16 +93,28 @@ class MemoryCacheStore implements CacheStore {
       typeof options?.expirationTtl === "number" && Number.isFinite(options.expirationTtl)
         ? Date.now() + Math.max(1, Math.floor(options.expirationTtl)) * 1000
         : undefined;
+    this.remove(key);
     this.entries.set(key, { value, expiresAtMs });
+    this.chars += value.length;
+    for (const oldest of this.entries.keys()) {
+      if (this.chars <= this.maxChars) break;
+      this.remove(oldest);
+    }
   }
 
   async delete(key: string): Promise<void> {
+    this.remove(key);
+  }
+
+  private remove(key: string): void {
+    this.chars -= this.entries.get(key)?.value.length ?? 0;
     this.entries.delete(key);
   }
 }
 
-export function createMemoryCacheStore(): CacheStore {
-  return new MemoryCacheStore();
+/** A long-running server passes `maxChars`: the oldest entries are dropped above that total length. */
+export function createMemoryCacheStore(maxChars = Infinity): CacheStore {
+  return new MemoryCacheStore(maxChars);
 }
 
 // ponytail: 30s hard cap is a single shared constant. Bump when the slowest

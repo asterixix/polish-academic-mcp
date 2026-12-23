@@ -69,8 +69,12 @@ export function PrivacyPage() {
           zasobów, diagnozowania jakości odpowiedzi i ochrony przed nadużyciami (art. 6 ust. 1 lit. b
           oraz f RODO). Nie prowadzimy profilowania behawioralnego, reklamowego ani śledzenia
           międzywitrynowego. Dane kont i skróty tokenów są przechowywane w bazie Cloudflare D1
-          (SQLite). Odpowiedzi baz źródłowych trzymamy tymczasowo (od 5 minut do 24 godzin) w pamięci
-          Workera i w Cloudflare Cache API w centrum danych, które obsłużyło zapytanie, a wybrane
+          (SQLite). Bazy źródłowe odpytuje serwer w Polsce (Mikr.us) albo Worker
+          Cloudflare, gdy ten serwer jest niedostępny lub baza go nie wpuszcza. Serwer w Polsce dostaje
+          nazwę narzędzia i parametry zapytania, bez danych konta, i nie zapisuje ich na dysku ani w
+          logach. Odpowiedzi baz źródłowych trzymamy tymczasowo (od 5 minut do 24 godzin) w pamięci
+          serwera w Polsce, w pamięci Workera i w Cloudflare Cache API w centrum danych, które
+          obsłużyło zapytanie, a wybrane
           katalogi pobierane bez parametrów także w Cloudflare KV. Nazwa wpisu w Cache API to skrót
           SHA-256 klucza i nie zawiera treści zapytania.
         </p>
@@ -97,6 +101,10 @@ export function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             <strong>Cloudflare, Inc.</strong> — infrastruktura chmurowa (Workers, D1, KV),
+          </li>
+          <li>
+            <strong>UW-TEAM.org Jakub Mrugalski (Mikr.us)</strong> — serwer w Polsce, który odpytuje
+            bazy źródłowe,
           </li>
           <li>
             <strong>Publiczne bazy źródłowe</strong> (lista w{" "}

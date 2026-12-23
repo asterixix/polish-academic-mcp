@@ -9,6 +9,9 @@ export interface CloudEnv {
   ASSETS?: Fetcher;
   /** Ten sam Worker; jego fetch() podlega placement, a handler crona nie. */
   SELF?: Fetcher;
+  /** Serwer w Polsce (cloud/executor) przez Workers VPC. Bez niego albo bez klucza Worker pobiera dane sam. */
+  EXECUTOR?: Fetcher;
+  EXECUTOR_KEY?: string;
   waitUntil?: (task: Promise<unknown>) => void;
   OPENAI_APPS_CHALLENGE?: string;
 
@@ -160,15 +163,22 @@ export function wrapKv(
   };
 }
 
-export function toCoreEnv(env: CloudEnv): CoreEnv {
+/** Klucze do baz, wspólne dla Workera i serwera w Polsce. */
+export function sourceCredentials(env: CloudEnv) {
   return {
-    CACHE_KV: wrapKv(env.CACHE_KV, env.waitUntil, env.PUBLIC_BASE_URL?.trim().replace(/\/$/, "") || undefined),
     BDL_CLIENT_ID: env.BDL_CLIENT_ID,
     PBN_APP_ID: env.PBN_APP_ID,
     PBN_APP_TOKEN: env.PBN_APP_TOKEN,
     PBN_USER_TOKEN: env.PBN_USER_TOKEN,
     CORE_API_KEY: env.CORE_API_KEY,
     EUROPEANA_API_KEY: env.EUROPEANA_API_KEY,
+  };
+}
+
+export function toCoreEnv(env: CloudEnv): CoreEnv {
+  return {
+    ...sourceCredentials(env),
+    CACHE_KV: wrapKv(env.CACHE_KV, env.waitUntil, env.PUBLIC_BASE_URL?.trim().replace(/\/$/, "") || undefined),
     OPENALEX_API_KEY: env.OPENALEX_API_KEY,
     HOSTED: true,
     waitUntil: env.waitUntil,

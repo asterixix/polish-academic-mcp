@@ -25,6 +25,29 @@ Błąd 404 Worker pamięta przez 5 minut. Publiczny router MCP powstaje raz na i
 | [pamcp.pl/connectors](https://pamcp.pl/connectors) | Dokumentacja i kontakt do wsparcia |
 | [pamcp.pl/privacy](https://pamcp.pl/privacy) i [pamcp.pl/terms](https://pamcp.pl/terms) | Polityka prywatności i regulamin |
 
+### Serwer w Polsce
+
+Wywołania narzędzi Worker przekazuje usłudze z katalogu [cloud/executor](../cloud/executor/) na VPS w Polsce, więc bazy widzą polski adres IP. Konta, limity, logi i strona zostają na Cloudflare. RePOD, Dane Badawcze UW i PPM są wtedy czytane bezpośrednio, a `urbanistyka` działa zdalnie tylko tą drogą.
+
+Połączenie idzie przez Workers VPC: binding `EXECUTOR` w [konfiguracji](../cloud/wrangler.jsonc), tunel `pamcp-mikrus` i nagłówek z kluczem `EXECUTOR_KEY`. Usługa nie ma adresu w internecie ani portu na VPS. Klucze do baz Worker wysyła w zapytaniu, dlatego są tylko w jego sekretach.
+
+Zapytania, które wskazują NCN, zawsze wykonuje Worker, bo zapora portalu zatrzymuje serwer w Polsce. Pozostałe Worker pobiera sam, gdy brakuje bindingu lub klucza, usługa nie przyjmie zapytania w 3 sekundy, zwróci błąd HTTP, zerwie połączenie albo ma inną wersję pakietu. Zapisuje wtedy w Workers Logs zdarzenie `executor_unavailable`, a kontrola źródeł dodaje ostrzeżenie `executor` w karcie **Zdarzenia**. Usunięcie sekretu `EXECUTOR_KEY` wyłącza przekazywanie.
+
+Pierwsze uruchomienie na VPS z Dockerem:
+
+1. Sklonuj repozytorium do `/opt/pamcp`.
+2. W `cloud/executor` utwórz z prawami `600` pliki `.env.executor` (`EXECUTOR_KEY=…`, np. z `openssl rand -hex 32`) i `.env.tunnel` (`TUNNEL_TOKEN=…`).
+3. Uruchom `docker compose -f cloud/executor/docker-compose.yml up -d --build`.
+4. Ustaw ten sam klucz w Workerze: `wrangler secret put EXECUTOR_KEY`.
+
+Po każdym wydaniu zaktualizuj usługę. Do tego czasu Worker z nową wersją pobiera dane sam:
+
+```sh
+cd /opt/pamcp && git pull --ff-only && docker compose -f cloud/executor/docker-compose.yml up -d --build
+```
+
+Kontener ma limit 512 MB pamięci i niższy priorytet procesora, a tunel 128 MB. Usługa nie zapisuje treści zapytań. Odpowiedzi baz trzyma w pamięci do 24 godzin, łącznie do 64 mln znaków.
+
 ### Weryfikacja przed wydaniem
 
 Strona w [cloud/web](../cloud/web/README.md) buduje się w Astro i wymaga Node 22.23.4 lub nowszego. Pliki `.node-version` wskazują wersję 24. Uruchom w katalogu głównym repozytorium:
@@ -50,9 +73,9 @@ Przed wdrożeniem na koncie Cloudflare powiązanym z pamcp.pl:
 6. Dla narzędzi `europeana_*` ustaw sekret `EUROPEANA_API_KEY` (dla usługi publicznej klucz projektowy).
 7. Jeśli potrzebujesz konta recenzenckiego, ustaw sekrety `REVIEWER_DEMO_EMAIL` i `REVIEWER_DEMO_PASSWORD`.
 
-Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp`, `rspo`, `plock_genea` i `urbanistyka`) nie działają w Workerze.
+Źródła oznaczone `localOnly` (dziś `vat`, `kvk`, `nid`, `ceidg`, `uprp`, `rspo` i `plock_genea`) nie działają w Workerze.
 
-Serwery RePOD, Danych Badawczych UW i Polskiej Platformy Medycznej odpowiadają Workerom stroną sprawdzającą, czy zapytanie wysłał człowiek. Worker jej nie obchodzi. Metadane tych baz czyta z otwartych rejestrów: RePOD i Dane Badawcze UW z DataCite (bez klucza), PPM z OpenAlex. OpenAlex wymaga bezpłatnego klucza z [ustawień konta](https://openalex.org/settings/api), ustawionego jako sekret `OPENALEX_API_KEY`. Bez niego PPM ma w panelu stan „brak klucza”. Serwer lokalny pyta te serwisy bezpośrednio.
+Serwery RePOD, Danych Badawczych UW i Polskiej Platformy Medycznej odpowiadają Workerom stroną sprawdzającą, czy zapytanie wysłał człowiek. Worker jej nie obchodzi. Gdy nie działa [serwer w Polsce](#serwer-w-polsce), metadane tych baz czyta z otwartych rejestrów: RePOD i Dane Badawcze UW z DataCite (bez klucza), PPM z OpenAlex. OpenAlex wymaga bezpłatnego klucza z [ustawień konta](https://openalex.org/settings/api), ustawionego jako sekret `OPENALEX_API_KEY`. Bez niego PPM ma w panelu stan „brak klucza”. Serwer lokalny pyta te serwisy bezpośrednio.
 
 Worker działa w centrum danych najbliższym Warszawie (`placement` w [konfiguracji](../cloud/wrangler.jsonc)), bo część polskich serwerów odrzuca ruch spoza Europy. Miejsce wykonania podaje nagłówek odpowiedzi `cf-placement`, np. `remote-WAW`. Cron nie podlega temu ustawieniu, dlatego sprawdza źródła przez binding `SELF`, czyli własny `fetch()`.
 

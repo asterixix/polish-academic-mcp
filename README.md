@@ -486,11 +486,11 @@ Ta sekcja streszcza zasady prywatności serwera lokalnego (`polish-academic-mcp`
 2. **Wykorzystanie i przechowywanie (Usage and Storage):**
    - Dane służą do logowania, obsługi wywołań w trybie tylko do odczytu, egzekwowania limitów, diagnostyki i ochrony przed nadużyciami.
    - Konta, skróty tokenów, liczniki i logi są w bazie Cloudflare D1.
-   - Odpowiedzi baz źródłowych są tymczasowo buforowane: lokalnie w pamięci procesu, zdalnie w pamięci Workera, w Cache API i, dla wybranych katalogów, w Cloudflare KV.
+   - Odpowiedzi baz źródłowych są tymczasowo buforowane: lokalnie w pamięci procesu, zdalnie w pamięci serwera w Polsce i Workera, w Cache API i, dla wybranych katalogów, w Cloudflare KV.
 3. **Udostępnianie podmiotom trzecim (Third-Party Sharing):**
    - Nie sprzedajemy danych osobowych i nie udostępniamy ich podmiotom reklamowym.
    - Zapytania, bez danych konta, trafiają do publicznych API [baz z katalogu](https://pamcp.pl/docs#katalog).
-   - Infrastrukturę serwera zdalnego dostarcza Cloudflare, Inc. Przy logowaniu przez ORCID dane przetwarza też ORCID, Inc.
+   - Infrastrukturę serwera zdalnego dostarczają Cloudflare, Inc. i UW-TEAM.org Jakub Mrugalski (Mikr.us, serwer w Polsce, który odpytuje bazy i nie zapisuje treści zapytań). Przy logowaniu przez ORCID dane przetwarza też ORCID, Inc.
 4. **Okres przechowywania (Data Retention):**
    - Dane konta: do usunięcia konta.
    - Kody autoryzacyjne OAuth: 10 minut. Tokeny dostępowe: 1 godzina. Tokeny odświeżające: 30 dni lub do odwołania.

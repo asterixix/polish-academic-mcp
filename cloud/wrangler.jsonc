@@ -28,6 +28,8 @@
   "placement": { "region": "gcp:europe-central2" },
   // Binding do siebie: placement działa tylko dla fetch(), więc cron sprawdza źródła przez niego.
   "services": [{ "binding": "SELF", "service": "polish-academic-mcp" }],
+  // Serwer w Polsce (cloud/executor) za tunelem, bez adresu w internecie. Działa po ustawieniu sekretu EXECUTOR_KEY.
+  "vpc_services": [{ "binding": "EXECUTOR", "service_id": "01a2a030-3c8f-7271-ae69-108a0bf01bd2" }],
   // MCP router search fans out to many upstream APIs; free plan caps at 50 subrequests, paid default 10k.
   "limits": {
     "cpu_ms": 300000,
@@ -111,6 +113,7 @@
   //   npx wrangler secret put ORCID_CLIENT_ID / ORCID_CLIENT_SECRET
   //   npx wrangler secret put CF_API_TOKEN
   //   npx wrangler secret put BDL_CLIENT_ID / PBN_APP_ID / PBN_APP_TOKEN / EUROPEANA_API_KEY / OPENALEX_API_KEY
+  //   npx wrangler secret put EXECUTOR_KEY (ten sam co w cloud/executor/.env.executor na serwerze)
   //   npx wrangler secret put REVIEWER_DEMO_EMAIL / REVIEWER_DEMO_PASSWORD
   // Local: copy .dev.vars.example → .dev.vars (gitignored).
 }
