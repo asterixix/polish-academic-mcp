@@ -1,0 +1,7 @@
+# Bez sekretów i zbędnych plików w warstwach obrazu.
+**
+!package.json
+!package-lock.json
+!src
+!cloud/src
+!cloud/executor/*.ts

@@ -1,0 +1,38 @@
+# Serwer pobierający dane z baz (docs/CLOUDFLARE.md, „Serwer w Polsce”). Bez portów na hoście:
+# Worker łączy się przez tunel i Workers VPC. Limity chronią inne usługi na tym samym VPS.
+name: pamcp
+
+x-hardening: &hardening
+  restart: always
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  logging:
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  executor:
+    <<: *hardening
+    build:
+      context: ../..
+      dockerfile: cloud/executor/Dockerfile
+    env_file: [.env.executor] # EXECUTOR_KEY
+    init: true
+    mem_limit: 512m
+    cpu_shares: 512
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  cloudflared:
+    <<: *hardening
+    image: cloudflare/cloudflared@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254 # 2026.12.0
+    command: tunnel --no-autoupdate --protocol quic run
+    env_file: [.env.tunnel] # TUNNEL_TOKEN
+    mem_limit: 128m
+    cpu_shares: 512
+    pids_limit: 128

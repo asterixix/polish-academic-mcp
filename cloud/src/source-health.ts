@@ -10,7 +10,8 @@ import { HOSTED_SOURCE_IDS, type SourceId } from "../../src/sources.js";
 import { logAdminEvent } from "./admin.js";
 import { jsonResponse, signPayload, verifyPayload } from "./crypto-util.js";
 import { sessionSecret, type CloudEnv } from "./env.js";
-import { withUncachedClient } from "./tool-bridge.js";
+import { callExecutor, workerOnly } from "./executor.js";
+import { callTool, withUncachedClient } from "./tool-bridge.js";
 
 // Worker utrzymuje najwyżej 6 jednoczesnych połączeń wychodzących.
 const CONCURRENCY = 6;
@@ -58,8 +59,10 @@ export function looksEmpty(text: string): boolean {
   }
 }
 
-async function probeAll(env: CloudEnv, runAt: string): Promise<CheckRow[]> {
-  return withUncachedClient(env, async (client, core) => {
+/** Tą samą drogą co zapytania użytkowników: przez serwer w Polsce, a gdy nie odpowiada, z Workera. */
+export async function probeAll(env: CloudEnv, runAt: string): Promise<CheckRow[]> {
+  let missed = 0;
+  const rows = await withUncachedClient(env, async (client, core) => {
     const names = (await client.listTools()).tools.map((tool) => tool.name);
     const missing = missingCredentialSources(core);
     const queue = [...HOSTED_SOURCE_IDS];
@@ -73,12 +76,12 @@ async function probeAll(env: CloudEnv, runAt: string): Promise<CheckRow[]> {
       if (!probe) return { ...row, status: "error", error: "Brak zapytania kontrolnego w scenario-catalogue." };
       const started = Date.now();
       try {
-        const result = await client.callTool(
-          { name: tool, arguments: probe.args },
-          undefined,
-          { timeout: probe.timeoutMs ?? PROBE_TIMEOUT_MS },
-        );
-        const text = (result.content as Array<{ text?: string }>).map((c) => c.text ?? "").join("\n");
+        const timeoutMs = probe.timeoutMs ?? PROBE_TIMEOUT_MS;
+        const call = { name: tool, args: probe.args, mode: "granular" as const, fresh: true, timeoutMs };
+        const remote = await callExecutor(env, call);
+        if (!remote && !workerOnly(call)) missed++;
+        const result = remote ?? (await callTool(client, tool, probe.args, timeoutMs));
+        const text = result.content.map((c) => c.text ?? "").join("\n");
         const status = result.isError ? "error" : looksEmpty(text) ? "empty" : "ok";
         return { ...row, status, latency_ms: Date.now() - started, error: result.isError ? text.slice(0, 300) : null };
       } catch (err) {
@@ -94,6 +97,10 @@ async function probeAll(env: CloudEnv, runAt: string): Promise<CheckRow[]> {
     );
     return rows;
   });
+  if (missed && env.EXECUTOR && env.EXECUTOR_KEY) {
+    await logAdminEvent(env, "warn", "executor", `Serwer w Polsce nie obsłużył ${missed} zapytań kontrolnych, dane pobrał Worker`);
+  }
+  return rows;
 }
 
 export interface SourceState extends CheckRow {

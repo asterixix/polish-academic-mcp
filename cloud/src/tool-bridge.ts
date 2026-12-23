@@ -7,6 +7,7 @@ import type { Env as CoreEnv } from "../../src/types.js";
 import type { CloudEnv } from "./env.js";
 import { toCoreEnv } from "./env.js";
 import { withDeveloperContact } from "./error-contact.js";
+import { callExecutor } from "./executor.js";
 
 
 /**
@@ -48,7 +49,7 @@ export function sourcesFromRequest(request: Request): SourceId[] | undefined {
   return ids.length > 0 ? ids : undefined;
 }
 
-async function connectBridge(core: CoreEnv, sources: readonly SourceId[] | undefined, mode: ServerMode) {
+export async function connectBridge(core: CoreEnv, sources: readonly SourceId[] | undefined, mode: ServerMode) {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const server = createServer(core, {
     // Stays a list even when empty: asking only for local sources must not enable everything.
@@ -143,6 +144,20 @@ export async function listMcpTools(
   return tools;
 }
 
+export async function callTool(
+  client: Client,
+  name: string,
+  args: Record<string, unknown>,
+  timeoutMs?: number,
+): Promise<ToolCallResult> {
+  const result = await client.callTool({ name, arguments: args }, undefined, timeoutMs ? { timeout: timeoutMs } : undefined);
+  return {
+    content: (result.content ?? []) as ToolCallResult["content"],
+    isError: Boolean(result.isError),
+    structuredContent: result.structuredContent,
+  };
+}
+
 export async function callMcpTool(
   env: CloudEnv,
   name: string,
@@ -150,19 +165,8 @@ export async function callMcpTool(
   sources?: readonly SourceId[],
   mode: ServerMode = "router",
 ): Promise<ToolCallResult> {
-  return withMcpClient(
-    env,
-    sources,
-    async (client) => {
-      const result = await client.callTool({ name, arguments: args });
-      return {
-        content: (result.content ?? []) as ToolCallResult["content"],
-        isError: Boolean(result.isError),
-        structuredContent: result.structuredContent,
-      };
-    },
-    mode,
-  );
+  const remote = await callExecutor(env, { name, args, sources, mode });
+  return remote ?? withMcpClient(env, sources, (client) => callTool(client, name, args), mode);
 }
 
 /** Handle a single JSON-RPC request against a fresh MCP server instance. */
